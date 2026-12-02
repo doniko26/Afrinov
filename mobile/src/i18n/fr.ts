@@ -109,6 +109,7 @@ export const fr = {
     listingsTab: 'Annonces', title: 'Mon profil', displayName: 'Pseudo', firstName: 'Prénom', lastName: 'Nom', bio: 'À propos', whatsapp: 'Numéro WhatsApp',
     showPhone: 'Afficher mon téléphone sur mes annonces', changePhoto: 'Changer la photo', phone: 'Téléphone', verifyPhone: 'Vérifier mon téléphone', phoneVerified: 'Téléphone vérifié ✅',
     addressLine: 'Adresse (numéro, rue)', neighborhood: 'Quartier / complément', postalCode: 'Code postal',
+    identity: 'Identité', contact: 'Contact', address: 'Adresse', completion: 'Profil complété à {n} %', completionDone: 'Profil complet, bravo !', completionHint: 'Un profil complet inspire confiance aux acheteurs.', bioCount: '{n}/1000', photoUpdated: 'Photo mise à jour', nameShort: 'Le pseudo doit comporter au moins 2 caractères.',
   },
   orders: {
     title: 'Mes commandes', asBuyer: 'Achats', asSeller: 'Ventes', emptyTitle: 'Aucune commande', emptyBody: 'Vos achats et vos ventes apparaîtront ici.',

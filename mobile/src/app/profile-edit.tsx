@@ -1,44 +1,149 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { router } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Auth, MeApi } from '@/api/endpoints';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
-import { colors } from '@/theme';
-import { AppText, Button, Card, Header, Input, ListRow, Screen, Sheet, Toggle } from '@/components/ui';
+import { colors, radius, shadow } from '@/theme';
+import type { IconName } from '@/utils/icons';
+import { AppText, Avatar, Button, Card, Header, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
+
+/** Bannière dégradée avec bulles décoratives (SVG : aucune dépendance native en plus). */
+function Banner() {
+  return (
+    <View style={{ height: 118 }}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 400 118">
+        <Defs>
+          <LinearGradient id="pb" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#4E6285" />
+            <Stop offset="0.55" stopColor={colors.primaryDark} />
+            <Stop offset="1" stopColor={colors.primary} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="400" height="118" fill="url(#pb)" />
+        <Circle cx="352" cy="22" r="64" fill="#FFFFFF" fillOpacity="0.10" />
+        <Circle cx="48" cy="118" r="52" fill="#FFFFFF" fillOpacity="0.08" />
+        <Circle cx="250" cy="96" r="22" fill="#FFFFFF" fillOpacity="0.10" />
+      </Svg>
+    </View>
+  );
+}
+
+/** Carte de section : pastille d'icône + titre, apparition animée. */
+function Section({ icon, title, delay, children }: { icon: IconName; title: string; delay: number; children: ReactNode }) {
+  return (
+    <Card delay={delay} style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <MaterialCommunityIcons name={icon} size={22} color={colors.primaryDark} />
+        </View>
+        <AppText variant="h2">{title}</AppText>
+      </View>
+      {children}
+    </Card>
+  );
+}
+
+function ProgressBar({ value }: { value: number }) {
+  const w = useSharedValue(0);
+  useEffect(() => {
+    w.value = withSpring(value, { damping: 16 });
+  }, [value, w]);
+  const bar = useAnimatedStyle(() => ({ width: `${Math.max(0, Math.min(1, w.value)) * 100}%` }));
+  return (
+    <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
+      <Animated.View style={[{ height: '100%', borderRadius: 5, backgroundColor: value >= 1 ? colors.success : colors.primary }, bar]} />
+    </View>
+  );
+}
 
 export default function ProfileEdit() {
   const { t } = useT();
   const user = useAuth((s) => s.user)!;
-  const [form, setForm] = useState({
-    displayName: user.displayName,
-    firstName: user.firstName ?? '',
-    lastName: user.lastName ?? '',
-    bio: user.bio ?? '',
-    whatsappNumber: user.whatsappNumber ?? '',
-    addressLine: user.addressLine ?? '',
-    neighborhood: user.neighborhood ?? '',
-    postalCode: user.postalCode ?? '',
-    showPhone: user.showPhone,
-  });
+  const initial = useMemo(
+    () => ({
+      displayName: user.displayName,
+      firstName: user.firstName ?? '',
+      lastName: user.lastName ?? '',
+      bio: user.bio ?? '',
+      whatsappNumber: user.whatsappNumber ?? '',
+      addressLine: user.addressLine ?? '',
+      neighborhood: user.neighborhood ?? '',
+      postalCode: user.postalCode ?? '',
+      showPhone: user.showPhone,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [phoneSheet, setPhoneSheet] = useState(false);
   const [phone, setPhone] = useState(user.phone ?? '');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
+  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => form[k] !== initial[k]);
+  const nameOk = form.displayName.trim().length >= 2;
+
+  // jauge de complétion : encourage à renseigner les infos qui rassurent les acheteurs
+  const checks = [
+    Boolean(user.avatarUrl),
+    Boolean(form.firstName.trim()),
+    Boolean(form.lastName.trim()),
+    Boolean(form.bio.trim()),
+    Boolean(form.whatsappNumber.trim()),
+    user.phoneVerified,
+    Boolean(form.addressLine.trim()),
+    Boolean(form.neighborhood.trim() || form.postalCode.trim()),
+  ];
+  const ratio = checks.filter(Boolean).length / checks.length;
+  const percent = Math.round(ratio * 100);
+
+  // petit rebond de l'avatar au changement de photo
+  const pop = useSharedValue(1);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  useEffect(() => {
+    pop.value = withTiming(1.08, { duration: 120 }, () => {
+      pop.value = withSpring(1, { damping: 8 });
+    });
+  }, [user.avatarUrl, pop]);
+
+  const changeAvatar = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return;
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+    if (res.canceled) return;
+    const a = res.assets[0];
+    setUploading(true);
+    try {
+      const { avatarUrl } = await MeApi.avatar({ uri: a.uri, name: a.fileName, mimeType: a.mimeType, file: a.file });
+      useAuth.getState().setUser({ ...useAuth.getState().user!, avatarUrl });
+      toast.success(t('profile.photoUpdated'));
+    } catch (e) {
+      toast.error(errorMessage(e, t('common.unknownError')));
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const save = async () => {
+    if (!nameOk) return toast.error(t('profile.nameShort'));
     setSaving(true);
     try {
       const me = await MeApi.update({
         displayName: form.displayName.trim(),
-        firstName: form.firstName.trim() || undefined,
-        lastName: form.lastName.trim() || undefined,
-        bio: form.bio.trim() || undefined,
-        whatsappNumber: form.whatsappNumber.trim() || undefined,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        bio: form.bio.trim(),
+        whatsappNumber: form.whatsappNumber.trim(),
         addressLine: form.addressLine.trim(),
         neighborhood: form.neighborhood.trim(),
         postalCode: form.postalCode.trim(),
@@ -55,52 +160,106 @@ export default function ProfileEdit() {
   };
 
   return (
-    <Screen keyboard header={<Header back title={t('profile.title')} />} footer={<Button label={t('common.save')} loading={saving} onPress={save} />}>
-      <Input label={t('profile.displayName')} value={form.displayName} onChangeText={set('displayName')} maxLength={40} />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Input label={t('profile.firstName')} value={form.firstName} onChangeText={set('firstName')} /></View>
-        <View style={{ flex: 1 }}><Input label={t('profile.lastName')} value={form.lastName} onChangeText={set('lastName')} /></View>
-      </View>
-      <Input label={t('profile.bio')} multiline value={form.bio} onChangeText={set('bio')} maxLength={1000} />
-      <Input label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
-      <Input label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="map-marker-outline" />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 2 }}><Input label={t('profile.neighborhood')} value={form.neighborhood} onChangeText={set('neighborhood')} maxLength={120} /></View>
-        <View style={{ flex: 1 }}><Input label={t('profile.postalCode')} value={form.postalCode} onChangeText={set('postalCode')} maxLength={20} autoCapitalize="characters" /></View>
-      </View>
-      <Card padded={false} style={{ paddingHorizontal: 16 }} animated={false}>
-        <ListRow title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} />} />
-        <ListRow
-          icon={user.phoneVerified ? 'phone-check' : 'phone-alert-outline'}
-          iconColor={user.phoneVerified ? colors.successDark : colors.warning}
-          iconBg={user.phoneVerified ? colors.successSoft : colors.warningSoft}
-          title={user.phoneVerified ? t('profile.phoneVerified') : t('profile.verifyPhone')}
-          subtitle={user.phone ?? undefined}
-          divider={false}
-          onPress={() => setPhoneSheet(true)}
-        />
-      </Card>
+    <Screen
+      keyboard
+      header={<Header back title={t('profile.title')} />}
+      footer={<Button label={t('common.save')} loading={saving} disabled={!dirty || !nameOk} onPress={save} />}
+    >
+      {/* carte d'en-tête : bannière, avatar, jauge */}
+      <Animated.View entering={FadeInDown.springify().damping(18)} style={[{ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden' }, shadow.card]}>
+        <Banner />
+        <View style={{ alignItems: 'center', marginTop: -52, paddingHorizontal: 18, paddingBottom: 20, gap: 4 }}>
+          <Animated.View style={popStyle}>
+            <PressableScale onPress={changeAvatar} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
+              <Avatar name={user.displayName} url={user.avatarUrl} size={104} />
+              <View
+                style={[
+                  { position: 'absolute', right: 0, bottom: 2, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white },
+                  shadow.soft,
+                ]}
+              >
+                {uploading ? <ActivityIndicator size="small" color={colors.white} /> : <MaterialCommunityIcons name="camera" size={18} color={colors.white} />}
+              </View>
+            </PressableScale>
+          </Animated.View>
+          <AppText variant="h2" style={{ marginTop: 8 }} numberOfLines={1}>{form.displayName.trim() || user.displayName}</AppText>
+          <AppText variant="small" color={colors.ink} numberOfLines={1}>{user.email}</AppText>
+
+          <View style={{ alignSelf: 'stretch', marginTop: 14, gap: 8, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <AppText variant="smallStrong" color={colors.inkStrong}>{ratio >= 1 ? t('profile.completionDone') : t('profile.completion', { n: percent })}</AppText>
+              <MaterialCommunityIcons name={ratio >= 1 ? 'check-decagram' : 'chart-donut'} size={20} color={ratio >= 1 ? colors.successDark : colors.primaryDark} />
+            </View>
+            <ProgressBar value={ratio} />
+            {ratio < 1 ? <AppText variant="caption">{t('profile.completionHint')}</AppText> : null}
+          </View>
+        </View>
+      </Animated.View>
+
+      <Section icon="account-outline" title={t('profile.identity')} delay={80}>
+        <Input label={t('profile.displayName')} value={form.displayName} onChangeText={set('displayName')} maxLength={40} icon="at" error={nameOk ? undefined : t('profile.nameShort')} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><Input label={t('profile.firstName')} value={form.firstName} onChangeText={set('firstName')} /></View>
+          <View style={{ flex: 1 }}><Input label={t('profile.lastName')} value={form.lastName} onChangeText={set('lastName')} /></View>
+        </View>
+        <Input label={t('profile.bio')} multiline value={form.bio} onChangeText={set('bio')} maxLength={1000} hint={t('profile.bioCount', { n: form.bio.length })} />
+      </Section>
+
+      <Section icon="phone-outline" title={t('profile.contact')} delay={140}>
+        <Input label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
+        <View style={{ marginHorizontal: -4 }}>
+          <ListRow title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} />} />
+          <ListRow
+            icon={user.phoneVerified ? 'phone-check' : 'phone-alert-outline'}
+            iconColor={user.phoneVerified ? colors.successDark : colors.warning}
+            iconBg={user.phoneVerified ? colors.successSoft : colors.warningSoft}
+            title={user.phoneVerified ? t('profile.phoneVerified') : t('profile.verifyPhone')}
+            subtitle={user.phone ?? undefined}
+            divider={false}
+            onPress={() => setPhoneSheet(true)}
+          />
+        </View>
+      </Section>
+
+      <Section icon="map-marker-outline" title={t('profile.address')} delay={200}>
+        <Input label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="home-outline" />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 2 }}><Input label={t('profile.neighborhood')} value={form.neighborhood} onChangeText={set('neighborhood')} maxLength={120} /></View>
+          <View style={{ flex: 1 }}><Input label={t('profile.postalCode')} value={form.postalCode} onChangeText={set('postalCode')} maxLength={20} autoCapitalize="characters" /></View>
+        </View>
+      </Section>
 
       <Sheet visible={phoneSheet} onClose={() => setPhoneSheet(false)} title={t('profile.verifyPhone')}>
         <Input label={t('profile.phone')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} editable={!codeSent} />
         {codeSent ? <Input label={t('auth.code')} keyboardType="number-pad" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} /> : null}
         {!codeSent ? (
-          <Button label={t('auth.sendCode')} onPress={async () => {
-            try {
-              const res = await Auth.sendPhoneCode(phone);
-              setPhone(res.phone);
-              setCodeSent(true);
-            } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); }
-          }} />
+          <Button
+            label={t('auth.sendCode')}
+            onPress={async () => {
+              try {
+                const res = await Auth.sendPhoneCode(phone);
+                setPhone(res.phone);
+                setCodeSent(true);
+              } catch (e) {
+                toast.error(errorMessage(e, t('common.unknownError')));
+              }
+            }}
+          />
         ) : (
-          <Button label={t('auth.verify')} disabled={code.length !== 6} onPress={async () => {
-            try {
-              await Auth.verifyPhone(phone, code);
-              useAuth.getState().setUser(await MeApi.get());
-              setPhoneSheet(false);
-              toast.success(t('profile.phoneVerified'));
-            } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); }
-          }} />
+          <Button
+            label={t('auth.verify')}
+            disabled={code.length !== 6}
+            onPress={async () => {
+              try {
+                await Auth.verifyPhone(phone, code);
+                useAuth.getState().setUser(await MeApi.get());
+                setPhoneSheet(false);
+                toast.success(t('profile.phoneVerified'));
+              } catch (e) {
+                toast.error(errorMessage(e, t('common.unknownError')));
+              }
+            }}
+          />
         )}
         <AppText variant="caption">{t('courier.phoneRequired')}</AppText>
       </Sheet>

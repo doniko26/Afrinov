@@ -1,6 +1,8 @@
-import { View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useQuery } from '@tanstack/react-query';
 import { Notifications } from '@/api/endpoints';
@@ -8,7 +10,7 @@ import { useAuth } from '@/store/auth';
 import { useT } from '@/i18n';
 import { colors, fonts } from '@/theme';
 import type { IconName } from '@/utils/icons';
-import { AppText, PressableScale } from '@/components/ui';
+import { AppText } from '@/components/ui';
 
 const ICONS: Record<string, IconName> = {
   index: 'home',
@@ -34,6 +36,31 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
         <MaterialCommunityIcons name={name} size={26} color={focused ? colors.primary : colors.muted} />
       </Animated.View>
     </View>
+  );
+}
+
+/**
+ * Bouton d'onglet : le Pressable lui-même occupe 1/5 de la largeur (flex: 1), ce qui garantit des onglets équidistants.
+ * (Avec PressableScale le style était posé sur la vue interne : les onglets prenaient la largeur de leur contenu.)
+ */
+function TabButton({ children, onPress, focused, label, a11yLabel }: { children: ReactNode; onPress: () => void; focused: boolean; label: string; a11yLabel?: string }) {
+  const scale = useSharedValue(1);
+  const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={a11yLabel ?? label}
+      onPressIn={() => { scale.value = withSpring(0.9, { damping: 18, stiffness: 320 }); }}
+      onPressOut={() => { scale.value = withSpring(1, { damping: 14, stiffness: 260 }); }}
+      onPress={() => {
+        void Haptics.selectionAsync().catch(() => undefined);
+        onPress();
+      }}
+      style={{ flex: 1, flexBasis: 0, minWidth: 0, minHeight: 52 }}
+    >
+      <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }, press]}>{children}</Animated.View>
+    </Pressable>
   );
 }
 
@@ -66,18 +93,15 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         const badge = route.name === 'messages' ? unread.data?.messages : route.name === 'account' ? unread.data?.notifications : 0;
         const label = t(LABELS[route.name as keyof typeof LABELS] ?? 'tabs.home');
         return (
-          <PressableScale
+          <TabButton
             key={route.key}
-            haptic
-            scaleTo={0.9}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
-            accessibilityLabel={options?.tabBarAccessibilityLabel ?? label}
+            focused={focused}
+            label={label}
+            a11yLabel={options?.tabBarAccessibilityLabel}
             onPress={() => {
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigateToTab(route.key);
             }}
-            style={{ flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 }}
           >
             <View>
               <TabIcon name={ICONS[route.name] ?? 'circle'} focused={focused} />
@@ -96,7 +120,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             >
               {label}
             </AppText>
-          </PressableScale>
+          </TabButton>
         );
       })}
     </View>

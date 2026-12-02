@@ -111,6 +111,7 @@ export const pt: Dictionary = {
     listingsTab: 'Anúncios', title: 'O meu perfil', displayName: 'Nome de utilizador', firstName: 'Nome próprio', lastName: 'Apelido', bio: 'Sobre mim', whatsapp: 'Número WhatsApp',
     showPhone: 'Mostrar o meu telefone nos anúncios', changePhoto: 'Mudar a foto', phone: 'Telefone', verifyPhone: 'Verificar o meu telefone', phoneVerified: 'Telefone verificado ✅',
     addressLine: 'Morada (n.º, rua)', neighborhood: 'Bairro / complemento', postalCode: 'Código postal',
+    identity: 'Identidade', contact: 'Contacto', address: 'Morada', completion: 'Perfil {n}% completo', completionDone: 'Perfil completo, parabéns!', completionHint: 'Um perfil completo inspira confiança aos compradores.', bioCount: '{n}/1000', photoUpdated: 'Foto atualizada', nameShort: 'O nome de utilizador deve ter pelo menos 2 carateres.',
   },
   orders: {
     title: 'As minhas encomendas', asBuyer: 'Compras', asSeller: 'Vendas', emptyTitle: 'Sem encomendas', emptyBody: 'As suas compras e vendas aparecerão aqui.',
