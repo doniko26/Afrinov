@@ -1,0 +1,1172 @@
+// =============================================================================
+//  AFRINOV — Marketplace d'annonces pour l'Afrique de l'Ouest
+//  Schéma Prisma (PostgreSQL)
+//  - Multi-langue : les libellés métier (catégories, attributs, pays, plans…)
+//    sont stockés en JSON { "fr": "...", "en": "...", "pt": "..." }
+//  - Multi-devise : chaque annonce garde sa devise d'origine + un prix converti
+//    dans la devise pivot (paramètre "currency.pivot") pour trier / filtrer
+//  - Aucune donnée métier en dur : catégories, attributs, pays, villes, devises,
+//    taux, rôles, permissions, paramètres et termes interdits sont en base.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+//  ENUMS
+// -----------------------------------------------------------------------------
+
+enum Locale {
+  fr
+  en
+  pt
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum AccountType {
+  PERSONAL
+  PROFESSIONAL
+}
+
+enum VerificationStatus {
+  NONE
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum OtpPurpose {
+  EMAIL_VERIFICATION
+  PHONE_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum ListingType {
+  SALE // Vente
+  RENT // Location
+  SERVICE // Prestation (artisans, techniciens, ingénieurs…)
+  JOB_OFFER // Offre d'emploi (recruteur)
+  JOB_SEEKING // Demande d'emploi / CV
+  WANTED // "Je recherche…"
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  REJECTED
+  SOLD
+  EXPIRED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum ItemCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+  FOR_PARTS
+}
+
+enum PriceUnit {
+  TOTAL
+  PER_HOUR
+  PER_DAY
+  PER_WEEK
+  PER_MONTH
+  PER_YEAR
+  PER_SQM
+  ON_QUOTE
+}
+
+enum AttributeType {
+  TEXT
+  NUMBER
+  SELECT
+  MULTI_SELECT
+  BOOLEAN
+  DATE
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  OFFER
+  SYSTEM
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  IN_DELIVERY
+  DELIVERED
+  COMPLETED
+  DISPUTED
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  MOBILE_MONEY
+  BANK_TRANSFER
+  CARD
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum DeliveryMode {
+  PICKUP // Retrait chez le vendeur
+  SELLER_DELIVERY // Le vendeur livre lui-même
+  COURIER // Livreur externe trouvé dans l'application
+}
+
+enum VehicleType {
+  ON_FOOT
+  BICYCLE
+  MOTORBIKE
+  TRICYCLE
+  CAR
+  VAN
+  TRUCK
+}
+
+enum CourierStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum DeliveryStatus {
+  OPEN // Visible par tous les livreurs de la zone
+  REQUESTED // Envoyée à un livreur précis
+  ASSIGNED
+  PICKED_UP
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+enum ReviewContext {
+  SELLER // l'auteur note un vendeur
+  BUYER // l'auteur note un acheteur
+  COURIER // l'auteur note un livreur
+}
+
+enum ReportTarget {
+  LISTING
+  USER
+  MESSAGE
+  REVIEW
+}
+
+enum ReportReason {
+  SCAM
+  FAKE_LISTING
+  PROHIBITED_ITEM
+  INAPPROPRIATE
+  DUPLICATE
+  WRONG_CATEGORY
+  WRONG_PRICE
+  HARASSMENT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum NotificationType {
+  MESSAGE
+  OFFER
+  ORDER
+  DELIVERY
+  REVIEW
+  LISTING
+  ACCOUNT
+  PROMOTION
+  JOB_APPLICATION
+  SAVED_SEARCH
+  SYSTEM
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  VIEWED
+  SHORTLISTED
+  REJECTED
+  HIRED
+  WITHDRAWN
+}
+
+enum PromotionType {
+  FEATURED // À la une
+  BUMP // Remontée en tête de liste
+  URGENT // Badge "Urgent"
+}
+
+enum PromotionStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum BannedTermAction {
+  FLAG // passe l'annonce/le message en revue
+  REJECT // refuse directement
+}
+
+// -----------------------------------------------------------------------------
+//  GÉOGRAPHIE & DEVISES
+// -----------------------------------------------------------------------------
+
+model Currency {
+  code      String   @id @db.VarChar(3) // ISO 4217 : XOF, GNF, NGN, GHS…
+  name      Json     // { fr, en, pt }
+  symbol    String
+  decimals  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  countries Country[]
+  users     User[]
+  listings  Listing[]
+}
+
+/// Taux exprimés par rapport à la devise pivot : 1 pivot = rate * quote
+model ExchangeRate {
+  id        String   @id @default(cuid())
+  baseCode  String   @db.VarChar(3)
+  quoteCode String   @db.VarChar(3)
+  rate      Decimal  @db.Decimal(24, 8)
+  source    String   @default("manual")
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([baseCode, quoteCode])
+}
+
+model Country {
+  code          String   @id @db.VarChar(2) // ISO 3166-1 alpha-2
+  name          Json
+  dialCode      String   // +221
+  flag          String?
+  currencyCode  String   @db.VarChar(3)
+  defaultLocale Locale   @default(fr)
+  phoneRegex    String?  // validation des numéros locaux
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  currency Currency  @relation(fields: [currencyCode], references: [code])
+  regions  Region[]
+  cities   City[]
+  users    User[]
+  listings Listing[]
+}
+
+model Region {
+  id          String  @id @default(cuid())
+  countryCode String  @db.VarChar(2)
+  name        String
+  slug        String
+  isActive    Boolean @default(true)
+
+  country Country @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+  cities  City[]
+
+  @@unique([countryCode, slug])
+}
+
+model City {
+  id          String   @id @default(cuid())
+  countryCode String   @db.VarChar(2)
+  regionId    String?
+  name        String
+  slug        String
+  latitude    Float?
+  longitude   Float?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  country              Country               @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+  region               Region?               @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  users                User[]
+  listings             Listing[]
+  courierZones         CourierZone[]
+  couriersBase         CourierProfile[]      @relation("CourierBaseCity")
+  deliveriesPickup     DeliveryRequest[]     @relation("DeliveryPickupCity")
+  deliveriesDropoff    DeliveryRequest[]     @relation("DeliveryDropoffCity")
+  orders               Order[]               @relation("OrderDeliveryCity")
+  professionalProfiles ProfessionalProfile[]
+
+  @@unique([countryCode, slug])
+  @@index([countryCode, isActive])
+}
+
+// -----------------------------------------------------------------------------
+//  UTILISATEURS, SÉCURITÉ, RBAC
+// -----------------------------------------------------------------------------
+
+model User {
+  id                    String             @id @default(cuid())
+  email                 String             @unique
+  emailVerifiedAt       DateTime?
+  phone                 String?            @unique // format E.164
+  phoneVerifiedAt       DateTime?
+  whatsappNumber        String?
+  passwordHash          String?
+  googleId              String?            @unique
+  firstName             String?
+  lastName              String?
+  displayName           String             // pseudo public (comme Leboncoin)
+  avatarUrl             String?
+  bio                   String?            @db.VarChar(1000)
+  accountType           AccountType        @default(PERSONAL)
+  status                UserStatus         @default(PENDING_VERIFICATION)
+  statusReason          String?
+  suspendedUntil        DateTime?
+  locale                Locale             @default(fr)
+  preferredCurrencyCode String?            @db.VarChar(3)
+  countryCode           String?            @db.VarChar(2)
+  cityId                String?
+  showPhone             Boolean            @default(false)
+  identityStatus        VerificationStatus @default(NONE)
+  ratingAvg             Float              @default(0)
+  ratingCount           Int                @default(0)
+  failedLoginCount      Int                @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  lastSeenAt            DateTime?
+  deletedAt             DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  preferredCurrency   Currency?            @relation(fields: [preferredCurrencyCode], references: [code])
+  country             Country?             @relation(fields: [countryCode], references: [code])
+  city                City?                @relation(fields: [cityId], references: [id])
+  roles               UserRole[]
+  sessions            Session[]
+  otpCodes            OtpCode[]
+  shop                Shop?
+  identityDocuments   IdentityDocument[]
+  listings            Listing[]            @relation("ListingSeller")
+  favorites           Favorite[]
+  savedSearches       SavedSearch[]
+  phoneReveals        PhoneReveal[]
+  buyerConversations  Conversation[]       @relation("ConversationBuyer")
+  sellerConversations Conversation[]       @relation("ConversationSeller")
+  messages            Message[]
+  buyerOrders         Order[]              @relation("OrderBuyer")
+  sellerOrders        Order[]              @relation("OrderSeller")
+  courierProfile      CourierProfile?
+  deliveryRequests    DeliveryRequest[]    @relation("DeliveryRequester")
+  reviewsWritten      Review[]             @relation("ReviewAuthor")
+  reviewsReceived     Review[]             @relation("ReviewTarget")
+  reportsMade         Report[]             @relation("ReportReporter")
+  reportsAgainst      Report[]             @relation("ReportedUser")
+  notifications       Notification[]
+  pushTokens          PushToken[]
+  professionalProfile ProfessionalProfile?
+  jobApplications     JobApplication[]
+  promotions          ListingPromotion[]
+  blocking            UserBlock[]          @relation("Blocker")
+  blockedBy           UserBlock[]          @relation("Blocked")
+  auditLogs           AuditLog[]           @relation("AuditActor")
+
+  @@index([status])
+  @@index([countryCode, cityId])
+  @@index([createdAt])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  key         String   @unique // SUPER_ADMIN, ADMIN, MODERATOR…
+  name        String
+  description String?
+  isSystem    Boolean  @default(false) // non supprimable
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id          String  @id @default(cuid())
+  key         String  @unique // ex : users.suspend
+  group       String
+  description String?
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId    String
+  roleId    String
+  grantedBy String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+/// Session = refresh token haché, rotation + détection de réutilisation
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  family     String    // toutes les rotations d'une même connexion
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([family])
+}
+
+model OtpCode {
+  id         String     @id @default(cuid())
+  userId     String?
+  target     String     // email ou téléphone
+  purpose    OtpPurpose
+  codeHash   String
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([target, purpose])
+}
+
+/// Vérification d'identité (badge "Identité vérifiée")
+model IdentityDocument {
+  id              String             @id @default(cuid())
+  userId          String
+  documentType    String             // ID_CARD, PASSPORT, DRIVER_LICENSE, CONSULAR_CARD…
+  frontKey        String
+  backKey         String?
+  selfieKey       String?
+  status          VerificationStatus @default(PENDING)
+  rejectionReason String?
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+/// Boutique des comptes professionnels
+model Shop {
+  id          String   @id @default(cuid())
+  ownerId     String   @unique
+  name        String
+  slug        String   @unique
+  logoUrl     String?
+  bannerUrl   String?
+  description String?  @db.VarChar(2000)
+  legalId     String?  // RCCM, NINEA, IFU…
+  website     String?
+  address     String?
+  isVerified  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  listings Listing[]
+}
+
+model UserBlock {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+}
+
+// -----------------------------------------------------------------------------
+//  CATÉGORIES & ATTRIBUTS DYNAMIQUES (filtres type Leboncoin)
+// -----------------------------------------------------------------------------
+
+model Category {
+  id            String        @id @default(cuid())
+  parentId      String?
+  slug          String        @unique
+  name          Json          // { fr, en, pt }
+  description   Json?
+  icon          String?       // nom d'icône (lucide / material)
+  color         String?       // couleur de carte (hex)
+  imageUrl      String?
+  listingTypes  ListingType[] // types d'annonce autorisés
+  minImages     Int           @default(0)
+  priceRequired Boolean       @default(true)
+  isActive      Boolean       @default(true)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  parent     Category?           @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children   Category[]          @relation("CategoryTree")
+  attributes CategoryAttribute[]
+  listings   Listing[]
+
+  @@index([parentId, isActive])
+}
+
+model CategoryAttribute {
+  id           String        @id @default(cuid())
+  categoryId   String
+  key          String        // ex : surface, rooms, mileage, cleared_customs
+  label        Json
+  type         AttributeType
+  options      Json?         // [{ value, label: { fr, en, pt } }]
+  unit         String?       // m², km, cc…
+  min          Float?
+  max          Float?
+  isRequired   Boolean       @default(false)
+  isFilterable Boolean       @default(true)
+  showOnCard   Boolean       @default(false) // affiché sur la carte animée
+  sortOrder    Int           @default(0)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, key])
+}
+
+// -----------------------------------------------------------------------------
+//  ANNONCES
+// -----------------------------------------------------------------------------
+
+model Listing {
+  id                String         @id @default(cuid())
+  reference         String         @unique // AFR-7KQ2M9
+  sellerId          String
+  shopId            String?
+  categoryId        String
+  type              ListingType
+  status            ListingStatus  @default(DRAFT)
+  title             String         @db.VarChar(120)
+  description       String         @db.VarChar(6000)
+  priceAmount       Decimal?       @db.Decimal(18, 2)
+  currencyCode      String         @db.VarChar(3)
+  priceInPivot      Decimal?       @db.Decimal(18, 4)
+  priceUnit         PriceUnit      @default(TOTAL)
+  isNegotiable      Boolean        @default(false)
+  condition         ItemCondition?
+  attributes        Json           @default("{}")
+  quantity          Int            @default(1)
+  countryCode       String         @db.VarChar(2)
+  cityId            String
+  neighborhood      String?        // quartier
+  landmark          String?        // point de repère ("derrière la mosquée…")
+  latitude          Float?
+  longitude         Float?
+  contactPhone      String?
+  showPhone         Boolean        @default(false)
+  allowMessages     Boolean        @default(true)
+  deliveryAvailable Boolean        @default(false)
+  isFlagged         Boolean        @default(false) // détecté par les termes interdits
+  viewCount         Int            @default(0)
+  favoriteCount     Int            @default(0)
+  contactCount      Int            @default(0)
+  reportCount       Int            @default(0)
+  rejectionReason   String?
+  moderatedById     String?
+  moderatedAt       DateTime?
+  publishedAt       DateTime?
+  expiresAt         DateTime?
+  soldAt            DateTime?
+  bumpedAt          DateTime       @default(now())
+  featuredUntil     DateTime?
+  urgentUntil       DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  seller          User               @relation("ListingSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  shop            Shop?              @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  category        Category           @relation(fields: [categoryId], references: [id])
+  currency        Currency           @relation(fields: [currencyCode], references: [code])
+  country         Country            @relation(fields: [countryCode], references: [code])
+  city            City               @relation(fields: [cityId], references: [id])
+  images          ListingImage[]
+  favorites       Favorite[]
+  conversations   Conversation[]
+  orders          Order[]
+  reviews         Review[]
+  reports         Report[]
+  phoneReveals    PhoneReveal[]
+  jobApplications JobApplication[]
+  promotions      ListingPromotion[]
+
+  @@index([status, categoryId, bumpedAt])
+  @@index([status, countryCode, cityId])
+  @@index([status, priceInPivot])
+  @@index([sellerId, status])
+  @@index([latitude, longitude])
+  @@index([featuredUntil])
+  @@index([expiresAt])
+}
+
+model ListingImage {
+  id         String   @id @default(cuid())
+  listingId  String
+  url        String
+  thumbUrl   String
+  storageKey String
+  width      Int?
+  height     Int?
+  position   Int      @default(0)
+  roomLabel  String?  // pièce du logement : salon, chambre, cuisine, douche, cour…
+  caption    String?
+  createdAt  DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, position])
+}
+
+model Favorite {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+/// Recherches sauvegardées + alertes "nouvelles annonces"
+model SavedSearch {
+  id             String    @id @default(cuid())
+  userId         String
+  name           String
+  query          Json
+  notify         Boolean   @default(true)
+  lastNotifiedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Journal des affichages de numéro (anti-aspiration + statistiques vendeur)
+model PhoneReveal {
+  id        String   @id @default(cuid())
+  listingId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([listingId])
+}
+
+/// Termes interdits / anti-arnaque (Western Union, mandat cash…)
+model BannedTerm {
+  id        String           @id @default(cuid())
+  term      String           @unique
+  action    BannedTermAction @default(FLAG)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+}
+
+// -----------------------------------------------------------------------------
+//  MESSAGERIE
+// -----------------------------------------------------------------------------
+
+model Conversation {
+  id             String   @id @default(cuid())
+  listingId      String?
+  buyerId        String
+  sellerId       String
+  lastMessageAt  DateTime @default(now())
+  lastMessage    String?
+  buyerUnread    Int      @default(0)
+  sellerUnread   Int      @default(0)
+  buyerArchived  Boolean  @default(false)
+  sellerArchived Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  listing  Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  buyer    User      @relation("ConversationBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller   User      @relation("ConversationSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId, lastMessageAt])
+  @@index([sellerId, lastMessageAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           MessageType  @default(TEXT)
+  body           String?      @db.VarChar(4000)
+  attachmentUrl  String?
+  offerAmount    Decimal?     @db.Decimal(18, 2)
+  offerCurrency  String?      @db.VarChar(3)
+  offerStatus    OfferStatus?
+  isFlagged      Boolean      @default(false)
+  readAt         DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime     @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  reports      Report[]
+
+  @@index([conversationId, createdAt])
+}
+
+// -----------------------------------------------------------------------------
+//  COMMANDES (achat)
+// -----------------------------------------------------------------------------
+
+model Order {
+  id                   String        @id @default(cuid())
+  reference            String        @unique // CMD-…
+  listingId            String
+  buyerId              String
+  sellerId             String
+  offerMessageId       String?       // achat au prix d'une offre acceptée
+  quantity             Int           @default(1)
+  unitPrice            Decimal       @db.Decimal(18, 2)
+  deliveryFee          Decimal       @default(0) @db.Decimal(18, 2)
+  totalAmount          Decimal       @db.Decimal(18, 2)
+  currencyCode         String        @db.VarChar(3)
+  status               OrderStatus   @default(PENDING)
+  paymentMethod        PaymentMethod @default(CASH_ON_DELIVERY)
+  paymentStatus        PaymentStatus @default(UNPAID)
+  paymentReference     String?
+  deliveryMode         DeliveryMode  @default(PICKUP)
+  deliveryCityId       String?
+  deliveryNeighborhood String?
+  deliveryLandmark     String?
+  deliveryPhone        String?
+  buyerNote            String?       @db.VarChar(1000)
+  sellerNote           String?       @db.VarChar(1000)
+  cancelReason         String?
+  acceptedAt           DateTime?
+  deliveredAt          DateTime?
+  completedAt          DateTime?
+  cancelledAt          DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  listing      Listing          @relation(fields: [listingId], references: [id])
+  buyer        User             @relation("OrderBuyer", fields: [buyerId], references: [id])
+  seller       User             @relation("OrderSeller", fields: [sellerId], references: [id])
+  deliveryCity City?            @relation("OrderDeliveryCity", fields: [deliveryCityId], references: [id])
+  delivery     DeliveryRequest?
+  reviews      Review[]
+
+  @@index([buyerId, status])
+  @@index([sellerId, status])
+}
+
+// -----------------------------------------------------------------------------
+//  LIVREURS EXTERNES & LIVRAISONS
+// -----------------------------------------------------------------------------
+
+model CourierProfile {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  vehicleType    VehicleType
+  vehiclePlate   String?
+  baseCityId     String
+  basePrice      Decimal?      @db.Decimal(18, 2)
+  pricePerKm     Decimal?      @db.Decimal(18, 2)
+  currencyCode   String        @db.VarChar(3)
+  bio            String?       @db.VarChar(1000)
+  isAvailable    Boolean       @default(true)
+  status         CourierStatus @default(PENDING)
+  statusReason   String?
+  ratingAvg      Float         @default(0)
+  ratingCount    Int           @default(0)
+  completedCount Int           @default(0)
+  approvedById   String?
+  approvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  baseCity   City              @relation("CourierBaseCity", fields: [baseCityId], references: [id])
+  zones      CourierZone[]
+  deliveries DeliveryRequest[]
+
+  @@index([status, isAvailable, baseCityId])
+}
+
+model CourierZone {
+  courierId String
+  cityId    String
+
+  courier CourierProfile @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  city    City           @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@id([courierId, cityId])
+}
+
+model DeliveryRequest {
+  id                   String         @id @default(cuid())
+  reference            String         @unique // LIV-…
+  orderId              String?        @unique
+  requesterId          String
+  courierId            String?
+  status               DeliveryStatus @default(OPEN)
+  pickupCityId         String
+  pickupAddress        String
+  pickupLatitude       Float?
+  pickupLongitude      Float?
+  pickupContactPhone   String
+  dropoffCityId        String
+  dropoffAddress       String
+  dropoffLatitude      Float?
+  dropoffLongitude     Float?
+  dropoffContactName   String
+  dropoffContactPhone  String
+  packageDescription   String
+  packageSize          String         @default("MEDIUM") // SMALL, MEDIUM, LARGE, XL
+  proposedFee          Decimal?       @db.Decimal(18, 2)
+  agreedFee            Decimal?       @db.Decimal(18, 2)
+  currencyCode         String         @db.VarChar(3)
+  confirmationCodeHash String?        // code remis au destinataire
+  scheduledAt          DateTime?
+  assignedAt           DateTime?
+  pickedUpAt           DateTime?
+  deliveredAt          DateTime?
+  cancelledAt          DateTime?
+  cancelReason         String?
+  lastLatitude         Float?
+  lastLongitude        Float?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  order       Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  requester   User            @relation("DeliveryRequester", fields: [requesterId], references: [id])
+  courier     CourierProfile? @relation(fields: [courierId], references: [id], onDelete: SetNull)
+  pickupCity  City            @relation("DeliveryPickupCity", fields: [pickupCityId], references: [id])
+  dropoffCity City            @relation("DeliveryDropoffCity", fields: [dropoffCityId], references: [id])
+  events      DeliveryEvent[]
+  reviews     Review[]
+
+  @@index([status, pickupCityId])
+  @@index([courierId, status])
+  @@index([requesterId])
+}
+
+model DeliveryEvent {
+  id         String         @id @default(cuid())
+  deliveryId String
+  status     DeliveryStatus
+  note       String?
+  latitude   Float?
+  longitude  Float?
+  actorId    String?
+  createdAt  DateTime       @default(now())
+
+  delivery DeliveryRequest @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@index([deliveryId, createdAt])
+}
+
+// -----------------------------------------------------------------------------
+//  AVIS (étoiles), SIGNALEMENTS
+// -----------------------------------------------------------------------------
+
+model Review {
+  id         String        @id @default(cuid())
+  authorId   String
+  targetId   String
+  context    ReviewContext
+  sourceKey  String        // order:<id> | delivery:<id> | listing:<id>
+  orderId    String?
+  deliveryId String?
+  listingId  String?
+  rating     Int           // 1..5
+  comment    String?       @db.VarChar(1500)
+  reply      String?       @db.VarChar(1500)
+  repliedAt  DateTime?
+  isHidden   Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  author   User             @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  target   User             @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  order    Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  delivery DeliveryRequest? @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+  listing  Listing?         @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  reports  Report[]
+
+  @@unique([authorId, targetId, sourceKey])
+  @@index([targetId, isHidden, createdAt])
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  reporterId     String
+  targetType     ReportTarget
+  listingId      String?
+  reportedUserId String?
+  messageId      String?
+  reviewId       String?
+  reason         ReportReason
+  details        String?      @db.VarChar(2000)
+  status         ReportStatus @default(OPEN)
+  resolution     String?
+  handledById    String?
+  handledAt      DateTime?
+  createdAt      DateTime     @default(now())
+
+  reporter     User     @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User?    @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  listing      Listing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  message      Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  review       Review?  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([listingId])
+}
+
+// -----------------------------------------------------------------------------
+//  NOTIFICATIONS
+// -----------------------------------------------------------------------------
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String   // android, ios, web
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// -----------------------------------------------------------------------------
+//  EMPLOI : profils pro / CV, candidatures
+// -----------------------------------------------------------------------------
+
+model ProfessionalProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  headline        String   // "Électricien bâtiment", "Ingénieur génie civil"
+  summary         String?  @db.VarChar(3000)
+  trades          String[] // métiers
+  skills          String[]
+  languages       String[]
+  experienceYears Int      @default(0)
+  educationLevel  String?  // NONE, PRIMARY, SECONDARY, BAC, BAC_2, BAC_3, BAC_5, DOCTORATE, VOCATIONAL
+  availability    String?  // IMMEDIATE, ONE_WEEK, ONE_MONTH, NEGOTIABLE
+  expectedSalary  Decimal? @db.Decimal(18, 2)
+  currencyCode    String?  @db.VarChar(3)
+  cvUrl           String?
+  cityId          String?
+  isOpenToWork    Boolean  @default(true)
+  isPublic        Boolean  @default(true)
+  viewCount       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city        City?            @relation(fields: [cityId], references: [id])
+  experiences WorkExperience[]
+  educations  Education[]
+
+  @@index([isPublic, isOpenToWork, cityId])
+}
+
+model WorkExperience {
+  id          String    @id @default(cuid())
+  profileId   String
+  title       String
+  company     String?
+  location    String?
+  startDate   DateTime
+  endDate     DateTime?
+  description String?   @db.VarChar(2000)
+
+  profile ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model Education {
+  id        String  @id @default(cuid())
+  profileId String
+  degree    String
+  school    String?
+  field     String?
+  year      Int?
+
+  profile ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model JobApplication {
+  id          String            @id @default(cuid())
+  listingId   String
+  applicantId String
+  coverLetter String?           @db.VarChar(3000)
+  cvUrl       String?
+  status      ApplicationStatus @default(SUBMITTED)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  applicant User    @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, applicantId])
+  @@index([applicantId])
+}
+
+// -----------------------------------------------------------------------------
+//  MONÉTISATION : options de mise en avant
+// -----------------------------------------------------------------------------
+
+model PromotionPlan {
+  id           String        @id @default(cuid())
+  key          String        @unique
+  type         PromotionType
+  name         Json
+  description  Json?
+  durationDays Int
+  price        Decimal       @db.Decimal(18, 2)
+  currencyCode String        @db.VarChar(3)
+  isActive     Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  promotions ListingPromotion[]
+}
+
+model ListingPromotion {
+  id               String          @id @default(cuid())
+  listingId        String
+  planId           String
+  userId           String
+  status           PromotionStatus @default(PENDING_PAYMENT)
+  amount           Decimal         @db.Decimal(18, 2)
+  currencyCode     String          @db.VarChar(3)
+  paymentMethod    PaymentMethod
+  paymentReference String?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  validatedById    String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  listing Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  plan    PromotionPlan @relation(fields: [planId], references: [id])
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, endsAt])
+}
+
+// -----------------------------------------------------------------------------
+//  PARAMÈTRES & AUDIT
+// -----------------------------------------------------------------------------
+
+model AppSetting {
+  key         String   @id
+  value       Json
+  description String?
+  isPublic    Boolean  @default(false) // exposé à l'app mobile / web
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String   // ex : user.suspend, listing.reject
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}

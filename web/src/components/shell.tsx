@@ -1,0 +1,236 @@
+'use client';
+import { LogOut, Menu, MoreHorizontal, X } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Logo } from '@/components/logo';
+import { Avatar, cn, IconButton, Skeleton } from '@/components/ui';
+import { LANGS, useT } from '@/i18n';
+import { api } from '@/lib/api';
+import { BOTTOM_BAR, NAV, type NavGroup, type NavItem } from '@/lib/nav';
+import { useAuth, useHydrated } from '@/lib/store';
+import type { Lang, Me } from '@/lib/types';
+
+function useVisibleNav(): NavGroup[] {
+  const user = useAuth((s) => s.user);
+  return useMemo(() => {
+    const perms = user?.permissions ?? [];
+    const ok = (p: string) => perms.includes(p) || perms.includes('*');
+    return NAV.map((g) => ({ ...g, items: g.items.filter((i) => ok(i.permission)) })).filter((g) => g.items.length > 0);
+  }, [user]);
+}
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <Logo size={44} />
+      <div className="leading-tight">
+        <div className="text-lg font-extrabold tracking-wide text-[#17306B]">AFRINOV</div>
+        <div className="text-[11px] font-bold uppercase tracking-widest text-[#E08700]">Admin</div>
+      </div>
+    </div>
+  );
+}
+
+function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
+  const { t } = useT();
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      className={cn('flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold transition', active ? 'bg-primary text-white shadow-md shadow-primary/30' : 'text-ink-soft hover:bg-blob hover:text-ink-strong')}
+    >
+      <Icon className="size-5 shrink-0" />
+      <span className="truncate">{t(item.label)}</span>
+    </Link>
+  );
+}
+
+function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  const groups = useVisibleNav();
+  const pathname = usePathname();
+  const { t } = useT();
+  return (
+    <nav className="space-y-5">
+      {groups.map((g, i) => (
+        <div key={i}>
+          {g.label ? <div className="mb-1.5 px-3.5 text-[11px] font-extrabold uppercase tracking-widest text-muted">{t(g.label)}</div> : null}
+          <div className="space-y-1">
+            {g.items.map((it) => (
+              <NavLink key={it.href} item={it} active={pathname === it.href || pathname.startsWith(`${it.href}/`)} onNavigate={onNavigate} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function LangSwitch() {
+  const lang = useAuth((s) => s.lang);
+  const setLang = useAuth((s) => s.setLang);
+  return (
+    <div className="inline-flex gap-0.5 rounded-full bg-segment p-0.5" role="group" aria-label="Language">
+      {LANGS.map((l) => (
+        <button
+          key={l.code}
+          onClick={() => setLang(l.code as Lang)}
+          title={l.label}
+          className={cn('rounded-full px-2.5 py-1 text-xs font-extrabold uppercase transition', lang === l.code ? 'bg-white text-ink-strong shadow-sm' : 'text-ink-soft')}
+        >
+          {l.code}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { t } = useT();
+  const hydrated = useHydrated();
+  const tokens = useAuth((s) => s.tokens);
+  const user = useAuth((s) => s.user);
+  const setUser = useAuth((s) => s.setUser);
+  const logout = useAuth((s) => s.logout);
+  const groups = useVisibleNav();
+  const [drawer, setDrawer] = useState(false);
+
+  // garde d'accès : il faut une session
+  useEffect(() => {
+    if (hydrated && !tokens) router.replace('/login');
+  }, [hydrated, tokens, router]);
+
+  // rafraîchit les droits à chaque ouverture (un rôle a pu être modifié entre-temps)
+  useEffect(() => {
+    if (!hydrated || !tokens) return;
+    api<Me>('/me')
+      .then((me) => {
+        if (!me.permissions?.length) {
+          logout();
+          return;
+        }
+        setUser(me);
+      })
+      .catch(() => undefined);
+  }, [hydrated, tokens, setUser, logout]);
+
+  useEffect(() => setDrawer(false), [pathname]);
+
+  if (!hydrated || !tokens || !user) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-3">
+          <Skeleton className="mx-auto size-16 rounded-3xl" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      </div>
+    );
+  }
+
+  const flat = groups.flatMap((g) => g.items);
+  const bottom = BOTTOM_BAR.map((h) => flat.find((i) => i.href === h)).filter((i): i is NavItem => !!i);
+  const current = flat.find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+
+  const signOut = async () => {
+    const refreshToken = tokens.refreshToken;
+    logout();
+    api('/auth/logout', { method: 'POST', body: { refreshToken } }).catch(() => undefined);
+    router.replace('/login');
+  };
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[280px_1fr]">
+      {/* barre latérale (ordinateur) */}
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white lg:flex">
+        <div className="px-5 py-5">
+          <Brand />
+        </div>
+        <div className="flex-1 overflow-y-auto px-3 pb-4">
+          <NavList />
+        </div>
+        <div className="space-y-3 border-t border-line p-4">
+          <LangSwitch />
+          <div className="flex items-center gap-3">
+            <Avatar name={user.displayName} src={user.avatarUrl} size={40} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-extrabold text-ink-strong">{user.displayName}</div>
+              <div className="truncate text-xs text-ink-soft">{user.email}</div>
+            </div>
+            <IconButton label={t('login.logout')} onClick={signOut}>
+              <LogOut className="size-5" />
+            </IconButton>
+          </div>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        {/* barre supérieure (mobile / tablette) */}
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-white/90 px-3 py-2.5 backdrop-blur lg:hidden">
+          <IconButton label={t('nav.menu')} onClick={() => setDrawer(true)}>
+            <Menu className="size-6" />
+          </IconButton>
+          <div className="min-w-0 flex-1 truncate text-center text-base font-extrabold text-ink-strong">{current ? t(current.label) : 'AFRINOV'}</div>
+          <LangSwitch />
+        </header>
+
+        <main className="mx-auto w-full max-w-[1400px] px-3 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">{children}</main>
+
+        {/* barre du bas (mobile) */}
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-lg items-stretch justify-around">
+            {bottom.map((it) => {
+              const active = pathname === it.href || pathname.startsWith(`${it.href}/`);
+              const Icon = it.icon;
+              return (
+                <Link key={it.href} href={it.href} className={cn('flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-bold transition', active ? 'text-primary-dark' : 'text-muted')}>
+                  <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition', active && 'bg-primary-soft')}>
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="max-w-full truncate">{t(it.label)}</span>
+                </Link>
+              );
+            })}
+            <button onClick={() => setDrawer(true)} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-bold text-muted">
+              <span className="flex h-7 w-12 items-center justify-center rounded-full">
+                <MoreHorizontal className="size-5" />
+              </span>
+              <span>{t('nav.more')}</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      {/* tiroir de navigation (mobile) */}
+      {drawer ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-[rgba(43,55,82,0.45)]" onClick={() => setDrawer(false)} style={{ animation: 'pop .2s ease-out both' }} />
+          <div className="absolute inset-y-0 left-0 flex w-[84%] max-w-xs flex-col bg-white shadow-pop" style={{ animation: 'slide-in-left .28s cubic-bezier(.22,1,.36,1) both' }}>
+            <div className="flex items-center justify-between px-5 py-4">
+              <Brand />
+              <IconButton label={t('common.close')} onClick={() => setDrawer(false)}>
+                <X className="size-5" />
+              </IconButton>
+            </div>
+            <div className="flex-1 overflow-y-auto px-3 pb-4">
+              <NavList onNavigate={() => setDrawer(false)} />
+            </div>
+            <div className="flex items-center gap-3 border-t border-line p-4">
+              <Avatar name={user.displayName} src={user.avatarUrl} size={40} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-extrabold text-ink-strong">{user.displayName}</div>
+                <div className="truncate text-xs text-ink-soft">{user.email}</div>
+              </div>
+              <IconButton label={t('login.logout')} onClick={signOut}>
+                <LogOut className="size-5" />
+              </IconButton>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,333 @@
+export type Lang = 'fr' | 'en' | 'pt';
+
+export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: string;
+  tokenType: 'Bearer';
+}
+
+export interface Me {
+  id: string;
+  email: string;
+  displayName: string;
+  avatarUrl: string | null;
+  locale: Lang;
+  status: string;
+  permissions: string[];
+  roles?: string[];
+}
+
+export interface Paginated<T> {
+  items: T[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export type Localized = Partial<Record<Lang, string>>;
+export interface Money {
+  amount: number;
+  currency: string;
+}
+
+export type UserStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'DELETED';
+export type Verification = 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type ListingStatus = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SOLD' | 'EXPIRED' | 'SUSPENDED' | 'ARCHIVED';
+export type ListingType = 'SALE' | 'RENT' | 'SERVICE' | 'JOB_OFFER' | 'JOB_SEEKING' | 'WANTED';
+export type OrderStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'IN_DELIVERY' | 'DELIVERED' | 'COMPLETED' | 'DISPUTED';
+export type DeliveryStatus = 'OPEN' | 'REQUESTED' | 'ASSIGNED' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED' | 'FAILED';
+export type CourierStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
+export type PromotionStatus = 'PENDING_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  phone: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  accountType: 'PERSONAL' | 'PROFESSIONAL';
+  status: UserStatus;
+  statusReason: string | null;
+  suspendedUntil: string | null;
+  countryCode: string | null;
+  ratingAvg: number;
+  ratingCount: number;
+  identityStatus: Verification;
+  emailVerifiedAt: string | null;
+  phoneVerifiedAt: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+  roles: string[];
+  _count: { listings: number; reportsAgainst: number; buyerOrders: number; sellerOrders: number };
+}
+
+export interface AuditEntry {
+  id: string;
+  actorId: string | null;
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  metadata: Record<string, unknown> | null;
+  ip?: string | null;
+  createdAt: string;
+  actor: { id: string; displayName: string; email: string } | null;
+}
+
+export interface AdminUserDetail extends Omit<AdminUser, '_count'> {
+  firstName: string | null;
+  lastName: string | null;
+  bio: string | null;
+  hasPassword: boolean;
+  activeSessions: number;
+  listingsByStatus: Record<string, number>;
+  shop: { id: string; name: string; isVerified: boolean } | null;
+  courierProfile: { id: string; status: CourierStatus } | null;
+  identityDocuments: { id: string; type: string; status: Verification; createdAt: string; rejectionReason?: string | null }[];
+  _count: { listings: number; reportsAgainst: number; reportsMade: number; buyerOrders: number; sellerOrders: number; reviewsReceived: number };
+  recentAudit: AuditEntry[];
+}
+
+export interface Dashboard {
+  periodDays: number;
+  users: { byStatus: Record<string, number>; new: number; online: number; suspended: number };
+  listings: { byStatus: Record<string, number>; new: number; byCountry: Record<string, number>; topCategories: { categoryId: string; name: string; count: number }[] };
+  orders: { byStatus: Record<string, number>; completedVolume: { currency: string; total: number; count: number }[] };
+  todo: { openReports: number; pendingCouriers: number; pendingIdentity: number; pendingPromotions: number; pendingListings: number };
+  daily: { day: string; users: number; listings: number }[];
+}
+
+export interface IdentityDoc {
+  id: string;
+  type: string;
+  status: Verification;
+  frontKey: string | null;
+  backKey: string | null;
+  selfieKey: string | null;
+  createdAt: string;
+  user: { id: string; displayName: string; email: string; firstName: string | null; lastName: string | null; countryCode: string | null };
+}
+
+export interface AdminListing {
+  id: string;
+  reference: string;
+  type: ListingType;
+  status: ListingStatus;
+  title: string;
+  price: Money | null;
+  cover: { url: string; thumbUrl: string } | null;
+  imagesCount: number;
+  category: { id: string; slug: string; name: string; color: string | null; icon: string | null };
+  city: { id: string; name: string } | null;
+  seller: { id: string; displayName: string; avatarUrl: string | null; rating: { average: number; count: number } };
+  stats: { views: number; favorites: number };
+  isFlagged: boolean;
+  reportCount: number;
+  rejectionReason: string | null;
+  createdAt?: string;
+}
+
+export interface Report {
+  id: string;
+  targetType: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
+  reason: string;
+  details: string | null;
+  status: ReportStatus;
+  resolution: string | null;
+  createdAt: string;
+  reporter: { id: string; displayName: string };
+  reportedUser: { id: string; displayName: string; status: UserStatus } | null;
+  listing: { id: string; reference: string; title: string; status: ListingStatus } | null;
+  message: { id: string; body: string | null; attachmentUrl: string | null; createdAt: string } | null;
+  review: { id: string; rating: number; comment: string | null } | null;
+}
+
+export interface AdminReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  context: 'SELLER' | 'BUYER' | 'COURIER';
+  isHidden: boolean;
+  createdAt: string;
+  author: { id: string; displayName: string; avatarUrl: string | null };
+  target: { id: string; displayName: string };
+  listing: { id: string; title: string } | null;
+}
+
+export interface Courier {
+  id: string;
+  user: { id: string; displayName: string; avatarUrl: string | null; lastSeenAt: string | null };
+  badges: { phoneVerified: boolean; identityVerified: boolean };
+  vehicleType: string;
+  vehiclePlate?: string | null;
+  baseCity: { id: string; name: string; countryCode: string };
+  zones: { id: string; name: string }[];
+  pricing: { basePrice: number | null; pricePerKm: number | null; currency: string };
+  bio: string | null;
+  isAvailable: boolean;
+  status: CourierStatus;
+  statusReason?: string | null;
+  rating: { average: number; count: number };
+  completedCount: number;
+  createdAt: string;
+}
+
+export interface Delivery {
+  id: string;
+  reference: string;
+  status: DeliveryStatus;
+  order: { id: string; reference: string; status: OrderStatus } | null;
+  requester: { id: string; displayName: string };
+  courier: { id: string; userId: string; displayName: string; vehicleType: string } | null;
+  pickup: { city: { id: string; name: string }; address: string };
+  dropoff: { city: { id: string; name: string }; address?: string };
+  package: { description: string; size: string };
+  fee: { proposed: number | null; agreed: number | null; currency: string };
+  dates: { createdAt: string; deliveredAt: string | null };
+  cancelReason: string | null;
+}
+
+export interface Order {
+  id: string;
+  reference: string;
+  status: OrderStatus;
+  listing: { id: string; reference: string; title: string; thumbUrl: string | null };
+  buyer: { id: string; displayName: string };
+  seller: { id: string; displayName: string };
+  quantity: number;
+  total: number | null;
+  currency: string;
+  payment: { method: string; status: string; reference: string | null };
+  delivery: { mode: string; city: { id: string; name: string } | null };
+  cancelReason: string | null;
+  dates: { createdAt: string; completedAt: string | null };
+}
+
+export interface CategoryRow {
+  id: string;
+  parentId: string | null;
+  slug: string;
+  name: Localized;
+  description: Localized | null;
+  icon: string | null;
+  color: string | null;
+  listingTypes: ListingType[];
+  minImages: number;
+  priceRequired: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  listingCount: number;
+  attributes: AttributeRow[];
+}
+
+export interface AttributeRow {
+  id?: string;
+  key: string;
+  label: Localized;
+  type: 'TEXT' | 'NUMBER' | 'SELECT' | 'MULTI_SELECT' | 'BOOLEAN' | 'DATE';
+  options?: { value: string; label: Localized }[] | null;
+  unit?: string | null;
+  min?: number | null;
+  max?: number | null;
+  isRequired: boolean;
+  isFilterable: boolean;
+  showOnCard: boolean;
+  sortOrder: number;
+}
+
+export interface CountryRow {
+  code: string;
+  name: string;
+  names: Localized;
+  dialCode: string;
+  flag: string | null;
+  currencyCode: string;
+  defaultLocale?: Lang;
+  phoneRegex?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  _count?: { cities: number };
+}
+
+export interface CityRow {
+  id: string;
+  name: string;
+  slug: string;
+  latitude: number | null;
+  longitude: number | null;
+  regionId: string | null;
+  region: { name: string } | null;
+  isActive: boolean;
+  sortOrder: number;
+  _count: { listings: number };
+}
+
+export interface CurrencyRow {
+  code: string;
+  names: Localized;
+  symbol: string;
+  decimals: number;
+  isActive: boolean;
+  isPivot: boolean;
+  rateToPivot: number | null;
+  rateUpdatedAt: string | null;
+  rateSource: string | null;
+}
+
+export interface PromotionPlan {
+  id: string;
+  key: string;
+  type: 'FEATURED' | 'BUMP' | 'URGENT';
+  name: Localized;
+  description: Localized | null;
+  durationDays: number;
+  price: string | number;
+  currencyCode: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface PromotionRow {
+  id: string;
+  status: PromotionStatus;
+  paymentMethod?: string;
+  createdAt: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  plan: PromotionPlan;
+  listing: { id: string; title: string; reference: string };
+  user: { id: string; displayName: string; email: string };
+}
+
+export interface BannedTerm {
+  id: string;
+  term: string;
+  action: 'FLAG' | 'REJECT';
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface RoleRow {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  usersCount: number;
+  permissions: string[];
+}
+
+export interface PermissionRow {
+  id: string;
+  key: string;
+  group: string;
+  description: string;
+}
+
+export interface SettingRow {
+  key: string;
+  value: unknown;
+  description: string | null;
+  isPublic: boolean;
+  updatedAt: string | null;
+  isDefault: boolean;
+}

@@ -1,0 +1,91 @@
+import { memo } from 'react';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { router } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { ListingCard as Card } from '@/api/types';
+import { colors, pastelFor, radius, shadow } from '@/theme';
+import { useT } from '@/i18n';
+import { formatPrice, timeAgo } from '@/utils/format';
+import { categoryIcon } from '@/utils/icons';
+import { AppText, Pill, PressableScale } from '@/components/ui';
+import { FavoriteButton } from './FavoriteButton';
+
+interface Props {
+  item: Card;
+  index?: number;
+  width?: number | `${number}%`;
+  showStatus?: boolean;
+}
+
+/**
+ * Carte d'annonce animée : fond pastel de la catégorie, photo arrondie,
+ * cœur flottant, badges, prix converti, caractéristiques clés.
+ */
+export const ListingCard = memo(function ListingCard({ item, index = 0, width = '48%', showStatus }: Props) {
+  const { lang, te, t } = useT();
+  const bg = item.category.color ?? pastelFor(item.category.slug);
+  return (
+    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 60).springify().damping(17)} style={{ width }}>
+      <PressableScale onPress={() => router.push(`/listing/${item.id}`)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={item.title}>
+        <View style={[{ borderRadius: radius.lg, backgroundColor: bg, aspectRatio: 0.9, overflow: 'hidden' }, shadow.soft]}>
+          {item.cover ? (
+            <Image source={{ uri: item.cover.thumbUrl }} placeholder={{ uri: item.cover.thumbUrl }} style={{ flex: 1 }} contentFit="cover" transition={250} recyclingKey={item.id} />
+          ) : (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialCommunityIcons name={categoryIcon(item.category.icon)} size={64} color={colors.white} />
+            </View>
+          )}
+          <View style={{ position: 'absolute', top: 10, left: 10, gap: 6 }}>
+            {item.badges.featured ? <Pill label={t('badges.featured')} icon="star-four-points" color={colors.white} bg={colors.primary} /> : null}
+            {item.badges.urgent ? <Pill label={t('badges.urgent')} icon="lightning-bolt" color={colors.white} bg={colors.coral} /> : null}
+            {showStatus ? <Pill label={te(`status.${item.status}`)} color={colors.inkStrong} bg={colors.white} /> : null}
+          </View>
+          <View style={{ position: 'absolute', top: 10, right: 10 }}>
+            <FavoriteButton listingId={item.id} initial={item.isFavorite} size={38} />
+          </View>
+          {item.imagesCount > 1 ? (
+            <View style={{ position: 'absolute', bottom: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(43,55,82,0.55)', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
+              <MaterialCommunityIcons name="camera-outline" size={13} color={colors.white} />
+              <AppText variant="tiny" color={colors.white}>{item.imagesCount}</AppText>
+            </View>
+          ) : null}
+          {item.badges.delivery ? (
+            <View style={{ position: 'absolute', bottom: 10, left: 10, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialCommunityIcons name="moped-outline" size={17} color={colors.successDark} />
+            </View>
+          ) : null}
+        </View>
+        <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2 }}>
+          <AppText variant="bodyStrong" numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>{item.title}</AppText>
+          <AppText variant="price" numberOfLines={1}>{formatPrice(lang, item.price, item.priceUnit, item.displayPrice)}</AppText>
+          {item.highlights.length ? (
+            <AppText variant="caption" color={colors.inkSoft} numberOfLines={1}>
+              {item.highlights.slice(0, 3).map((h) => h.display).join(' · ')}
+            </AppText>
+          ) : null}
+          <AppText variant="caption" numberOfLines={1}>
+            {item.city.name}
+            {item.distanceKm !== null ? ` · ${t('common.km', { n: item.distanceKm })}` : ''} · {timeAgo(lang, item.publishedAt ?? item.bumpedAt)}
+          </AppText>
+        </View>
+      </PressableScale>
+    </Animated.View>
+  );
+});
+
+export function ListingGrid({ items, showStatus }: { items: Card[]; showStatus?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 }}>
+      {items.map((it, i) => (
+        <ListingCard key={it.id} item={it} index={i} showStatus={showStatus} />
+      ))}
+    </View>
+  );
+}
+
+/** Carte horizontale "À la une" (carrousel de l'accueil). */
+export function FeaturedCard({ item, index }: { item: Card; index: number }) {
+  return <ListingCard item={item} index={index} width={200} />;
+}

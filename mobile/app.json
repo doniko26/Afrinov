@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "AFRINOV",
+    "slug": "afrinov",
+    "scheme": "afrinov",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.afrinov.app"
+    },
+    "android": {
+      "package": "com.afrinov.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#17306B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#17306B",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AFRINOV accède à vos photos pour illustrer vos annonces.",
+          "cameraPermission": "AFRINOV utilise l’appareil photo pour photographier vos articles et vos pièces."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "AFRINOV utilise votre position pour afficher les annonces autour de vous et le suivi des livraisons."
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "http://localhost:4000/api/v1"
+    }
+  }
+}

@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+
+/* Charte AFRINOV (identique à l'application mobile) */
+@theme {
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #8288f6;
+  --color-primary-dark: #6a70e8;
+  --color-primary-soft: #eef0fe;
+  --color-primary-tint: #d4d5ff;
+
+  --color-ink: #4a5e7f;
+  --color-ink-strong: #3b4c6b;
+  --color-ink-soft: #6b7a96;
+  --color-muted: #a0abbd;
+
+  --color-bg: #f7f8fa;
+  --color-line: #eff0f2;
+  --color-line-strong: #e1e5ec;
+  --color-segment: #dde0e7;
+  --color-blob: #edf0f5;
+
+  --color-success: #63c070;
+  --color-success-dark: #59a066;
+  --color-success-soft: #e4f6e7;
+  --color-danger: #ef7f7b;
+  --color-danger-dark: #d9605c;
+  --color-danger-soft: #fdeceb;
+  --color-warning: #f4bd58;
+  --color-warning-soft: #fdf3dd;
+  --color-info-soft: #e8f1fd;
+
+  --radius-card: 20px;
+  --shadow-card: 0 8px 24px -8px rgba(74, 94, 127, 0.14);
+  --shadow-pop: 0 18px 50px -12px rgba(43, 55, 82, 0.35);
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--color-primary-tint);
+}
+
+/* Barres de défilement discrètes */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-segment) transparent;
+}
+
+/* Animations légères */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.anim-rise {
+  animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-pop {
+  animation: pop 0.22s ease-out both;
+}
+.skeleton {
+  background: linear-gradient(90deg, #edf0f5 25%, #f7f8fa 50%, #edf0f5 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

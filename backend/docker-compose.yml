@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: afrinov
+      POSTGRES_PASSWORD: afrinov
+      POSTGRES_DB: afrinov
+    ports:
+      - "5432:5432"
+    volumes:
+      - afrinov_pg:/var/lib/postgresql/data
+volumes:
+  afrinov_pg:

@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.next/
+.expo/
+uploads/
+private-uploads/
+*.log
