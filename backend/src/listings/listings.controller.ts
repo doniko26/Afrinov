@@ -240,6 +240,12 @@ export class ListingsAdminController {
     return this.listings.adminList(q, lang);
   }
 
+  @RequirePermissions(PERMISSIONS.LISTINGS_VIEW_ALL)
+  @Get(':id')
+  detail(@CurrentUser() user: AuthUser, @Param('id') id: string, @ReqLang() lang: Lang) {
+    return this.listings.adminDetail(user, id, lang);
+  }
+
   @RequirePermissions(PERMISSIONS.LISTINGS_MODERATE)
   @Post(':id/approve')
   approve(@CurrentUser() user: AuthUser, @Param('id') id: string) {

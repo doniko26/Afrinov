@@ -126,6 +126,52 @@ export interface AdminListing {
   createdAt?: string;
 }
 
+export interface AdminListingDetail {
+  id: string;
+  reference: string;
+  type: ListingType;
+  status: ListingStatus;
+  title: string;
+  description: string;
+  price: Money | null;
+  priceUnit: string;
+  isNegotiable: boolean;
+  condition: string | null;
+  quantity: number;
+  attributes: { key: string; label: string; display: string; type: string }[];
+  images: { id: string; url: string; thumbUrl: string; width: number | null; height: number | null; roomLabel: string | null; caption: string | null; position: number }[];
+  category: { id: string; slug: string; name: string; color: string | null };
+  breadcrumb: { id: string; slug: string; name: string }[];
+  location: {
+    country: { code: string; name: string; flag: string | null };
+    city: { id: string; name: string };
+    region: { id?: string; name?: string } | string | null;
+    neighborhood: string | null;
+    landmark: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  };
+  seller: {
+    id: string;
+    displayName: string;
+    avatarUrl: string | null;
+    accountType: string;
+    rating: { average: number; count: number };
+    badges: { identityVerified: boolean; emailVerified: boolean; phoneVerified: boolean; proShop: boolean };
+    city: string | null;
+    memberSince: string;
+  };
+  contact: { allowMessages: boolean; phoneAvailable: boolean; whatsappAvailable: boolean };
+  deliveryAvailable: boolean;
+  badges: { featured: boolean; urgent: boolean };
+  stats: { views: number; favorites: number; contacts?: number };
+  moderation: { rejectionReason: string | null; isFlagged: boolean; reportCount: number; openReports: number };
+  publishedAt: string | null;
+  updatedAt: string | null;
+  expiresAt: string | null;
+  soldAt: string | null;
+}
+
 export interface Report {
   id: string;
   targetType: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';

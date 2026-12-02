@@ -1,9 +1,8 @@
-AFRINOV - pages légales + suppression de compte
-1. Dézippez dans C:\dev\AFRINOV (fusionner/remplacer).
-2. git add . ; git commit ; git push  -> Vercel redéploie.
-3. Pages publiques : /privacy, /terms, /delete-account
-   Ex : https://afrinov-phi.vercel.app/privacy
-4. Google Cloud > Branding : collez ces URL (politique + conditions), puis Audience > Publier.
-5. Rebuild de l'appli mobile (eas build --profile preview --platform android) pour avoir le bouton "Supprimer mon compte".
-Facultatif (Vercel > Environment Variables) : NEXT_PUBLIC_LEGAL_PUBLISHER, NEXT_PUBLIC_LEGAL_ADDRESS, NEXT_PUBLIC_LEGAL_EMAIL.
-Textes = modèle : à faire relire par un juriste.
+Annonces admin : carte cliquable + page de détails
+
+web/src/app/(admin)/listings/page.tsx        carte blanche ombrée, animée, entièrement cliquable
+web/src/app/(admin)/listings/[id]/page.tsx   NOUVELLE page de détails (galerie, modération, actions, zone de danger avec Supprimer)
+web/src/lib/types.ts, web/src/i18n/{fr,en,pt}.ts
+backend/src/listings/listings.service.ts + listings.controller.ts   NOUVEAU GET /admin/listings/:id
+
+Dézipper à la racine de C:\dev\AFRINOV (écrase les fichiers), puis redéployer le backend sur Render.

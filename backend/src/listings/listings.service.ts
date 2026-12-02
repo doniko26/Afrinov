@@ -417,6 +417,25 @@ export class ListingsService {
   }
 
   // ================================================================ admin
+  /** Détail complet pour la modération (n'incrémente pas les vues, voit tous les statuts). */
+  async adminDetail(actor: AuthUser, id: string, lang: Lang) {
+    const listing = await this.prisma.listing.findFirst({
+      where: { OR: [{ id }, { reference: id.toUpperCase() }], deletedAt: null },
+      include: LISTING_DETAIL_INCLUDE,
+    });
+    if (!listing) throw E.notFound('errors.listing.notFound');
+    const [detail, reportCount, openReports] = await Promise.all([
+      this.presenter.detail(listing, { lang, favoriteIds: new Set<string>(), viewerId: actor.id, isStaff: true }),
+      this.prisma.report.count({ where: { listingId: listing.id } }),
+      this.prisma.report.count({ where: { listingId: listing.id, status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+    ]);
+    return {
+      ...detail,
+      isOwner: false,
+      moderation: { rejectionReason: listing.rejectionReason, isFlagged: listing.isFlagged, reportCount, openReports },
+    };
+  }
+
   async adminList(q: { status?: ListingStatus; flagged?: boolean; q?: string; sellerId?: string; countryCode?: string; page: number; limit: number }, lang: Lang) {
     const where: Prisma.ListingWhereInput = {
       deletedAt: null,
