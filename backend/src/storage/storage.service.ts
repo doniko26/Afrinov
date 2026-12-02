@@ -27,6 +27,10 @@ interface CloudinaryCredentials {
 type CloudinaryResource = 'image' | 'raw';
 type CloudinaryDelivery = 'upload' | 'private';
 
+// Hébergeur gratuit (≈ 512 Mo de RAM) : pas de cache libvips et un seul thread, sinon un lot de photos de téléphone peut saturer la mémoire
+sharp.cache(false);
+sharp.concurrency(1);
+
 const IMAGE_FORMATS = new Set(['jpeg', 'png', 'webp', 'heif', 'avif']);
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const MAX_DOC_BYTES = 8 * 1024 * 1024;

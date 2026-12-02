@@ -51,7 +51,7 @@ export default function SettingsPage() {
           {groups.map(([g, items]) => (
             <section key={g}>
               <h2 className="mb-2 text-sm font-extrabold uppercase tracking-widest text-ink-soft">{g}</h2>
-              <div className="grid gap-3 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {items.map((s) => (
                   <Card key={s.key} className="anim-rise flex flex-col gap-2 !p-4">
                     <div className="flex items-start gap-2">

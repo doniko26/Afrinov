@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, BackHandler, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -8,16 +8,18 @@ import Animated, { FadeIn, FadeInRight, useAnimatedStyle, withTiming } from 'rea
 import { useQueryClient } from '@tanstack/react-query';
 import { Listings, ListingInput, PickedFile } from '@/api/endpoints';
 import type { CategoryNode, City, Country, ItemCondition, ListingDetail, ListingImage, ListingType, PriceUnit } from '@/api/types';
-import { errorMessage } from '@/api/client';
+import { ApiError, errorMessage } from '@/api/client';
 import { findCategory, parentOf, useCategories, useCountries, useCurrencies, usePublicSettings } from '@/hooks/useCatalog';
 import { currentPosition } from '@/hooks/useLocation';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { usePrefs } from '@/store/prefs';
+import { usePublishDraft } from '@/store/publishDraft';
 import { toast } from '@/store/toast';
 import { colors, pastelFor, radius, shadow } from '@/theme';
 import { formatPrice, parseAmount } from '@/utils/format';
 import { categoryIcon } from '@/utils/icons';
+import { normalizeAttributes } from '@/utils/attributes';
 import { AppText, Button, Card, Chip, EmptyState, Header, InfoBox, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
 import { CategoryPicker } from '@/components/listing/CategoryPicker';
 import { LocationPicker } from '@/components/listing/LocationPicker';
@@ -31,7 +33,22 @@ interface Photo {
   uri: string;
   file?: PickedFile;
   existing?: ListingImage;
+  uploadedId?: string; // photo déjà envoyée au serveur
   roomLabel: string | null;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Rejoue une requête sur coupure réseau ou erreur serveur (hébergeur gratuit parfois lent à répondre). */
+async function withRetry<T>(fn: () => Promise<T>, tries = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const retryable = e instanceof ApiError && (e.code === 'network' || e.status >= 500);
+      if (!retryable || i >= tries) throw e;
+      await sleep(1500 * i);
+    }
+  }
 }
 
 const UNITS_BY_TYPE: Record<ListingType, PriceUnit[]> = {
@@ -56,34 +73,42 @@ export default function PublishWizard() {
   const currencies = useCurrencies();
   const settings = usePublicSettings();
 
-  const [step, setStep] = useState<Step>(0);
+  // brouillon conservé en mémoire : retour arrière, changement d'onglet ou rechargement de l'écran ne perdent rien
+  const draftRef = useRef(editId ? null : usePublishDraft.getState().draft);
+  const d0 = draftRef.current;
+  const createdId = useRef<string | null>(d0?.createdId ?? null);
+  const createdCategory = useRef<string | null>(d0?.createdCategoryId ?? null);
+  const saveDraft = usePublishDraft((s) => s.save);
+  const clearDraft = usePublishDraft((s) => s.clear);
+
+  const [step, setStep] = useState<Step>((d0?.step ?? 0) as Step);
   const [done, setDone] = useState<{ id: string; live: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [picker, setPicker] = useState<'category' | 'location' | 'room' | null>(null);
   const [roomFor, setRoomFor] = useState<string | null>(null);
   const [existing, setExisting] = useState<ListingDetail | null>(null);
 
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [type, setType] = useState<ListingType | null>(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [condition, setCondition] = useState<ItemCondition | undefined>();
-  const [attrs, setAttrs] = useState<Record<string, unknown>>({});
-  const [price, setPrice] = useState('');
-  const [currency, setCurrency] = useState<string | null>(null);
-  const [unit, setUnit] = useState<PriceUnit>('TOTAL');
-  const [negotiable, setNegotiable] = useState(false);
-  const [quantity, setQuantity] = useState('1');
-  const [country, setCountry] = useState<Country | null>(null);
-  const [city, setCity] = useState<City | null>(null);
-  const [neighborhood, setNeighborhood] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [showPhone, setShowPhone] = useState(user?.showPhone ?? false);
-  const [contactPhone, setContactPhone] = useState(user?.phone ?? '');
-  const [allowMessages, setAllowMessages] = useState(true);
-  const [delivery, setDelivery] = useState(false);
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [categoryId, setCategoryId] = useState<string | null>(d0?.categoryId ?? null);
+  const [type, setType] = useState<ListingType | null>(d0?.type ?? null);
+  const [title, setTitle] = useState(d0?.title ?? '');
+  const [description, setDescription] = useState(d0?.description ?? '');
+  const [condition, setCondition] = useState<ItemCondition | undefined>(d0?.condition);
+  const [attrs, setAttrs] = useState<Record<string, unknown>>(d0?.attrs ?? {});
+  const [price, setPrice] = useState(d0?.price ?? '');
+  const [currency, setCurrency] = useState<string | null>(d0?.currency ?? null);
+  const [unit, setUnit] = useState<PriceUnit>(d0?.unit ?? 'TOTAL');
+  const [negotiable, setNegotiable] = useState(d0?.negotiable ?? false);
+  const [quantity, setQuantity] = useState(d0?.quantity ?? '1');
+  const [country, setCountry] = useState<Country | null>(d0?.country ?? null);
+  const [city, setCity] = useState<City | null>(d0?.city ?? null);
+  const [neighborhood, setNeighborhood] = useState(d0?.neighborhood ?? '');
+  const [landmark, setLandmark] = useState(d0?.landmark ?? '');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(d0?.coords ?? null);
+  const [showPhone, setShowPhone] = useState(d0?.showPhone ?? user?.showPhone ?? false);
+  const [contactPhone, setContactPhone] = useState(d0?.contactPhone ?? user?.phone ?? '');
+  const [allowMessages, setAllowMessages] = useState(d0?.allowMessages ?? true);
+  const [delivery, setDelivery] = useState(d0?.delivery ?? false);
+  const [photos, setPhotos] = useState<Photo[]>((d0?.photos as Photo[] | undefined) ?? []);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const cat = findCategory(categories.data, categoryId);
@@ -97,6 +122,22 @@ export default function PublishWizard() {
   const isHousing = root?.slug === 'immobilier';
   const showCondition = type === 'SALE' && root && !NO_CONDITION_ROOTS.includes(root.slug);
   const priced = type === 'SALE' || type === 'RENT';
+
+  // sauvegarde automatique du brouillon (création uniquement)
+  useEffect(() => {
+    if (editId || done) return;
+    saveDraft({ step, categoryId, type, title, description, condition, attrs, price, currency, unit, negotiable, quantity, country, city, neighborhood, landmark, coords, showPhone, contactPhone, allowMessages, delivery, photos, createdId: createdId.current, createdCategoryId: createdCategory.current });
+  }, [editId, done, saveDraft, step, categoryId, type, title, description, condition, attrs, price, currency, unit, negotiable, quantity, country, city, neighborhood, landmark, coords, showPhone, contactPhone, allowMessages, delivery, photos]);
+
+  // bouton retour Android : étape précédente plutôt que quitter l'assistant
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (done || step === 0) return false;
+      setStep((x) => (x - 1) as Step);
+      return true;
+    });
+    return () => sub.remove();
+  }, [step, done]);
 
   // pays par défaut
   useEffect(() => {
@@ -157,9 +198,11 @@ export default function PublishWizard() {
     if (s === 1) {
       if (title.trim().length < 5) e.title = t('publish.required');
       if (description.trim().length < 20) e.description = t('publish.required');
+      const { errors: attrErrors } = normalizeAttributes(cat?.attributes ?? [], attrs);
       for (const a of cat?.attributes ?? []) {
-        const v = attrs[a.key];
-        if (a.isRequired && (v === undefined || v === '' || (Array.isArray(v) && !v.length))) e[`attr_${a.key}`] = t('publish.required');
+        const kind = attrErrors[a.key];
+        if (kind === 'required') e[`attr_${a.key}`] = t('publish.required');
+        else if (kind === 'invalid') e[`attr_${a.key}`] = a.min !== null && a.max !== null ? `${t('publish.invalidValue')} · ${t('publish.range', { min: a.min, max: a.max })}` : t('publish.invalidValue');
       }
     }
     if (s === 2 && priced && cat?.priceRequired && unit !== 'ON_QUOTE' && parseAmount(price) === undefined) e.price = t('publish.required');
@@ -174,7 +217,15 @@ export default function PublishWizard() {
     if (!validate(step)) return;
     setStep((s) => Math.min(s + 1, TOTAL - 1) as Step);
   };
-  const prev = () => (step === 0 ? router.back() : setStep((s) => (s - 1) as Step));
+  const prev = () => {
+    if (step === 0) {
+      clearDraft(); // « Annuler » abandonne le brouillon
+      return router.back();
+    }
+    setStep((s) => (s - 1) as Step);
+  };
+  // la flèche de l'en-tête revient à l'étape précédente (elle ne ferme l'assistant qu'à la première étape, brouillon conservé)
+  const headerBack = () => (step === 0 ? (router.canGoBack() ? router.back() : router.replace('/')) : setStep((s) => (s - 1) as Step));
 
   const addPhotos = async (camera: boolean) => {
     const remaining = maxImages - photos.length;
@@ -197,9 +248,11 @@ export default function PublishWizard() {
   };
 
   const removePhoto = async (p: Photo) => {
-    if (p.existing && editId) {
+    const serverId = p.existing?.id ?? p.uploadedId;
+    const lid = editId ?? createdId.current;
+    if (serverId && lid) {
       try {
-        await Listings.removeImage(editId, p.existing.id);
+        await Listings.removeImage(lid, serverId);
       } catch (e) {
         return toast.error(errorMessage(e, t('common.unknownError')));
       }
@@ -221,7 +274,7 @@ export default function PublishWizard() {
       priceUnit: unit,
       isNegotiable: negotiable,
       condition: showCondition ? condition : undefined,
-      attributes: attrs,
+      attributes: normalizeAttributes(cat?.attributes ?? [], attrs).clean,
       quantity: type === 'SALE' ? Math.max(1, Number(quantity) || 1) : undefined,
       cityId: city!.id,
       neighborhood: neighborhood.trim() || undefined,
@@ -235,21 +288,27 @@ export default function PublishWizard() {
     };
     try {
       setBusy(t('publish.publishing'));
-      let listingId = editId;
-      let status = existing?.status;
-      if (editId) {
+      // reprise après un échec d'envoi des photos : on réutilise le brouillon déjà créé (pas de doublon)
+      let listingId: string | undefined = editId ?? createdId.current ?? undefined;
+      let status = existing?.status ?? (createdId.current ? 'DRAFT' : undefined);
+      if (listingId) {
         const { categoryId: _c, ...patch } = body;
-        await Listings.update(editId, existing?.category.id === body.categoryId ? patch : body);
+        const sameCategory = (existing?.category.id ?? createdCategory.current) === body.categoryId;
+        await withRetry(() => Listings.update(listingId!, sameCategory ? patch : body));
       } else {
-        const created = await Listings.create(body);
+        const created = await withRetry(() => Listings.create(body));
         listingId = created.id;
         status = created.status;
+        createdId.current = created.id;
+        createdCategory.current = body.categoryId;
       }
-      const fresh = photos.filter((p) => p.file);
-      for (let i = 0; i < fresh.length; i += 4) {
-        setBusy(t('publish.uploading', { n: Math.min(i + 4, fresh.length), total: fresh.length }));
-        const chunk = fresh.slice(i, i + 4);
-        await Listings.uploadImages(listingId!, chunk.map((p) => p.file!), chunk.map((p) => p.roomLabel));
+      // photos : une par une (requêtes légères), avec nouvelles tentatives ; chaque photo envoyée est mémorisée
+      const fresh = photos.filter((p) => p.file && !p.uploadedId);
+      for (let i = 0; i < fresh.length; i++) {
+        setBusy(t('publish.uploading', { n: i + 1, total: fresh.length }));
+        const p = fresh[i];
+        const res = (await withRetry(() => Listings.uploadImages(listingId!, [p.file!], [p.roomLabel]))) as { id: string }[];
+        setPhotos((list) => list.map((x) => (x.key === p.key ? { ...x, uploadedId: res[0]?.id ?? 'uploaded' } : x)));
       }
       let live = status === 'ACTIVE';
       if (!editId || status === 'DRAFT' || status === 'REJECTED' || status === 'EXPIRED') {
@@ -260,9 +319,13 @@ export default function PublishWizard() {
       void qc.invalidateQueries({ queryKey: ['my-listings'] });
       void qc.invalidateQueries({ queryKey: ['listing', listingId] });
       void qc.invalidateQueries({ queryKey: ['recent'] });
+      clearDraft();
       setDone({ id: listingId!, live });
     } catch (e) {
-      Alert.alert(t('common.unknownError'), errorMessage(e, t('common.networkError')));
+      const net = e instanceof ApiError && e.code === 'network';
+      const detail = net ? ` [${(e.details as { cause?: string } | undefined)?.cause ?? 'réseau'}]` : '';
+      const base = errorMessage(e, t('common.networkError')) + detail;
+      Alert.alert(t('common.unknownError'), createdId.current && !editId ? `${t('publish.photosFailed')}\n\n${base}` : base);
     } finally {
       setBusy(null);
     }
@@ -293,7 +356,7 @@ export default function PublishWizard() {
       keyboard
       header={
         <View>
-          <Header back title={stepTitles[step]} right={<AppText variant="caption">{t('publish.step', { n: step + 1, total: TOTAL })}</AppText>} />
+          <Header back onBack={headerBack} title={stepTitles[step]} right={<AppText variant="caption">{t('publish.step', { n: step + 1, total: TOTAL })}</AppText>} />
           <View onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)} style={{ height: 6, backgroundColor: colors.segment, marginHorizontal: 16, borderRadius: 3, overflow: 'hidden' }}>
             <Animated.View style={[{ height: 6, backgroundColor: colors.success, borderRadius: 3 }, progress]} />
           </View>

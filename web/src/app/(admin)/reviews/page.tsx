@@ -48,7 +48,7 @@ export default function ReviewsPage() {
         <EmptyState title={t('common.noResult')} body={t('common.noResultBody')} />
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {list.data.items.map((r) => (
               <Card key={r.id} className="anim-rise flex flex-col gap-3">
                 <div className="flex items-center gap-3">

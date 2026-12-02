@@ -24,7 +24,7 @@ export default function BroadcastPage() {
   return (
     <>
       <PageHeader title={t('broadcast.title')} subtitle={t('broadcast.hint')} />
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
         <Card className="space-y-5">
           <LocalizedInput label={t('broadcast.titleField')} value={title} onChange={setTitle} required />
           <LocalizedInput label={t('broadcast.bodyField')} value={body} onChange={setBody} multiline required />

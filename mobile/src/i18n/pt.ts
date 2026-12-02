@@ -73,6 +73,8 @@ export const pt: Dictionary = {
     uploading: 'A enviar fotos {n}/{total}…', successTitle: 'O seu anúncio está online 🎉', successBody: 'Já está visível para todos.',
     pendingTitle: 'Anúncio enviado', pendingBody: 'Ficará online após verificação pela nossa equipa.', viewListing: 'Ver o meu anúncio', another: 'Publicar outro anúncio',
     required: 'Obrigatório', fillRequired: 'Preencha os campos obrigatórios',
+    invalidValue: 'Valor inválido', range: 'Entre {min} e {max}',
+    photosFailed: "O anúncio foi guardado como rascunho, mas algumas fotos não foram enviadas. Verifique a ligação e toque de novo em «Publicar»: só as fotos em falta serão reenviadas.",
   },
   auth: {
     welcomeTitle: 'Inicie sessão ou crie a sua conta AFRINOV', email: 'E-mail', orContinueWith: 'Ou', google: 'Continuar com Google',

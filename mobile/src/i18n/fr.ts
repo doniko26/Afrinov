@@ -71,6 +71,8 @@ export const fr = {
     uploading: 'Envoi des photos {n}/{total}…', successTitle: 'Votre annonce est en ligne 🎉', successBody: 'Elle est visible par tous les visiteurs.',
     pendingTitle: 'Annonce envoyée', pendingBody: 'Elle sera en ligne dès sa vérification par notre équipe.', viewListing: 'Voir mon annonce', another: 'Publier une autre annonce',
     required: 'Obligatoire', fillRequired: 'Complétez les champs obligatoires',
+    invalidValue: 'Valeur invalide', range: 'Entre {min} et {max}',
+    photosFailed: "L’annonce est enregistrée en brouillon, mais certaines photos n’ont pas pu être envoyées. Vérifiez votre connexion puis appuyez de nouveau sur « Publier » : seules les photos manquantes seront renvoyées.",
   },
   auth: {
     welcomeTitle: 'Connectez-vous ou créez votre compte AFRINOV', email: 'E-mail', orContinueWith: 'Ou', google: 'Continuer avec Google',

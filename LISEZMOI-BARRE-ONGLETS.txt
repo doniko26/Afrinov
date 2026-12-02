@@ -1,0 +1,4 @@
+AFRINOV - Barre d'onglets mobile (Accueil / Recherche / Publier / Messages / Compte)
+Dézippez DIRECTEMENT dans C:\dev\AFRINOV (mobile/ à la racine). Aucun commit/push fait. Nouveau build EAS nécessaire.
+La barre du bas a maintenant une hauteur minimale garantie et reste au premier plan, pour qu'elle ne soit plus écrasée sous le contenu.
+Le compte n'a aucune incidence : l'accueil existe pour tous les comptes.

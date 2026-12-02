@@ -27,7 +27,7 @@ export default function RolesPage() {
       ) : roles.data.length === 0 ? (
         <EmptyState title={t('common.noResult')} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {roles.data.map((r) => (
             <Card key={r.id} className="anim-rise flex flex-col gap-3">
               <div className="flex items-start gap-3">
@@ -79,7 +79,7 @@ function RoleModal({ isNew, row, perms, onClose }: { isNew: boolean; row: Partia
   const valid = /^[A-Z][A-Z0-9_]{2,40}$/.test(key) && name.trim().length >= 2;
   return (
     <Modal wide title={isNew ? t('roles.new') : t('roles.edit')} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate(undefined, { onSuccess: onClose })}>{t('common.save')}</Button></>}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={t('common.key')} hint="MAJUSCULES_ET_TIRETS_BAS"><Input value={key} disabled={!isNew} onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))} /></Field>
         <Field label={t('common.name')}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
       </div>
@@ -97,7 +97,7 @@ function RoleModal({ isNew, row, perms, onClose }: { isNew: boolean; row: Partia
                 {items.every((p) => selected.includes(p.key)) ? t('roles.selectNone') : t('roles.selectAll')}
               </button>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {items.map((p) => (
                 <Checkbox key={p.key} checked={selected.includes(p.key)} onChange={(v) => toggle(p.key, v)} label={<span><b className="text-ink-strong">{p.key}</b><span className="block text-xs text-ink-soft">{p.description}</span></span>} />
               ))}

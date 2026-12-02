@@ -73,6 +73,8 @@ export const en: Dictionary = {
     uploading: 'Uploading photos {n}/{total}…', successTitle: 'Your listing is live 🎉', successBody: 'Every visitor can now see it.',
     pendingTitle: 'Listing submitted', pendingBody: 'It will go live once our team has checked it.', viewListing: 'View my listing', another: 'Post another listing',
     required: 'Required', fillRequired: 'Fill in the required fields',
+    invalidValue: 'Invalid value', range: 'Between {min} and {max}',
+    photosFailed: "Your listing is saved as a draft, but some photos could not be uploaded. Check your connection, then tap “Publish” again: only the missing photos will be re-sent.",
   },
   auth: {
     welcomeTitle: 'Sign in or create your AFRINOV account', email: 'Email', orContinueWith: 'Or', google: 'Continue with Google',

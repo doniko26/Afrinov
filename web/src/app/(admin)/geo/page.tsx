@@ -31,7 +31,7 @@ export default function GeoPage() {
       ) : !countries.data ? (
         <ListSkeleton rows={4} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-[260px_1fr] lg:gap-4">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[260px_1fr] lg:gap-4">
           {/* pays : pastilles compactes défilantes sur mobile, colonne sur ordinateur */}
           <div className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-5 pt-1 -mb-2 lg:mx-0 lg:mb-0 lg:pb-1 lg:flex-col lg:overflow-visible lg:px-0">
             {countries.data.map((c, i) => (
@@ -101,7 +101,7 @@ function Cities({ code }: { code: string }) {
       ) : list.data.length === 0 ? (
         <EmptyState icon={<MapPin className="size-9" />} title={t('common.noResult')} />
       ) : (
-        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {list.data.map((c, i) => (
             <Card key={c.id} delay={Math.min(i, 8) * 30} className={cn('flex items-center gap-3 !p-2.5', !c.isActive && 'opacity-60')}>
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-dark"><MapPin className="size-[18px]" /></span>
@@ -160,7 +160,7 @@ function CountryModal({ isNew, row, onClose }: { isNew: boolean; row: CountryRow
   const valid = f.code.length === 2 && !!f.names.fr?.trim() && f.dialCode.length > 1;
   return (
     <Modal wide title={isNew ? t('geo.country.new') : t('geo.country.edit')} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate(undefined, { onSuccess: onClose })}>{t('common.save')}</Button></>}>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label={t('geo.code')}><Input maxLength={2} disabled={!isNew} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></Field>
         <Field label={t('geo.dial')}><Input value={f.dialCode} onChange={(e) => setF({ ...f, dialCode: e.target.value })} /></Field>
         <Field label={t('geo.flag')}><Input value={f.flag} onChange={(e) => setF({ ...f, flag: e.target.value })} /></Field>

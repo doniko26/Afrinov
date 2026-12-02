@@ -10,6 +10,8 @@ import { PressableScale } from './PressableScale';
 interface Props {
   title?: string;
   back?: boolean;
+  /** remplace le retour par défaut (router.back) */
+  onBack?: () => void;
   left?: ReactNode;
   right?: ReactNode;
   brand?: boolean; // bandeau indigo (accueil)
@@ -17,7 +19,7 @@ interface Props {
 }
 
 /** En-tête centré façon référence : chevron à gauche, titre bleu ardoise au centre. */
-export function Header({ title, back, left, right, brand, transparent }: Props) {
+export function Header({ title, back, onBack, left, right, brand, transparent }: Props) {
   const insets = useSafeAreaInsets();
   const fg = brand ? colors.white : colors.ink;
   return (
@@ -34,7 +36,7 @@ export function Header({ title, back, left, right, brand, transparent }: Props) 
     >
       <View style={{ width: 52, alignItems: 'flex-start' }}>
         {back ? (
-          <PressableScale onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="back" style={{ padding: 6 }}>
+          <PressableScale onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} accessibilityRole="button" accessibilityLabel="back" style={{ padding: 6 }}>
             <MaterialCommunityIcons name="chevron-left" size={34} color={fg} />
           </PressableScale>
         ) : (

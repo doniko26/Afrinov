@@ -100,8 +100,9 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
       signal: controller.signal,
     });
-  } catch {
-    throw new ApiError(0, 'network', 'network');
+  } catch (e) {
+    const aborted = (e as Error)?.name === 'AbortError';
+    throw new ApiError(0, 'network', aborted ? 'timeout' : (e as Error)?.message ?? 'network', { cause: aborted ? 'timeout' : (e as Error)?.message });
   } finally {
     clearTimeout(timer);
   }
@@ -111,7 +112,13 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   }
 
   const text = await res.text();
-  const data = text ? (JSON.parse(text) as unknown) : undefined;
+  let data: unknown;
+  try {
+    data = text ? (JSON.parse(text) as unknown) : undefined;
+  } catch {
+    // réponse non JSON (page HTML d'un hébergeur : 502/503/504 quand le serveur plante, redémarre ou se réveille)
+    throw new ApiError(res.status, 'server', `Erreur serveur (HTTP ${res.status})`, { cause: `HTTP ${res.status}` });
+  }
   if (!res.ok) {
     const err = (data ?? {}) as Partial<ApiErrorBody>;
     throw new ApiError(res.status, err.code ?? 'error', err.message ?? res.statusText, err.details);
@@ -122,7 +129,9 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
 /** Fichier local (ImagePicker / DocumentPicker) → partie de FormData. */
 export function filePart(file: { uri: string; name?: string | null; mimeType?: string | null; file?: File }): Blob {
   if (file.file) return file.file; // web
-  const name = file.name ?? file.uri.split('/').pop() ?? 'upload.jpg';
+  const raw = file.name ?? file.uri.split('/').pop() ?? 'upload.jpg';
+  const safe = raw.replace(/[^\w.\-]+/g, '_');
+  const name = /\.[a-z0-9]{2,5}$/i.test(safe) ? safe : `${safe}.jpg`;
   return { uri: file.uri, name, type: file.mimeType ?? 'image/jpeg' } as unknown as Blob;
 }
 

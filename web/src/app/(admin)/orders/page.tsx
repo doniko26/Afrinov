@@ -42,7 +42,7 @@ export default function OrdersPage() {
         <EmptyState title={t('common.noResult')} body={t('common.noResultBody')} />
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {list.data.items.map((o) => (
               <Card key={o.id} className="anim-rise flex flex-col gap-3">
                 <div className="flex gap-3">

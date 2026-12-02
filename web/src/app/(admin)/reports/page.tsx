@@ -63,7 +63,7 @@ export default function ReportsPage() {
         <EmptyState title={t('common.noResult')} body={t('common.noResultBody')} />
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {list.data.items.map((r) => {
               const Icon = TARGET_ICON[r.targetType];
               const active = r.status === 'OPEN' || r.status === 'IN_REVIEW';

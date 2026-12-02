@@ -190,7 +190,7 @@ export const pt: Record<TKey, string> = {
   'identity.loadError': 'Imagem indisponível',
 
   'listings.title': 'Anúncios',
-  'listings.search': 'Título ou referência',
+  'listings.search': 'Título, ref…',
   'listings.flagged': 'Denunciados',
   'listings.onlyFlagged': 'Apenas denunciados',
   'listings.approve': 'Validar',

@@ -196,7 +196,7 @@ export const fr = {
 
   // ---- annonces
   'listings.title': 'Annonces',
-  'listings.search': 'Titre ou référence',
+  'listings.search': 'Titre, réf…',
   'listings.flagged': 'Signalées',
   'listings.onlyFlagged': 'Signalées uniquement',
   'listings.approve': 'Valider',

@@ -161,7 +161,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-3 pb-28 pt-3 sm:px-6 sm:pt-5 lg:px-8 lg:pb-10 lg:pt-6">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-[1400px] overflow-x-clip px-3 pb-28 pt-3 sm:px-6 sm:pt-5 lg:px-8 lg:pb-10 lg:pt-6">{children}</main>
 
         {/* barre du bas (mobile) */}
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden">

@@ -43,6 +43,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         borderTopColor: colors.border,
         paddingTop: 8,
         paddingBottom: Math.max(insets.bottom, 10),
+        // hauteur minimale garantie : la barre (Accueil, Recherche, Publier, Messages, Compte) ne doit jamais s'écraser
+        minHeight: 62 + Math.max(insets.bottom, 10),
+        flexShrink: 0,
+        zIndex: 10,
+        elevation: 8,
       }}
     >
       {state.routes.map((route, index) => {
@@ -62,7 +67,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigateToTab(route.key);
             }}
-            style={{ flex: 1, alignItems: 'center', gap: 2 }}
+            style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 }}
           >
             <View>
               <TabIcon name={ICONS[route.name] ?? 'circle'} focused={focused} />

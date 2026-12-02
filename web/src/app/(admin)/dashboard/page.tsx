@@ -164,7 +164,7 @@ export default function DashboardPage() {
             )}
           </Card>
 
-          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
             <Card>
               <h3 className="mb-3 text-sm font-extrabold text-ink-strong sm:text-base">{t('dash.topCategories')}</h3>
               {cats.length === 0 ? (
@@ -204,7 +204,7 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
             <Card>
               <h3 className="mb-2.5 text-sm font-extrabold text-ink-strong sm:text-base">{t('dash.ordersByStatus')}</h3>
               <div className="flex flex-wrap gap-2">

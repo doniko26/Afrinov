@@ -1,0 +1,27 @@
+AFRINOV - Lot unique de correctifs (web + mobile + backend)
+============================================================
+Dézippez DIRECTEMENT dans C:\dev\AFRINOV (backend/, mobile/, web/ à la racine ; aucun dossier AFRINOV en plus),
+en acceptant de remplacer les fichiers. Aucun commit/push n'a été fait.
+Ce lot remplace les zips précédents : design-web, publication-fix, photos-fix, affichage-listes.
+
+WEB (admin)
+- Refonte mobile : cartes pays compactes, filtres sur une seule ligne (listes déroulantes), toutes les cartes ombrées/animées,
+  accueil moderne (compteurs 2x2), logo à la place du burger, sélecteur de langue, cloche de notifications.
+- Correctif d'affichage : plus de débordement à droite des cartes (annonces, commandes, avis, catégories, rôles, etc.).
+- Barre du bas : « Accueil » ; nouveau composant components/header-tools.tsx.
+
+MOBILE (publication d'annonce)
+- Caution/Avance (mois) : saisie normalisée (« 2 mois », « 2,5 »…) et vérifiée dès l'étape 2 avec la plage autorisée.
+- Retour arrière : la flèche revient à l'étape précédente ; brouillon conservé en mémoire ; « Annuler » l'abandonne.
+- Photos : envoi une par une avec 3 tentatives, reprise sans doublon d'annonce, messages d'erreur précis
+  (« Erreur serveur (HTTP 502) » au lieu de « Connexion impossible » quand le serveur renvoie une page HTML).
+
+BACKEND
+- categories.service.ts : accepte les nombres envoyés en texte.
+- storage.service.ts : traitement d'images moins gourmand en mémoire (Render gratuit).
+
+APRÈS AVOIR APPLIQUÉ
+- Web : cd web && npm run dev (ou build).
+- Mobile : nouveau build EAS nécessaire pour que les correctifs soient actifs sur le téléphone.
+- Backend : à pousser vous-même pour redéployer sur Render.
+- Pensez à vérifier sur Render : STORAGE_DRIVER=cloudinary et les clés Cloudinary.

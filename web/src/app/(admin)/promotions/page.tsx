@@ -48,7 +48,7 @@ function Requests() {
         <EmptyState icon={<Rocket className="size-9" />} title={t('common.noResult')} body={t('common.noResultBody')} />
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
             {list.data.items.map((p) => (
               <Card key={p.id} className="anim-rise flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -101,7 +101,7 @@ function Plans() {
       ) : list.data.length === 0 ? (
         <EmptyState title={t('common.noResult')} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.data.map((p) => (
             <Card key={p.id} className="anim-rise flex flex-col gap-2">
               <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ function PlanModal({ plan, onClose }: { plan: typeof EMPTY_PLAN & { id?: string 
   const valid = /^[a-z0-9_-]{2,40}$/.test(f.key) && !!f.name.fr?.trim() && f.currencyCode.length === 3 && Number(f.durationDays) >= 1;
   return (
     <Modal title={isNew ? t('promotions.plan.new') : t('promotions.plan.edit')} onClose={onClose} wide footer={<><Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate(f, { onSuccess: onClose })}>{t('common.save')}</Button></>}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={t('common.key')} hint="a-z 0-9 _ -"><Input value={f.key} disabled={!isNew} onChange={(e) => setF({ ...f, key: e.target.value.toLowerCase() })} /></Field>
         <Field label={t('promotions.plan.type')}>
           <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as typeof f.type })}>

@@ -190,7 +190,7 @@ export const en: Record<TKey, string> = {
   'identity.loadError': 'Image unavailable',
 
   'listings.title': 'Listings',
-  'listings.search': 'Title or reference',
+  'listings.search': 'Title, ref…',
   'listings.flagged': 'Flagged',
   'listings.onlyFlagged': 'Flagged only',
   'listings.approve': 'Approve',

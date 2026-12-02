@@ -196,7 +196,8 @@ export class CategoriesService {
       const options = ((def.options as AttrOption[] | null) ?? []).map((o) => o.value);
       switch (def.type) {
         case AttributeType.NUMBER: {
-          const n = typeof raw === 'number' ? raw : Number(raw);
+          // tolère « 2,5 », « 1 000 » ou « 2 mois » envoyés en texte par un ancien client
+          const n = typeof raw === 'number' ? raw : Number(String(raw).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.').match(/^-?\d+(?:\.\d+)?/)?.[0] ?? NaN);
           if (!Number.isFinite(n)) throw invalid();
           if (def.min !== null && n < def.min) throw invalid();
           if (def.max !== null && n > def.max) throw invalid();

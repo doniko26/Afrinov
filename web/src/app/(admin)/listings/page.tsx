@@ -65,10 +65,10 @@ function ListingsInner() {
         <EmptyState title={t('common.noResult')} body={t('common.noResultBody')} />
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {list.data.items.map((l, i) => (
-              <Card key={l.id} className="anim-rise flex flex-col gap-3 !p-3 sm:!p-4" >
-                <div className="flex gap-3" style={{ animationDelay: `${Math.min(i, 8) * 25}ms` }}>
+              <Card key={l.id} delay={Math.min(i, 8) * 25} className="flex min-w-0 flex-col gap-3 !p-3 sm:!p-4">
+                <div className="flex min-w-0 gap-3">
                   <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-blob sm:size-28">
                     {l.cover ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -89,10 +89,10 @@ function ListingsInner() {
                     <div className="mt-1 truncate text-xs text-ink-soft">{l.category.name}{l.city ? ` · ${l.city.name}` : ''} · {l.reference}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
+                <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink-soft">
                   <Avatar name={l.seller.displayName} src={l.seller.avatarUrl} size={22} />
                   <span className="truncate">{t('listings.by', { name: l.seller.displayName })}</span>
-                  <span className="ml-auto flex shrink-0 items-center gap-3">
+                  <span className="ml-auto flex shrink-0 items-center gap-2.5">
                     <span className="flex items-center gap-1"><Eye className="size-3.5" />{l.stats.views}</span>
                     <span className="flex items-center gap-1"><Heart className="size-3.5" />{l.stats.favorites}</span>
                     {l.createdAt ? <span>{formatDate(l.createdAt, lang)}</span> : null}

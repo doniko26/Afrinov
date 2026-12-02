@@ -70,11 +70,7 @@ export function AttributeField({ attr, value, onChange, error, filter }: Props) 
         required={attr.isRequired}
         keyboardType="numeric"
         value={value === undefined || value === null ? '' : String(value)}
-        onChangeText={(v) => {
-          if (v === '') return onChange(undefined);
-          const n = Number(v.replace(',', '.'));
-          onChange(Number.isFinite(n) ? n : v);
-        }}
+        onChangeText={(v) => onChange(v === '' ? undefined : v)}
         error={error}
       />
     );

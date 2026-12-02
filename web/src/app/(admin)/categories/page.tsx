@@ -36,7 +36,7 @@ export default function CategoriesPage() {
       ) : tree.length === 0 ? (
         <EmptyState icon={<FolderTree className="size-9" />} title={t('common.noResult')} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {tree.map(({ root, children }) => {
             const isOpen = open === root.id;
             return (
@@ -121,7 +121,7 @@ function CategoryDrawer({ isNew, id, parentId, all, onClose }: { isNew: boolean;
         <div className="space-y-4">
           <LocalizedInput label={t('common.name')} value={f.name} onChange={(name) => setF({ ...f, name })} required />
           <LocalizedInput label={t('roles.description')} value={f.description} onChange={(description) => setF({ ...f, description })} multiline />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={t('categories.slug')}><Input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })} /></Field>
             <Field label={t('categories.parent')}>
               <Select value={f.parentId ?? ''} onChange={(e) => setF({ ...f, parentId: e.target.value || null })}>
@@ -219,7 +219,7 @@ function AttributeModal({ categoryId, row, onClose }: { categoryId: string; row:
 
   return (
     <Modal wide title={t('categories.attr.edit')} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate(undefined, { onSuccess: onClose })}>{t('common.save')}</Button></>}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={t('common.key')} hint="a-z 0-9 _"><Input value={f.key} disabled={!isNew} onChange={(e) => setF({ ...f, key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })} /></Field>
         <Field label={t('categories.attr.type')}>
           <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as AttributeRow['type'] })}>
