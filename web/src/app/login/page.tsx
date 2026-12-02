@@ -2,6 +2,7 @@
 import { Eye, EyeOff, Loader2, Lock, Mail, ServerOff, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { LegalLinks } from '@/components/legal';
 import { Logo } from '@/components/logo';
 import { Button, Field, Input } from '@/components/ui';
 import { LANGS, useT } from '@/i18n';
@@ -106,6 +107,7 @@ export default function LoginPage() {
             </button>
           ))}
         </div>
+        <LegalLinks className="mt-4" />
       </div>
     </div>
   );

@@ -78,6 +78,7 @@ export const Auth = {
 
 export const MeApi = {
   get: () => api<Me>('/me'),
+  deleteAccount: () => api<unknown>('/me', { method: 'DELETE' }),
   update: (body: Partial<Pick<Me, 'displayName' | 'firstName' | 'lastName' | 'bio' | 'locale' | 'preferredCurrencyCode' | 'countryCode' | 'cityId' | 'showPhone' | 'whatsappNumber'>>) =>
     api<Me>('/me', { method: 'PATCH', body }),
   avatar: (file: PickedFile) => {

@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useCountries, useCurrencies } from '@/hooks/useCatalog';
 import { LANGS, useT } from '@/i18n';
@@ -6,6 +7,14 @@ import { usePrefs } from '@/store/prefs';
 import { AppText, Card, Header, Logo, OptionList, Screen } from '@/components/ui';
 import { PushSettingRow } from '@/components/PushBanner';
 import { useAuth } from '@/store/auth';
+import { MeApi } from '@/api/endpoints';
+import { ListRow } from '@/components/ui';
+import { unregisterPush } from '@/notifications/push';
+import { signOutGoogle } from '@/auth/google';
+import { disconnectRealtime } from '@/realtime/socket';
+import { toast } from '@/store/toast';
+
+const WEB = (process.env.EXPO_PUBLIC_LEGAL_URL ?? 'https://afrinov-phi.vercel.app').replace(/\/$/, '');
 
 export default function Settings() {
   const { t } = useT();
@@ -13,6 +22,29 @@ export default function Settings() {
   const currencies = useCurrencies();
   const countries = useCountries();
   const authed = useAuth((s) => s.status === 'authed');
+  const qc = useQueryClient();
+
+  const deleteAccount = () =>
+    Alert.alert(t('settings.deleteTitle'), t('settings.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('settings.deleteConfirm'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await MeApi.deleteAccount();
+          } catch {
+            toast.error(t('settings.deleteFailed'));
+            return;
+          }
+          await unregisterPush().catch(() => undefined);
+          await signOutGoogle();
+          disconnectRealtime();
+          await useAuth.getState().signOut();
+          qc.clear();
+        },
+      },
+    ]);
   return (
     <Screen header={<Header back title={t('settings.title')} />}>
       <AppText variant="title">{t('settings.language')}</AppText>
@@ -34,6 +66,12 @@ export default function Settings() {
           <PushSettingRow />
         </Card>
       ) : null}
+
+      <Card animated={false} padded={false} style={{ paddingHorizontal: 18 }}>
+        <ListRow icon="shield-check-outline" title={t('settings.privacy')} onPress={() => void Linking.openURL(`${WEB}/privacy`)} />
+        <ListRow icon="file-document-outline" title={t('settings.terms')} divider={authed} onPress={() => void Linking.openURL(`${WEB}/terms`)} />
+        {authed ? <ListRow icon="delete-outline" title={t('settings.deleteAccount')} danger divider={false} onPress={deleteAccount} /> : null}
+      </Card>
 
       <Card animated={false}>
         <View style={{ alignItems: 'center', gap: 4 }}>

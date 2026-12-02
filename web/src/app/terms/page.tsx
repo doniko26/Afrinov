@@ -1,0 +1,5 @@
+import { LegalPage } from '@/components/legal';
+
+export default function Page() {
+  return <LegalPage kind="terms" />;
+}

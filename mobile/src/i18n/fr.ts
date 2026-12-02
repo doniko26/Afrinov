@@ -102,7 +102,7 @@ export const fr = {
     editProfile: 'Modifier mon profil', logoutConfirm: 'Voulez-vous vous déconnecter ?', verifyEmailBanner: 'Confirmez votre e-mail pour publier et écrire.',
     verifyNow: 'Confirmer', views: 'Vues', contacts: 'Contacts', active: 'En ligne', activity: 'Mon activité', reviewsToGive: 'Avis à donner', identityVerified: 'Identité vérifiée',
   },
-  settings: { title: 'Préférences', language: 'Langue', currency: "Devise d'affichage", country: 'Pays', version: 'Version {v}', languageHint: 'Toute l’application et vos notifications' },
+  settings: { title: 'Préférences', language: 'Langue', currency: "Devise d'affichage", country: 'Pays', version: 'Version {v}', languageHint: 'Toute l’application et vos notifications', legal: 'Légal & confidentialité', privacy: 'Politique de confidentialité', terms: 'Conditions d’utilisation', deleteAccount: 'Supprimer mon compte', deleteTitle: 'Supprimer définitivement ?', deleteBody: 'Vos informations personnelles seront anonymisées, vos annonces archivées et vous serez déconnecté. Cette action est irréversible.', deleteConfirm: 'Supprimer', deleteFailed: 'Suppression impossible, réessayez.' },
   profile: {
     listingsTab: 'Annonces', title: 'Mon profil', displayName: 'Pseudo', firstName: 'Prénom', lastName: 'Nom', bio: 'À propos', whatsapp: 'Numéro WhatsApp',
     showPhone: 'Afficher mon téléphone sur mes annonces', changePhoto: 'Changer la photo', phone: 'Téléphone', verifyPhone: 'Vérifier mon téléphone', phoneVerified: 'Téléphone vérifié ✅',

@@ -104,7 +104,7 @@ export const en: Dictionary = {
     editProfile: 'Edit my profile', logoutConfirm: 'Do you want to sign out?', verifyEmailBanner: 'Confirm your email to post and chat.',
     verifyNow: 'Confirm', views: 'Views', contacts: 'Contacts', active: 'Online', activity: 'My activity', reviewsToGive: 'Reviews to give', identityVerified: 'Identity verified',
   },
-  settings: { title: 'Preferences', language: 'Language', currency: 'Display currency', country: 'Country', version: 'Version {v}', languageHint: 'The whole app and your notifications' },
+  settings: { title: 'Preferences', language: 'Language', currency: 'Display currency', country: 'Country', version: 'Version {v}', languageHint: 'The whole app and your notifications', legal: 'Legal & privacy', privacy: 'Privacy policy', terms: 'Terms of use', deleteAccount: 'Delete my account', deleteTitle: 'Delete permanently?', deleteBody: 'Your personal information will be anonymised, your listings archived and you will be signed out. This cannot be undone.', deleteConfirm: 'Delete', deleteFailed: 'Could not delete, please try again.' },
   profile: {
     listingsTab: 'Listings', title: 'My profile', displayName: 'Username', firstName: 'First name', lastName: 'Last name', bio: 'About', whatsapp: 'WhatsApp number',
     showPhone: 'Show my phone on my listings', changePhoto: 'Change photo', phone: 'Phone', verifyPhone: 'Verify my phone', phoneVerified: 'Phone verified ✅',

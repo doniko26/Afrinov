@@ -104,7 +104,7 @@ export const pt: Dictionary = {
     editProfile: 'Editar o meu perfil', logoutConfirm: 'Quer terminar a sessão?', verifyEmailBanner: 'Confirme o seu e-mail para publicar e conversar.',
     verifyNow: 'Confirmar', views: 'Visualizações', contacts: 'Contactos', active: 'Online', activity: 'A minha atividade', reviewsToGive: 'Avaliações por dar', identityVerified: 'Identidade verificada',
   },
-  settings: { title: 'Preferências', language: 'Idioma', currency: 'Moeda de apresentação', country: 'País', version: 'Versão {v}', languageHint: 'Toda a aplicação e as suas notificações' },
+  settings: { title: 'Preferências', language: 'Idioma', currency: 'Moeda de apresentação', country: 'País', version: 'Versão {v}', languageHint: 'Toda a aplicação e as suas notificações', legal: 'Legal & privacidade', privacy: 'Política de privacidade', terms: 'Termos de utilização', deleteAccount: 'Eliminar a minha conta', deleteTitle: 'Eliminar definitivamente?', deleteBody: 'As suas informações pessoais serão anonimizadas, os anúncios arquivados e a sessão terminada. Esta ação é irreversível.', deleteConfirm: 'Eliminar', deleteFailed: 'Não foi possível eliminar, tente novamente.' },
   profile: {
     listingsTab: 'Anúncios', title: 'O meu perfil', displayName: 'Nome de utilizador', firstName: 'Nome próprio', lastName: 'Apelido', bio: 'Sobre mim', whatsapp: 'Número WhatsApp',
     showPhone: 'Mostrar o meu telefone nos anúncios', changePhoto: 'Mudar a foto', phone: 'Telefone', verifyPhone: 'Verificar o meu telefone', phoneVerified: 'Telefone verificado ✅',
