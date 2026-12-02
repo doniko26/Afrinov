@@ -110,6 +110,7 @@ export const en: Dictionary = {
   profile: {
     listingsTab: 'Listings', title: 'My profile', displayName: 'Username', firstName: 'First name', lastName: 'Last name', bio: 'About', whatsapp: 'WhatsApp number',
     showPhone: 'Show my phone on my listings', changePhoto: 'Change photo', phone: 'Phone', verifyPhone: 'Verify my phone', phoneVerified: 'Phone verified ✅',
+    addressLine: 'Street address', neighborhood: 'Neighbourhood / details', postalCode: 'Postal code',
   },
   orders: {
     title: 'My orders', asBuyer: 'Purchases', asSeller: 'Sales', emptyTitle: 'No orders', emptyBody: 'Your purchases and sales will show up here.',

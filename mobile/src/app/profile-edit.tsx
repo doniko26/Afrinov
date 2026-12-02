@@ -18,6 +18,9 @@ export default function ProfileEdit() {
     lastName: user.lastName ?? '',
     bio: user.bio ?? '',
     whatsappNumber: user.whatsappNumber ?? '',
+    addressLine: user.addressLine ?? '',
+    neighborhood: user.neighborhood ?? '',
+    postalCode: user.postalCode ?? '',
     showPhone: user.showPhone,
   });
   const [saving, setSaving] = useState(false);
@@ -36,6 +39,9 @@ export default function ProfileEdit() {
         lastName: form.lastName.trim() || undefined,
         bio: form.bio.trim() || undefined,
         whatsappNumber: form.whatsappNumber.trim() || undefined,
+        addressLine: form.addressLine.trim(),
+        neighborhood: form.neighborhood.trim(),
+        postalCode: form.postalCode.trim(),
         showPhone: form.showPhone,
       });
       useAuth.getState().setUser(me);
@@ -57,6 +63,11 @@ export default function ProfileEdit() {
       </View>
       <Input label={t('profile.bio')} multiline value={form.bio} onChangeText={set('bio')} maxLength={1000} />
       <Input label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
+      <Input label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="map-marker-outline" />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 2 }}><Input label={t('profile.neighborhood')} value={form.neighborhood} onChangeText={set('neighborhood')} maxLength={120} /></View>
+        <View style={{ flex: 1 }}><Input label={t('profile.postalCode')} value={form.postalCode} onChangeText={set('postalCode')} maxLength={20} autoCapitalize="characters" /></View>
+      </View>
       <Card padded={false} style={{ paddingHorizontal: 16 }} animated={false}>
         <ListRow title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} />} />
         <ListRow

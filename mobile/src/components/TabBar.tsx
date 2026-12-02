@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useQuery } from '@tanstack/react-query';
 import { Notifications } from '@/api/endpoints';
@@ -20,11 +20,20 @@ const ICONS: Record<string, IconName> = {
 const LABELS = { index: 'tabs.home', search: 'tabs.search', publish: 'tabs.publish', messages: 'tabs.messages', account: 'tabs.account' } as const;
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: withSpring(focused ? 1.12 : 1, { damping: 12 }) }, { translateY: withSpring(focused ? -2 : 0) }] }));
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: withSpring(focused ? 1.06 : 1, { damping: 14 }) }, { translateY: withSpring(focused ? -1 : 0) }],
+  }));
+  const pill = useAnimatedStyle(() => ({
+    opacity: withTiming(focused ? 1 : 0, { duration: 180 }),
+    transform: [{ scaleX: withSpring(focused ? 1 : 0.4, { damping: 14 }) }],
+  }));
   return (
-    <Animated.View style={style}>
-      <MaterialCommunityIcons name={name} size={30} color={focused ? colors.primary : colors.muted} />
-    </Animated.View>
+    <View style={{ width: 56, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[{ position: 'absolute', width: 56, height: 32, borderRadius: 16, backgroundColor: colors.primarySoft }, pill]} />
+      <Animated.View style={style}>
+        <MaterialCommunityIcons name={name} size={26} color={focused ? colors.primary : colors.muted} />
+      </Animated.View>
+    </View>
   );
 }
 
@@ -41,10 +50,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         backgroundColor: colors.white,
         borderTopWidth: 1,
         borderTopColor: colors.border,
-        paddingTop: 8,
-        paddingBottom: Math.max(insets.bottom, 10),
+        paddingTop: 6,
+        paddingHorizontal: 4,
+        paddingBottom: Math.max(insets.bottom, 8),
         // hauteur minimale garantie : la barre (Accueil, Recherche, Publier, Messages, Compte) ne doit jamais s'écraser
-        minHeight: 62 + Math.max(insets.bottom, 10),
+        minHeight: 64 + Math.max(insets.bottom, 8),
         flexShrink: 0,
         zIndex: 10,
         elevation: 8,
@@ -67,23 +77,22 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigateToTab(route.key);
             }}
-            style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+            style={{ flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 }}
           >
             <View>
               <TabIcon name={ICONS[route.name] ?? 'circle'} focused={focused} />
               {badge ? (
-                <View style={{ position: 'absolute', top: -3, right: -10, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: colors.white }}>
+                <View style={{ position: 'absolute', top: -2, right: 8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: colors.white }}>
                   <AppText variant="tiny" color={colors.white} style={{ fontSize: 10 }}>{badge > 99 ? '99+' : badge}</AppText>
                 </View>
               ) : null}
             </View>
             <AppText
               variant="caption"
-              color={focused ? colors.ink : colors.muted}
-              style={{ fontFamily: focused ? fonts.bold : fonts.semibold, fontSize: 12, paddingHorizontal: 2 }}
+              color={focused ? colors.primary : colors.muted}
+              style={{ fontFamily: focused ? fonts.bold : fonts.semibold, fontSize: 11, lineHeight: 14, textAlign: 'center', width: '100%', paddingHorizontal: 1 }}
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
+              allowFontScaling={false}
             >
               {label}
             </AppText>

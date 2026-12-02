@@ -52,6 +52,10 @@ export interface Me {
   displayName: string;
   avatarUrl: string | null;
   bio: string | null;
+  jobTitle?: string | null;
+  addressLine?: string | null;
+  neighborhood?: string | null;
+  postalCode?: string | null;
   accountType: AccountType;
   status: string;
   locale: 'fr' | 'en' | 'pt';

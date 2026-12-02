@@ -317,7 +317,7 @@ export default function ListingScreen() {
           {l.status === 'ACTIVE' ? <ListRow icon="rocket-launch-outline" title={t('listing.promote')} onPress={() => setSheet('boost')} /> : null}
           {l.status === 'ACTIVE' && l.type === 'SALE' ? <ListRow icon="check-decagram-outline" title={t('listing.markSold')} onPress={() => owner('sold')} /> : null}
           {['EXPIRED', 'ARCHIVED', 'SOLD', 'ACTIVE'].includes(l.status) ? <ListRow icon="refresh" title={t('listing.renew')} onPress={() => owner('renew')} /> : null}
-          {['DRAFT', 'REJECTED'].includes(l.status) ? <ListRow icon="send-outline" title={t('publish.publishNow')} onPress={async () => { try { await Listings.publish(l.id); refresh(); setSheet(null); toast.success(t('common.saved')); } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); } }} /> : null}
+          {['DRAFT', 'REJECTED'].includes(l.status) ? <ListRow icon="send-outline" title={t('publish.publishNow')} onPress={async () => { if (l.images.length === 0) { setSheet(null); toast.error(t('publish.minPhotos', { count: 1 })); router.push({ pathname: '/publish/new', params: { id: l.id } }); return; } try { await Listings.publish(l.id); refresh(); setSheet(null); toast.success(t('common.saved')); } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); } }} /> : null}
           {l.status !== 'ARCHIVED' ? <ListRow icon="archive-outline" title={t('listing.archive')} onPress={() => owner('archive')} /> : null}
           <ListRow
             icon="delete-outline"

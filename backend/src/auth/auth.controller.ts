@@ -162,6 +162,14 @@ export class AuthController {
 
   @ApiBearerAuth()
   @AllowUnverified()
+  @HttpCode(200)
+  @Post('sessions/revoke-others')
+  revokeOthers(@CurrentUser() user: AuthUser) {
+    return this.auth.revokeOtherSessions(user.id, user.sessionFamily);
+  }
+
+  @ApiBearerAuth()
+  @AllowUnverified()
   @Delete('sessions/:id')
   revokeSession(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.auth.revokeSession(user.id, id);

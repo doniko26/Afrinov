@@ -1,8 +1,5 @@
-Annonces admin : carte cliquable + page de détails
-
-web/src/app/(admin)/listings/page.tsx        carte blanche ombrée, animée, entièrement cliquable
-web/src/app/(admin)/listings/[id]/page.tsx   NOUVELLE page de détails (galerie, modération, actions, zone de danger avec Supprimer)
-web/src/lib/types.ts, web/src/i18n/{fr,en,pt}.ts
-backend/src/listings/listings.service.ts + listings.controller.ts   NOUVEAU GET /admin/listings/:id
-
-Dézipper à la racine de C:\dev\AFRINOV (écrase les fichiers), puis redéployer le backend sur Render.
+Correctif photos + barre d'onglets (mobile)
+- mobile/src/api/client.ts : envoi des photos via XMLHttpRequest (le fetch d'Expo SDK 58 refuse les fichiers locaux : "Unsupported FormDataPart implementation")
+- mobile/src/components/TabBar.tsx : barre redessinée (pastille animée, libellés non écrasés)
+- mobile/src/app/listing/[id].tsx : "Publier" sans photo -> ouvre l'édition pour ajouter les photos
+Dézipper à la racine de C:\dev\AFRINOV puis refaire un build EAS (ou eas update).

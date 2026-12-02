@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Megaphone,
+  UserCircle2,
   ScrollText,
   Settings,
   ShieldBan,
@@ -76,6 +77,8 @@ export const NAV: NavGroup[] = [
       { href: '/audit', label: 'nav.audit', icon: ScrollText, permission: 'audit.view' },
     ],
   },
+  // permission vide : visible pour tout compte de gestion
+  { label: 'nav.group.account', items: [{ href: '/profile', label: 'nav.profile', icon: UserCircle2, permission: '' }] },
 ];
 
 /** Raccourcis de la barre du bas sur mobile (les autres entrées passent par « Plus »). */

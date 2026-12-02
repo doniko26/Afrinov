@@ -16,6 +16,57 @@ export interface Me {
   status: string;
   permissions: string[];
   roles?: string[];
+  /** Champs du profil complet (GET /me) */
+  emailVerified?: boolean;
+  phone?: string | null;
+  phoneVerified?: boolean;
+  whatsappNumber?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  bio?: string | null;
+  jobTitle?: string | null;
+  addressLine?: string | null;
+  neighborhood?: string | null;
+  postalCode?: string | null;
+  countryCode?: string | null;
+  cityId?: string | null;
+  city?: { id: string; name: string } | null;
+  roleDetails?: { key: string; name: string }[];
+  hasPassword?: boolean;
+  googleLinked?: boolean;
+  lastLoginAt?: string | null;
+  createdAt?: string;
+}
+
+export interface SessionRow {
+  id: string;
+  family: string;
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
+export interface ActivityRow {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: string;
+}
+
+export interface GeoCountry {
+  code: string;
+  name: string;
+  flag: string | null;
+  dialCode: string;
+}
+export interface GeoCity {
+  id: string;
+  name: string;
 }
 
 export interface Paginated<T> {
@@ -77,6 +128,12 @@ export interface AdminUserDetail extends Omit<AdminUser, '_count'> {
   firstName: string | null;
   lastName: string | null;
   bio: string | null;
+  jobTitle: string | null;
+  addressLine: string | null;
+  neighborhood: string | null;
+  postalCode: string | null;
+  city: { id: string; name: string } | null;
+  whatsappNumber: string | null;
   hasPassword: boolean;
   activeSessions: number;
   listingsByStatus: Record<string, number>;

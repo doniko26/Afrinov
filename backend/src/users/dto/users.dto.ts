@@ -13,6 +13,11 @@ export class UpdateMeDto {
   @ApiPropertyOptional() @IsOptional() @IsString() cityId?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() showPhone?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) whatsappNumber?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(30) phone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) jobTitle?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) addressLine?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) neighborhood?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) postalCode?: string;
 }
 
 export class UpsertShopDto {

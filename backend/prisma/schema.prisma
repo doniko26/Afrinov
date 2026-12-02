@@ -356,6 +356,10 @@ model User {
   displayName           String             // pseudo public (comme Leboncoin)
   avatarUrl             String?
   bio                   String?            @db.VarChar(1000)
+  jobTitle              String?            @db.VarChar(80)
+  addressLine           String?            @db.VarChar(200)
+  neighborhood          String?            @db.VarChar(120)
+  postalCode            String?            @db.VarChar(20)
   accountType           AccountType        @default(PERSONAL)
   status                UserStatus         @default(PENDING_VERIFICATION)
   statusReason          String?

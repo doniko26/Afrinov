@@ -51,6 +51,11 @@ export class MeController {
     return this.users.deleteMe(user.id);
   }
 
+  @Get('activity')
+  activity(@CurrentUser() user: AuthUser) {
+    return this.users.myActivity(user.id);
+  }
+
   @Get('stats')
   stats(@CurrentUser() user: AuthUser) {
     return this.users.myStats(user.id);

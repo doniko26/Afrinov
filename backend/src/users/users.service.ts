@@ -28,20 +28,28 @@ export class UsersService {
   async me(userId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      include: { roles: { include: { role: true } }, shop: true },
+      include: { roles: { include: { role: true } }, shop: true, city: { select: { id: true, name: true } } },
     });
     const access = await this.access.get(userId);
     return { ...toPrivateUser(user), permissions: access?.permissions ?? [] };
   }
 
   async updateMe(userId: string, dto: UpdateMeDto) {
-    const data: Record<string, unknown> = { ...dto };
+    const { phone, ...rest } = dto;
+    const data: Record<string, unknown> = { ...rest };
+    // champs texte optionnels : une chaîne vide efface la valeur ; le reste est nettoyé des espaces
+    for (const key of ['firstName', 'lastName', 'bio', 'jobTitle', 'addressLine', 'neighborhood', 'postalCode', 'whatsappNumber'] as const) {
+      if (typeof dto[key] === 'string') data[key] = dto[key]!.trim() || null;
+    }
+    if (typeof dto.displayName === 'string') data.displayName = dto.displayName.trim();
     if (dto.countryCode) {
       const country = await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } });
       if (!country) throw E.badRequest('errors.geo.countryNotFound');
       data.countryCode = country.code;
     }
-    if (dto.cityId) {
+    if (dto.cityId === '') {
+      data.cityId = null;
+    } else if (dto.cityId) {
       const city = await this.prisma.city.findUnique({ where: { id: dto.cityId } });
       if (!city) throw E.badRequest('errors.listing.cityInvalid');
       data.countryCode = city.countryCode;
@@ -50,9 +58,33 @@ export class UsersService {
       data.preferredCurrencyCode = dto.preferredCurrencyCode.toUpperCase();
       await this.currencies.assertSupported(data.preferredCurrencyCode as string);
     }
-    if (dto.whatsappNumber) data.whatsappNumber = normalizePhone(dto.whatsappNumber);
+    if (typeof data.whatsappNumber === 'string') data.whatsappNumber = normalizePhone(data.whatsappNumber);
+    if (typeof phone === 'string') {
+      const current = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { country: true } });
+      const next = phone.trim() ? normalizePhone(phone, current.country?.dialCode) : null;
+      if (next !== current.phone) {
+        if (next) {
+          const taken = await this.prisma.user.findFirst({ where: { phone: next, NOT: { id: userId } }, select: { id: true } });
+          if (taken) throw E.conflict('errors.auth.phoneTaken');
+        }
+        data.phone = next;
+        data.phoneVerifiedAt = null; // un nouveau numéro doit être revérifié
+      }
+    }
     await this.prisma.user.update({ where: { id: userId }, data });
+    await this.audit.log({ actorId: userId, action: 'account.profile.update', entityType: 'User', entityId: userId, metadata: { fields: Object.keys(dto) } });
     return this.me(userId);
+  }
+
+  /** Dernières actions effectuées par le compte (journal personnel). */
+  async myActivity(userId: string, limit = 30) {
+    const rows = await this.prisma.auditLog.findMany({
+      where: { actorId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(limit, 1), 100),
+      select: { id: true, action: true, entityType: true, entityId: true, ip: true, userAgent: true, createdAt: true },
+    });
+    return rows;
   }
 
   async updateAvatar(userId: string, file?: Express.Multer.File) {
@@ -101,6 +133,10 @@ export class UsersService {
           firstName: null,
           lastName: null,
           bio: null,
+          jobTitle: null,
+          addressLine: null,
+          neighborhood: null,
+          postalCode: null,
           avatarUrl: null,
           displayName: 'Utilisateur supprimé',
         },

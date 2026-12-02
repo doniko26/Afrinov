@@ -19,6 +19,7 @@ type Query = Record<string, string | number | boolean | null | undefined>;
 interface Options {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  form?: FormData;
   query?: Query;
   auth?: boolean;
 }
@@ -64,14 +65,14 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
   const { tokens, lang } = useAuth.getState();
   const headers: Record<string, string> = { Accept: 'application/json', 'x-lang': lang };
   if (opts.auth !== false && tokens?.accessToken) headers.Authorization = `Bearer ${tokens.accessToken}`;
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (opts.body !== undefined && !opts.form) headers['Content-Type'] = 'application/json';
 
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}${qs(opts.query)}`, {
-      method: opts.method ?? (opts.body !== undefined ? 'POST' : 'GET'),
+      method: opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET'),
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     });
   } catch {
     throw new ApiError(0, 'network', 'network');
@@ -80,7 +81,13 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
     if (await refresh()) return api<T>(path, opts, true);
   }
   const text = await res.text();
-  const data = text ? (JSON.parse(text) as unknown) : undefined;
+  let data: unknown;
+  try {
+    data = text ? (JSON.parse(text) as unknown) : undefined;
+  } catch {
+    // page HTML d'un hébergeur (502/503 pendant un réveil ou un redéploiement) : erreur claire plutôt qu'un plantage
+    throw new ApiError(res.status, 'server', `HTTP ${res.status}`);
+  }
   if (!res.ok) {
     const e = (data ?? {}) as { code?: string; message?: string; details?: unknown };
     throw new ApiError(res.status, e.code ?? 'error', e.message ?? res.statusText, e.details);

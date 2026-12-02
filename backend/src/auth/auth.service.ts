@@ -302,6 +302,16 @@ export class AuthService {
     return this.tokens.activeSessions(userId, family);
   }
 
+  /** Déconnecte tous les autres appareils, garde la session courante. */
+  async revokeOtherSessions(userId: string, currentFamily?: string) {
+    const res = await this.prisma.session.updateMany({
+      where: { userId, revokedAt: null, ...(currentFamily ? { NOT: { family: currentFamily } } : {}) },
+      data: { revokedAt: new Date() },
+    });
+    await this.audit.log({ actorId: userId, action: 'auth.sessions.revoke_others', entityType: 'User', entityId: userId, metadata: { count: res.count } });
+    return { success: true, revoked: res.count };
+  }
+
   async revokeSession(userId: string, sessionId: string) {
     const s = await this.prisma.session.findFirst({ where: { id: sessionId, userId } });
     if (!s) throw E.notFound();

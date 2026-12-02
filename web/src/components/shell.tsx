@@ -17,7 +17,7 @@ function useVisibleNav(): NavGroup[] {
   return useMemo(() => {
     const perms = user?.permissions ?? [];
     const ok = (p: string) => perms.includes(p) || perms.includes('*');
-    return NAV.map((g) => ({ ...g, items: g.items.filter((i) => ok(i.permission)) })).filter((g) => g.items.length > 0);
+    return NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || ok(i.permission)) })).filter((g) => g.items.length > 0);
   }, [user]);
 }
 
@@ -136,11 +136,13 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <div className="border-t border-line p-4">
           <div className="flex items-center gap-3">
-            <Avatar name={user.displayName} src={user.avatarUrl} size={40} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-extrabold text-ink-strong">{user.displayName}</div>
-              <div className="truncate text-xs text-ink-soft">{user.email}</div>
-            </div>
+            <Link href="/profile" title={t('nav.profile')} className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1 transition hover:bg-blob">
+              <Avatar name={user.displayName} src={user.avatarUrl} size={40} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-extrabold text-ink-strong">{user.displayName}</div>
+                <div className="truncate text-xs text-ink-soft">{user.email}</div>
+              </div>
+            </Link>
             <IconButton label={t('login.logout')} onClick={signOut}>
               <LogOut className="size-5" />
             </IconButton>
@@ -203,11 +205,13 @@ export function Shell({ children }: { children: ReactNode }) {
               <NavList onNavigate={() => setDrawer(false)} />
             </div>
             <div className="flex items-center gap-3 border-t border-line p-4">
-              <Avatar name={user.displayName} src={user.avatarUrl} size={40} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-extrabold text-ink-strong">{user.displayName}</div>
-                <div className="truncate text-xs text-ink-soft">{user.email}</div>
-              </div>
+              <Link href="/profile" onClick={() => setDrawer(false)} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1 transition active:bg-blob">
+                <Avatar name={user.displayName} src={user.avatarUrl} size={40} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-extrabold text-ink-strong">{user.displayName}</div>
+                  <div className="truncate text-xs text-ink-soft">{user.email}</div>
+                </div>
+              </Link>
               <IconButton label={t('login.logout')} onClick={signOut}>
                 <LogOut className="size-5" />
               </IconButton>

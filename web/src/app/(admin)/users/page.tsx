@@ -1,6 +1,7 @@
 'use client';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CheckCircle2, LogOut, PauseCircle, ShieldCheck, Star, Trash2 } from 'lucide-react';
+import { Ban, CheckCircle2, LogOut, MapPin, PauseCircle, ShieldCheck, Star, Trash2, UserCircle2 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar, Badge, Button, Card, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, ErrorState, Field, FilterSelect, Input, KV, ListSkeleton, PageHeader, Pagination, ReasonDialog, SearchField, Section, StatusBadge, Toolbar, type Column } from '@/components/ui';
 import { useT } from '@/i18n';
@@ -150,6 +151,12 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             </div>
           ) : null}
 
+          {isSelf ? (
+            <Link href="/profile" className="flex items-center gap-3 rounded-2xl bg-primary-soft p-3.5 text-sm font-extrabold text-primary-dark shadow-sm transition active:scale-[0.98]">
+              <UserCircle2 className="size-5" /> {t('users.openMyProfile')}
+            </Link>
+          ) : null}
+
           {/* actions */}
           {!isSelf ? (
             <div className="flex flex-wrap gap-2">
@@ -171,6 +178,31 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               <KV label={t('users.identity')}><StatusBadge group="Verification" value={u.identityStatus} /></KV>
               {u.courierProfile ? <KV label={t('users.courier')}><StatusBadge group="CourierStatus" value={u.courierProfile.status} /></KV> : null}
             </div>
+          </Section>
+
+          <Section title={t('users.contact')}>
+            <div className="divide-y divide-line">
+              <KV label={t('users.phone')}>{u.phone ?? '—'}</KV>
+              <KV label={t('users.whatsapp')}>{u.whatsappNumber ?? '—'}</KV>
+              {u.jobTitle ? <KV label={t('users.jobTitle')}>{u.jobTitle}</KV> : null}
+            </div>
+          </Section>
+
+          <Section title={t('users.address')}>
+            {u.addressLine || u.neighborhood || u.postalCode || u.city || u.countryCode ? (
+              <div className="flex items-start gap-3 text-sm font-bold leading-relaxed text-ink-strong">
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-dark">
+                  <MapPin className="size-[18px]" />
+                </span>
+                <div className="min-w-0 break-words">
+                  {u.addressLine ? <div>{u.addressLine}</div> : null}
+                  {u.neighborhood ? <div className="font-semibold text-ink-soft">{u.neighborhood}</div> : null}
+                  <div>{[u.postalCode, u.city?.name].filter(Boolean).join(' ')}{u.countryCode ? `${u.postalCode || u.city ? ', ' : ''}${u.countryCode}` : ''}</div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm font-semibold text-ink-soft">{t('users.noAddress')}</p>
+            )}
           </Section>
 
           <Section title={t('common.details')}>

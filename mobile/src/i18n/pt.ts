@@ -110,6 +110,7 @@ export const pt: Dictionary = {
   profile: {
     listingsTab: 'Anúncios', title: 'O meu perfil', displayName: 'Nome de utilizador', firstName: 'Nome próprio', lastName: 'Apelido', bio: 'Sobre mim', whatsapp: 'Número WhatsApp',
     showPhone: 'Mostrar o meu telefone nos anúncios', changePhoto: 'Mudar a foto', phone: 'Telefone', verifyPhone: 'Verificar o meu telefone', phoneVerified: 'Telefone verificado ✅',
+    addressLine: 'Morada (n.º, rua)', neighborhood: 'Bairro / complemento', postalCode: 'Código postal',
   },
   orders: {
     title: 'As minhas encomendas', asBuyer: 'Compras', asSeller: 'Vendas', emptyTitle: 'Sem encomendas', emptyBody: 'As suas compras e vendas aparecerão aqui.',

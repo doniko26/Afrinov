@@ -1,0 +1,12 @@
+Profil des comptes de gestion + adresses
+
+WEB  : nouvelle page /profile (Mon profil : Profil / Sécurité / Activité), accessible depuis le menu, le bloc utilisateur du menu et « Plus » ;
+       détail d'un utilisateur : coordonnées + adresse.
+API  : nouveaux champs (fonction, adresse, quartier, code postal) -> migration 20261202180000_user_profile_address (appliquée au démarrage sur Render) ;
+       GET /me/activity, POST /auth/sessions/revoke-others ; PATCH /me accepte téléphone et adresse.
+MOBILE : l'écran « Mon profil » des clients a maintenant l'adresse.
+
+Après dézippage à la racine de C:\dev\AFRINOV :
+  cd backend && npx prisma generate
+Puis commit/push, le backend Render applique la migration tout seul.
+Ce zip contient les versions complètes et à jour des fichiers (il inclut aussi les fichiers i18n/types du lot précédent).

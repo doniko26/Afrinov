@@ -53,6 +53,43 @@ function buildQuery(query?: Query): string {
   return parts.length ? `?${parts.join('&')}` : '';
 }
 
+interface Transport {
+  status: number;
+  ok: boolean;
+  statusText: string;
+  text: string;
+}
+
+async function fetchJson(url: string, method: string, headers: Record<string, string>, body: string | undefined, timeoutMs: number): Promise<Transport> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { method, headers, body, signal: controller.signal });
+    return { status: res.status, ok: res.ok, statusText: res.statusText, text: await res.text() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Envoi multipart (photos, avatar…) via XMLHttpRequest.
+ * Depuis Expo SDK 55+, le fetch global (expo/fetch) refuse les fichiers locaux `{ uri, name, type }`
+ * ("Unsupported FormDataPart implementation") : XHR, lui, les lit nativement et diffuse le fichier sans le charger en mémoire JS.
+ */
+function xhrUpload(url: string, method: string, headers: Record<string, string>, form: FormData, timeoutMs: number): Promise<Transport> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.timeout = timeoutMs;
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v); // pas de Content-Type : la frontière multipart est posée automatiquement
+    xhr.onload = () => resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, statusText: xhr.statusText, text: xhr.responseText ?? '' });
+    xhr.onerror = () => reject(new Error('network'));
+    xhr.ontimeout = () => reject(Object.assign(new Error('timeout'), { name: 'AbortError' }));
+    xhr.onabort = () => reject(Object.assign(new Error('abort'), { name: 'AbortError' }));
+    xhr.send(form as unknown as XMLHttpRequestBodyInit);
+  });
+}
+
 let refreshing: Promise<boolean> | null = null;
 
 /** Rotation du refresh token — une seule requête à la fois même si plusieurs appels échouent en 401. */
@@ -90,28 +127,24 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   if (opts.auth !== false && token) headers.Authorization = `Bearer ${token}`;
   if (opts.body !== undefined && !opts.form) headers['Content-Type'] = 'application/json';
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? (opts.form ? 120_000 : 60_000));
-  let res: Response;
+  const url = `${API_URL}${path}${buildQuery(opts.query)}`;
+  const method = opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET');
+  const timeoutMs = opts.timeoutMs ?? (opts.form ? 120_000 : 60_000);
+  let res: Transport;
   try {
-    res = await fetch(`${API_URL}${path}${buildQuery(opts.query)}`, {
-      method: opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET'),
-      headers,
-      body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
-      signal: controller.signal,
-    });
+    res = opts.form
+      ? await xhrUpload(url, method, headers, opts.form, timeoutMs)
+      : await fetchJson(url, method, headers, opts.body !== undefined ? JSON.stringify(opts.body) : undefined, timeoutMs);
   } catch (e) {
     const aborted = (e as Error)?.name === 'AbortError';
     throw new ApiError(0, 'network', aborted ? 'timeout' : (e as Error)?.message ?? 'network', { cause: aborted ? 'timeout' : (e as Error)?.message });
-  } finally {
-    clearTimeout(timer);
   }
 
   if (res.status === 401 && token && !retried && path !== '/auth/refresh') {
     if (await refreshTokens()) return api<T>(path, opts, true);
   }
 
-  const text = await res.text();
+  const text = res.text;
   let data: unknown;
   try {
     data = text ? (JSON.parse(text) as unknown) : undefined;

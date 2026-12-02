@@ -43,7 +43,8 @@ export function toPublicUser(u: PublicUserRow) {
 }
 
 type PrivateUser = User & {
-  roles?: { role: { key: string } }[];
+  roles?: { role: { key: string; name?: string } }[];
+  city?: { id: string; name: string } | null;
   shop?: { id: string; name: string; slug: string; logoUrl: string | null; isVerified: boolean } | null;
 };
 
@@ -62,6 +63,10 @@ export function toPrivateUser(u: PrivateUser) {
     displayName: u.displayName,
     avatarUrl: u.avatarUrl,
     bio: u.bio,
+    jobTitle: u.jobTitle,
+    addressLine: u.addressLine,
+    neighborhood: u.neighborhood,
+    postalCode: u.postalCode,
     accountType: u.accountType,
     status: u.status,
     locale: u.locale,
@@ -74,6 +79,9 @@ export function toPrivateUser(u: PrivateUser) {
     hasPassword: Boolean(u.passwordHash),
     googleLinked: Boolean(u.googleId),
     roles: u.roles?.map((r) => r.role.key) ?? [],
+    roleDetails: u.roles?.map((r) => ({ key: r.role.key, name: r.role.name ?? r.role.key })) ?? [],
+    city: u.city ?? null,
+    lastLoginAt: u.lastLoginAt,
     shop: u.shop ?? null,
     createdAt: u.createdAt,
   };

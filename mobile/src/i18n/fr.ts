@@ -108,6 +108,7 @@ export const fr = {
   profile: {
     listingsTab: 'Annonces', title: 'Mon profil', displayName: 'Pseudo', firstName: 'Prénom', lastName: 'Nom', bio: 'À propos', whatsapp: 'Numéro WhatsApp',
     showPhone: 'Afficher mon téléphone sur mes annonces', changePhoto: 'Changer la photo', phone: 'Téléphone', verifyPhone: 'Vérifier mon téléphone', phoneVerified: 'Téléphone vérifié ✅',
+    addressLine: 'Adresse (numéro, rue)', neighborhood: 'Quartier / complément', postalCode: 'Code postal',
   },
   orders: {
     title: 'Mes commandes', asBuyer: 'Achats', asSeller: 'Ventes', emptyTitle: 'Aucune commande', emptyBody: 'Vos achats et vos ventes apparaîtront ici.',

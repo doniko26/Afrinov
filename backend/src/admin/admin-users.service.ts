@@ -68,6 +68,7 @@ export class AdminUsersService {
       include: {
         roles: { include: { role: true } },
         shop: true,
+        city: { select: { id: true, name: true } },
         courierProfile: true,
         identityDocuments: { orderBy: { createdAt: 'desc' }, take: 5 },
         _count: { select: { listings: true, reportsAgainst: true, reportsMade: true, buyerOrders: true, sellerOrders: true, reviewsReceived: true } },
