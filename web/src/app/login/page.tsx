@@ -2,10 +2,11 @@
 import { Eye, EyeOff, Loader2, Lock, Mail, ServerOff, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { LangMenu } from '@/components/header-tools';
 import { LegalLinks } from '@/components/legal';
 import { Logo } from '@/components/logo';
 import { Button, Field, Input } from '@/components/ui';
-import { LANGS, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { api, errorText } from '@/lib/api';
 import { toast, useAuth, useHydrated } from '@/lib/store';
 import { useApiWakeup } from '@/lib/warmup';
@@ -16,8 +17,6 @@ export default function LoginPage() {
   const { t } = useT();
   const hydrated = useHydrated();
   const tokens = useAuth((s) => s.tokens);
-  const lang = useAuth((s) => s.lang);
-  const setLang = useAuth((s) => s.setLang);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -100,13 +99,7 @@ export default function LoginPage() {
           </p>
         </form>
 
-        <div className="mt-5 flex justify-center gap-2">
-          {LANGS.map((l) => (
-            <button key={l.code} onClick={() => setLang(l.code)} className={`rounded-full px-3 py-1.5 text-sm font-bold transition ${lang === l.code ? 'bg-white text-ink-strong shadow-sm' : 'text-ink-soft'}`}>
-              {l.flag} {l.label}
-            </button>
-          ))}
-        </div>
+        <div className="mt-5 flex justify-center">{hydrated ? <LangMenu placement="up" /> : null}</div>
         <LegalLinks className="mt-4" />
       </div>
     </div>

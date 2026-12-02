@@ -1,8 +1,8 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, Search } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, ListSkeleton, Modal, PageHeader, InfoBox, Switch, Textarea } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, ListSkeleton, Modal, PageHeader, InfoBox, SearchField, Switch, Textarea, Toolbar } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -36,11 +36,10 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title={t('settings.title')} />
-      <div className="mb-4"><InfoBox>{t('settings.hint')}</InfoBox></div>
-      <div className="relative mb-4 sm:max-w-md">
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('settings.search')} className="pl-12" />
-      </div>
+      <Toolbar>
+        <SearchField value={q} onChange={setQ} placeholder={t('settings.search')} />
+      </Toolbar>
+      <div className="mb-3"><InfoBox>{t('settings.hint')}</InfoBox></div>
       {list.isError ? (
         <ErrorState onRetry={() => list.refetch()} />
       ) : !list.data ? (

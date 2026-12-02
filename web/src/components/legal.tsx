@@ -1,8 +1,8 @@
 'use client';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { LangMenu } from '@/components/header-tools';
 import { Logo } from '@/components/logo';
-import { LANGS } from '@/i18n';
 import { LEGAL } from '@/lib/legal-config';
 import { LEGAL_DOCS, LEGAL_LABELS, type LegalKind } from '@/lib/legal-content';
 import { useAuth, useHydrated } from '@/lib/store';
@@ -30,7 +30,6 @@ export function LegalLinks({ className = '' }: { className?: string }) {
 export function LegalPage({ kind }: { kind: LegalKind }) {
   const hydrated = useHydrated();
   const lang = useAuth((s) => s.lang);
-  const setLang = useAuth((s) => s.setLang);
   const l = hydrated ? lang : 'fr';
   const doc = LEGAL_DOCS[kind][l];
   const L = LEGAL_LABELS[l];
@@ -42,18 +41,13 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
           <Link href="/login" className="flex items-center gap-2 text-sm font-bold text-ink-soft hover:text-primary">
             <ArrowLeft className="size-4" /> {L.back}
           </Link>
-          <Logo size={36} />
+          <div className="flex items-center gap-2">
+            {hydrated ? <LangMenu /> : null}
+            <Logo size={36} />
+          </div>
         </header>
 
-        <div className="mt-2 flex flex-wrap gap-2">
-          {LANGS.map((x) => (
-            <button key={x.code} onClick={() => setLang(x.code)} className={`rounded-full px-3 py-1.5 text-sm font-bold transition ${l === x.code ? 'bg-white text-ink-strong shadow-sm' : 'text-ink-soft'}`}>
-              {x.flag} {x.label}
-            </button>
-          ))}
-        </div>
-
-        <main className="anim-rise mt-4 rounded-[var(--radius-card)] bg-white p-5 shadow-[var(--shadow-card)] sm:p-8">
+        <main className="surface surface-static anim-rise mt-4 p-5 sm:p-8">
           <h1 className="text-2xl font-extrabold text-ink-strong sm:text-3xl">{doc.title}</h1>
           <p className="mt-1 text-xs font-semibold text-muted">
             {L.updated} : {LEGAL.updated}

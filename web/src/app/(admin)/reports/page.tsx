@@ -2,7 +2,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Eye, MessageSquare, Star, User, FileText, XCircle } from 'lucide-react';
 import { useState } from 'react';
-import { Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination, ReasonDialog, Segmented, Select, StatusBadge, Toolbar } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, FilterSelect, ListSkeleton, PageHeader, Pagination, ReasonDialog, StatusBadge, Toolbar } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -37,21 +37,22 @@ export default function ReportsPage() {
     <>
       <PageHeader title={t('reports.title')} />
       <Toolbar>
-        <Segmented
+        <FilterSelect
+          className="!max-w-none !flex-1 sm:!flex-none"
+          label={t('common.status')}
+          allLabel={t('common.all')}
           value={status}
           onChange={(v) => { setStatus(v); setPage(1); }}
-          options={[
-            { value: 'OPEN', label: te('ReportStatus', 'OPEN') },
-            { value: 'IN_REVIEW', label: te('ReportStatus', 'IN_REVIEW') },
-            { value: 'RESOLVED', label: te('ReportStatus', 'RESOLVED') },
-            { value: 'DISMISSED', label: te('ReportStatus', 'DISMISSED') },
-            { value: '', label: t('common.all') },
-          ]}
+          options={(['OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED'] as const).map((x) => ({ value: x, label: te('ReportStatus', x) }))}
         />
-        <Select value={targetType} onChange={(e) => { setTargetType(e.target.value); setPage(1); }} className="sm:w-48">
-          <option value="">{t('reports.target')} : {t('common.all')}</option>
-          {(['LISTING', 'USER', 'MESSAGE', 'REVIEW'] as const).map((x) => <option key={x} value={x}>{te('ReportTarget', x)}</option>)}
-        </Select>
+        <FilterSelect
+          className="!max-w-none !flex-1 sm:!flex-none"
+          label={t('reports.target')}
+          allLabel={t('common.all')}
+          value={targetType}
+          onChange={(v) => { setTargetType(v); setPage(1); }}
+          options={(['LISTING', 'USER', 'MESSAGE', 'REVIEW'] as const).map((x) => ({ value: x, label: te('ReportTarget', x) }))}
+        />
       </Toolbar>
 
       {list.isError ? (

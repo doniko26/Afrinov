@@ -1,0 +1,20 @@
+AFRINOV - Refonte design de l'admin web (mobile d'abord)
+=========================================================
+Dézippez ce zip DIRECTEMENT dans C:\dev\AFRINOV (il contient web/ à la racine, sans dossier AFRINOV supplémentaire), puis :
+  cd web && npm run dev      (ou npm run build)
+
+Aucun package à installer. Rien n'a été commité ni poussé.
+
+CE QUI CHANGE
+- Cartes pays (Géo) : puces compactes (drapeau, nom, indicatif · devise, nb de villes) + carte du pays sélectionné fine.
+- Filtres : une seule ligne partout (Utilisateurs, Annonces, Commandes, Signalements, Avis, Livreurs,
+  Promotions, Journal, Paramètres) = recherche + listes déroulantes en pastilles + interrupteurs.
+- Toutes les cartes blanches : ombre à deux couches, apparition animée, relief au survol, effet au toucher (.surface).
+- Accueil : bandeau dégradé aux couleurs du logo avec salutation, pastille « à traiter », période compacte ;
+  compteurs en 2 x 2 avec icônes dégradées et animation de comptage ; bloc « À traiter » en 2 colonnes.
+- En-tête : logo AFRINOV (remplace le burger ; le bouton « Plus » ouvre le menu), sélecteur de langue en liste
+  déroulante (FR/EN/PT), cloche de notifications en haut à droite avec badge (à traiter + non lues),
+  panneau « À traiter » + « Mes notifications » et « Tout marquer comme lu ».
+- Barre du bas : « Accueil » à la place de « Tableau de bord » tronqué.
+- Nouveau fichier : web/src/components/header-tools.tsx (LangMenu + NotificationBell).
+- Nouvelles clés i18n ajoutées en FR/EN/PT.

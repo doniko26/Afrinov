@@ -1,8 +1,8 @@
 'use client';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Search, Truck } from 'lucide-react';
+import { ArrowRight, Truck } from 'lucide-react';
 import { useState } from 'react';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, ListSkeleton, Modal, PageHeader, Pagination, Select, StatusBadge, Textarea, Toolbar } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, FilterSelect, ListSkeleton, Modal, PageHeader, Pagination, SearchField, Select, StatusBadge, Textarea, Toolbar } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api, assetUrl } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -31,14 +31,8 @@ export default function OrdersPage() {
     <>
       <PageHeader title={t('orders.title')} />
       <Toolbar>
-        <div className="relative min-w-0 flex-1 sm:min-w-72">
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t('orders.search')} className="pl-12" />
-        </div>
-        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="sm:w-52">
-          <option value="">{t('common.status')} : {t('common.all')}</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{te('OrderStatus', s)}</option>)}
-        </Select>
+        <SearchField value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={t('orders.search')} />
+        <FilterSelect label={t('common.status')} allLabel={t('common.all')} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES.map((s) => ({ value: s, label: te('OrderStatus', s) }))} />
       </Toolbar>
       {list.isError ? (
         <ErrorState onRetry={() => list.refetch()} />

@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Check, Pencil, Plus, Rocket, X } from 'lucide-react';
 import { useState } from 'react';
 import { LocalizedInput, cleanLocalized } from '@/components/localized';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, Input, ListSkeleton, Modal, PageHeader, Pagination, Segmented, Select, StatusBadge, Switch } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Field, Input, ListSkeleton, Modal, PageHeader, Pagination, Segmented, Select, Toolbar, FilterSelect, StatusBadge, Switch } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -16,7 +16,7 @@ export default function PromotionsPage() {
   const [tab, setTab] = useState<'requests' | 'plans'>('requests');
   return (
     <>
-      <PageHeader title={t('promotions.title')} actions={<Segmented value={tab} onChange={setTab} options={[{ value: 'requests', label: t('promotions.tab.requests') }, { value: 'plans', label: t('promotions.tab.plans') }]} />} />
+      <PageHeader title={t('promotions.title')} actions={<Segmented compact value={tab} onChange={setTab} options={[{ value: 'requests', label: t('promotions.tab.requests') }, { value: 'plans', label: t('promotions.tab.plans') }]} />} />
       {tab === 'requests' ? <Requests /> : <Plans />}
     </>
   );
@@ -37,14 +37,9 @@ function Requests() {
   const activate = useAction((id: string) => ({ path: `/admin/promotions/${id}/activate` }), { invalidate: [['promotions'], ['dashboard']], success: 'promotions.updated' });
   return (
     <>
-      <div className="mb-4">
-        <Segmented value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[
-          { value: 'PENDING_PAYMENT', label: te('PromotionStatus', 'PENDING_PAYMENT') },
-          { value: 'ACTIVE', label: te('PromotionStatus', 'ACTIVE') },
-          { value: 'EXPIRED', label: te('PromotionStatus', 'EXPIRED') },
-          { value: 'CANCELLED', label: te('PromotionStatus', 'CANCELLED') },
-        ]} />
-      </div>
+      <Toolbar>
+        <FilterSelect className="!max-w-none !flex-1 sm:!flex-none" label={t('common.status')} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={(['PENDING_PAYMENT', 'ACTIVE', 'EXPIRED', 'CANCELLED'] as const).map((x) => ({ value: x, label: te('PromotionStatus', x) }))} />
+      </Toolbar>
       {list.isError ? (
         <ErrorState onRetry={() => list.refetch()} />
       ) : !list.data ? (

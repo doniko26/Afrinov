@@ -1,9 +1,9 @@
 'use client';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, Eye, Heart, ImageIcon, PauseCircle, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, Eye, Heart, ImageIcon, PauseCircle, RotateCcw, Trash2, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { Avatar, Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorState, Input, ListSkeleton, PageHeader, Pagination, ReasonDialog, Select, StatusBadge, Toolbar } from '@/components/ui';
+import { Avatar, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, FilterSelect, FilterToggle, ListSkeleton, PageHeader, Pagination, ReasonDialog, SearchField, StatusBadge, Toolbar } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api, assetUrl } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -52,17 +52,9 @@ function ListingsInner() {
     <>
       <PageHeader title={t('listings.title')} />
       <Toolbar>
-        <div className="relative min-w-0 flex-1 sm:min-w-72">
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t('listings.search')} className="pl-12" />
-        </div>
-        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="sm:w-52">
-          <option value="">{t('common.status')} : {t('common.all')}</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{te('ListingStatus', s)}</option>)}
-        </Select>
-        <div className="rounded-2xl border border-line-strong bg-white px-4 py-3">
-          <Checkbox checked={flagged} onChange={(v) => { setFlagged(v); setPage(1); }} label={t('listings.onlyFlagged')} />
-        </div>
+        <SearchField value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={t('listings.search')} />
+        <FilterSelect label={t('common.status')} allLabel={t('common.all')} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES.map((s) => ({ value: s, label: te('ListingStatus', s) }))} />
+        <FilterToggle checked={flagged} onChange={(v) => { setFlagged(v); setPage(1); }} label={t('listings.onlyFlagged')} short={t('common.flagged')} />
       </Toolbar>
 
       {list.isError ? (

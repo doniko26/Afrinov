@@ -2,7 +2,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bike, Check, MapPin, PauseCircle, Star, X } from 'lucide-react';
 import { useState } from 'react';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination, ReasonDialog, Segmented, StatusBadge } from '@/components/ui';
+import { FilterSelect, Avatar, Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination, ReasonDialog, StatusBadge } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
@@ -33,13 +33,7 @@ export default function CouriersPage() {
   return (
     <>
       <PageHeader title={t('couriers.title')} actions={
-        <Segmented value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[
-          { value: 'PENDING', label: te('CourierStatus', 'PENDING') },
-          { value: 'APPROVED', label: te('CourierStatus', 'APPROVED') },
-          { value: 'SUSPENDED', label: te('CourierStatus', 'SUSPENDED') },
-          { value: 'REJECTED', label: te('CourierStatus', 'REJECTED') },
-          { value: '', label: t('common.all') },
-        ]} />
+        <FilterSelect label={t('common.status')} allLabel={t('common.all')} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={(['PENDING', 'APPROVED', 'SUSPENDED', 'REJECTED'] as const).map((x) => ({ value: x, label: te('CourierStatus', x) }))} />
       } />
       {list.isError ? (
         <ErrorState onRetry={() => list.refetch()} />

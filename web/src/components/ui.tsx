@@ -1,10 +1,10 @@
 'use client';
 import clsx from 'clsx';
-import { AlertCircle, Check, ChevronLeft, ChevronRight, Info, Inbox, Loader2, X } from 'lucide-react';
-import { useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { AlertCircle, Check, ChevronDown, ChevronLeft, ChevronRight, Info, Inbox, Loader2, Search, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '@/i18n';
-import { initials } from '@/lib/format';
+import { formatNumber, initials } from '@/lib/format';
 import { errorText } from '@/lib/api';
 import { toast, useToasts } from '@/lib/store';
 
@@ -62,11 +62,12 @@ export function IconButton({ label, children, className, ...rest }: ButtonHTMLAt
 }
 
 /* -------------------------------------------------------------------- Card */
-export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
+export function Card({ children, className, onClick, delay }: { children: ReactNode; className?: string; onClick?: () => void; delay?: number }) {
   return (
     <div
       onClick={onClick}
-      className={cn('rounded-card border border-line bg-white p-4 shadow-card sm:p-5', onClick && 'cursor-pointer transition hover:-translate-y-0.5 hover:shadow-pop', className)}
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
+      className={cn('surface anim-rise p-3.5 sm:p-5', onClick && 'cursor-pointer', className)}
     >
       {children}
     </div>
@@ -158,21 +159,112 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
   );
 }
 
-/** Pastilles de choix (un seul choix) */
-export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
+/** Pastilles de choix (un seul choix). `compact` : version serrée pour les petits écrans. */
+export function Segmented<T extends string>({ value, onChange, options, className, compact }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; compact?: boolean }) {
   return (
-    <div className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-segment p-1', className)}>
+    <div className={cn('inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-segment p-0.5', className)}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={cn('whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold transition', value === o.value ? 'bg-white text-ink-strong shadow-sm' : 'text-ink-soft hover:text-ink')}
+          className={cn('whitespace-nowrap rounded-full font-bold transition', compact ? 'px-3 py-1 text-xs' : 'px-4 py-1.5 text-sm', value === o.value ? 'bg-white text-ink-strong shadow-sm' : 'text-ink-soft hover:text-ink')}
         >
           {o.label}
         </button>
       ))}
     </div>
+  );
+}
+
+/* --------------------------------------------------------- Filtres compacts */
+/** Champ de recherche arrondi, prévu pour tenir sur la même ligne que les filtres. */
+export function SearchField({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+  const { t } = useT();
+  return (
+    <div className={cn('relative min-w-0 flex-1', className)}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder ?? t('common.search')}
+        aria-label={placeholder ?? t('common.search')}
+        className="h-10 w-full min-w-0 rounded-full bg-bg pl-9 pr-3 text-sm font-semibold text-ink-strong outline-none ring-1 ring-line-strong transition placeholder:font-semibold placeholder:text-muted focus:bg-white focus:ring-2 focus:ring-primary"
+      />
+    </div>
+  );
+}
+
+/**
+ * Liste de filtre en forme de pastille : affiche l'intitulé (ou la valeur choisie) sur une seule ligne courte,
+ * et ouvre la liste native du téléphone / du navigateur au toucher.
+ */
+export function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+  allLabel,
+  className,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  /** Libellé de l'option « aucun filtre » (valeur vide). Omettre si le filtre a toujours une valeur. */
+  allLabel?: string;
+  className?: string;
+}) {
+  const current = options.find((o) => o.value === value);
+  const active = value !== '' && !!current;
+  return (
+    <label
+      className={cn(
+        'relative inline-flex h-10 min-w-0 max-w-[7.25rem] flex-none cursor-pointer items-center gap-1 rounded-full px-3 text-[13px] font-bold ring-1 transition focus-within:ring-2 focus-within:ring-primary active:scale-[0.97] sm:max-w-[13rem] sm:px-3.5 sm:text-sm',
+        active ? 'bg-primary-soft text-primary-dark ring-primary/40' : 'bg-bg text-ink-soft ring-line-strong hover:bg-blob',
+        className,
+      )}
+    >
+      <span className="min-w-0 truncate">{active ? current!.label : label}</span>
+      <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+      >
+        {allLabel !== undefined ? <option value="">{label} : {allLabel}</option> : null}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Case à cocher en pastille (ex. « Signalées uniquement »), alignable avec les filtres. */
+export function FilterToggle({ checked, onChange, label, short }: { checked: boolean; onChange: (v: boolean) => void; label: string; short?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      title={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold ring-1 transition active:scale-[0.97] sm:text-sm',
+        checked ? 'bg-primary-soft text-primary-dark ring-primary/40' : 'bg-bg text-ink-soft ring-line-strong hover:bg-blob',
+      )}
+    >
+      <span className={cn('flex size-4 items-center justify-center rounded-[5px] border-2 transition', checked ? 'border-primary bg-primary text-white' : 'border-segment bg-white')}>
+        {checked ? <Check className="size-3" strokeWidth={4} /> : null}
+      </span>
+      <span className="truncate">{short ?? label}</span>
+    </button>
   );
 }
 
@@ -373,7 +465,7 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div className="space-y-3">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 rounded-card border border-line bg-white p-4">
+        <div key={i} className="surface flex items-center gap-3 p-3.5">
           <Skeleton className="size-11 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-1/2" />
@@ -388,9 +480,9 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
 
 export function EmptyState({ title, body, icon, action }: { title: string; body?: string; icon?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="anim-rise flex flex-col items-center justify-center rounded-card border border-dashed border-line-strong bg-white/60 px-6 py-14 text-center">
-      <div className="mb-4 flex size-20 items-center justify-center rounded-full bg-blob text-primary">{icon ?? <Inbox className="size-9" />}</div>
-      <h3 className="text-lg font-extrabold text-ink-strong">{title}</h3>
+    <div className="surface surface-static anim-rise flex flex-col items-center justify-center !border-dashed !border-line-strong px-6 py-8 text-center sm:py-12">
+      <div className="mb-3 flex size-16 items-center justify-center rounded-full bg-primary-soft text-primary">{icon ?? <Inbox className="size-8" />}</div>
+      <h3 className="text-base font-extrabold text-ink-strong sm:text-lg">{title}</h3>
       {body ? <p className="mt-1 max-w-sm text-sm text-ink-soft">{body}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
@@ -437,46 +529,85 @@ export function Pagination({ page, totalPages, total, onPage }: { page: number; 
 }
 
 /* --------------------------------------------------------------- Mise en page */
+/**
+ * En-tête de page. Sur téléphone, la barre du haut affiche déjà le titre : on n'ajoute donc qu'une ligne
+ * compacte (titre + actions sur la même ligne) quand il y a des actions ou un sous-titre, sinon rien.
+ */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  const bare = !actions && !subtitle;
   return (
-    <div className="anim-rise mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className={cn('anim-rise mb-3 items-center justify-between gap-3 sm:mb-5', bare ? 'hidden sm:flex' : 'flex')}>
       <div className="min-w-0">
-        <h1 className="text-2xl font-extrabold text-ink-strong sm:text-[28px]">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-ink-soft">{subtitle}</p> : null}
+        <h1 className={cn('truncate text-xl font-extrabold text-ink-strong sm:text-[28px]', !bare && 'max-sm:text-lg')}>{title}</h1>
+        {subtitle ? <p className="mt-0.5 text-xs text-ink-soft sm:text-sm">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
 
-/** Barre de filtres : défile horizontalement sur mobile au lieu de déborder. */
+/** Barre de filtres : une seule ligne compacte, dans une carte ombrée (recherche + listes + cases). */
 export function Toolbar({ children }: { children: ReactNode }) {
-  return <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">{children}</div>;
+  return <div className="surface surface-static anim-rise mb-3 flex flex-nowrap items-center gap-1.5 !rounded-[22px] p-1.5 sm:mb-4 sm:gap-2 sm:p-2">{children}</div>;
 }
 
 export function InfoBox({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' }) {
   return (
-    <div className={cn('flex gap-3 rounded-2xl p-4 text-sm leading-relaxed', tone === 'info' ? 'bg-info-soft text-[#2f5f99]' : 'bg-warning-soft text-[#8a5a08]')}>
-      <Info className="mt-0.5 size-5 shrink-0" />
+    <div className={cn('flex gap-2.5 rounded-2xl p-3 text-[13px] leading-relaxed sm:p-4 sm:text-sm', tone === 'info' ? 'bg-info-soft text-[#2f5f99]' : 'bg-warning-soft text-[#8a5a08]')}>
+      <Info className="mt-0.5 size-4 shrink-0 sm:size-5" />
       <div>{children}</div>
     </div>
   );
 }
 
-export function StatCard({ label, value, icon, tone = 'primary', href, hint }: { label: string; value: ReactNode; icon: ReactNode; tone?: 'primary' | 'success' | 'warning' | 'danger' | 'info'; href?: string; hint?: string }) {
-  const bg = { primary: 'bg-primary-soft text-primary-dark', success: 'bg-success-soft text-success-dark', warning: 'bg-warning-soft text-[#a86f0a]', danger: 'bg-danger-soft text-danger-dark', info: 'bg-info-soft text-[#2f6bb3]' }[tone];
+/** Nombre qui s'anime de 0 jusqu'à sa valeur (désactivé si l'utilisateur réduit les animations). */
+export function CountUp({ value, lang }: { value: number; lang: 'fr' | 'en' | 'pt' }) {
+  const [shown, setShown] = useState(0);
+  const raf = useRef(0);
+  useEffect(() => {
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || value === 0) {
+      setShown(value);
+      return;
+    }
+    const start = performance.now();
+    const from = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / 750);
+      setShown(Math.round(from + (value - from) * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [value]);
+  return <>{formatNumber(shown, lang)}</>;
+}
+
+type StatTone = 'primary' | 'success' | 'warning' | 'danger' | 'info';
+const STAT_TONES: Record<StatTone, { icon: string; glow: string }> = {
+  primary: { icon: 'from-primary to-primary-dark text-white shadow-primary/40', glow: 'bg-primary/15' },
+  success: { icon: 'from-[#74cf80] to-success-dark text-white shadow-success/40', glow: 'bg-success/15' },
+  warning: { icon: 'from-[#f8cd7a] to-[#e6a02d] text-white shadow-warning/50', glow: 'bg-warning/20' },
+  danger: { icon: 'from-[#f59a97] to-danger-dark text-white shadow-danger/40', glow: 'bg-danger/15' },
+  info: { icon: 'from-[#6fb0f0] to-[#3d82d0] text-white shadow-[#3d82d0]/40', glow: 'bg-[#3d82d0]/15' },
+};
+
+/** Compteur : icône en dégradé, grand chiffre, halo coloré. Conçu pour une grille 2 × 2 sur téléphone. */
+export function StatCard({ label, value, icon, tone = 'primary', href, hint, delay, className }: { label: string; value: ReactNode; icon: ReactNode; tone?: StatTone; href?: string; hint?: string; delay?: number; className?: string }) {
+  const c = STAT_TONES[tone];
   const inner = (
-    <div className="anim-rise flex items-center gap-4 rounded-card border border-line bg-white p-4 shadow-card transition hover:-translate-y-0.5">
-      <div className={cn('flex size-12 shrink-0 items-center justify-center rounded-2xl', bg)}>{icon}</div>
-      <div className="min-w-0">
-        <div className="text-2xl font-extrabold leading-tight text-ink-strong">{value}</div>
-        <div className="truncate text-sm font-semibold text-ink-soft">{label}</div>
-        {hint ? <div className="truncate text-xs text-muted">{hint}</div> : null}
+    <div className={cn('surface anim-rise relative flex h-full flex-col justify-between gap-2 overflow-hidden p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4', className)} style={{ animationDelay: `${delay ?? 0}ms` }}>
+      <span className={cn('pointer-events-none absolute -right-6 -top-6 size-20 rounded-full blur-xl', c.glow)} />
+      <div className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-lg sm:size-12 [&>svg]:size-5 sm:[&>svg]:size-6', c.icon)}>{icon}</div>
+      <div className="relative min-w-0">
+        <div className="text-[26px] font-extrabold leading-none tracking-tight text-ink-strong sm:text-3xl">{value}</div>
+        <div className="mt-1 truncate text-xs font-bold text-ink-soft sm:text-sm">{label}</div>
+        {hint ? <div className="truncate text-[11px] text-muted">{hint}</div> : null}
       </div>
     </div>
   );
   return href ? (
-    <a href={href} className="block">
+    <a href={href} className="block h-full">
       {inner}
     </a>
   ) : (
@@ -523,7 +654,7 @@ export interface Column<T> {
 export function DataTable<T>({ rows, columns, rowKey, onRowClick, card }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; onRowClick?: (row: T) => void; card?: (row: T) => ReactNode }) {
   return (
     <>
-      <div className="hidden overflow-hidden rounded-card border border-line bg-white shadow-card md:block">
+      <div className="surface surface-static anim-rise hidden overflow-hidden !p-0 md:block">
         <table className="w-full table-auto text-left text-sm">
           <thead className="bg-bg/70 text-xs uppercase tracking-wide text-ink-soft">
             <tr>
@@ -547,12 +678,12 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, card }: { rows
           </tbody>
         </table>
       </div>
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2.5 md:hidden">
         {rows.map((r, i) => (
           <div
             key={rowKey(r)}
             onClick={onRowClick ? () => onRowClick(r) : undefined}
-            className={cn('anim-rise rounded-card border border-line bg-white p-4 shadow-card', onRowClick && 'cursor-pointer active:scale-[0.99]')}
+            className={cn('surface anim-rise p-3.5', onRowClick && 'cursor-pointer')}
             style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
           >
             {card ? (

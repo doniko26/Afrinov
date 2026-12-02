@@ -1,9 +1,9 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Pencil, Plus, Search } from 'lucide-react';
+import { MapPin, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { LocalizedInput, cleanLocalized } from '@/components/localized';
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, ListSkeleton, Modal, PageHeader, Select, Switch, cn } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, ListSkeleton, Modal, PageHeader, SearchField, Select, Switch, cn } from '@/components/ui';
 import { LANGS, useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAction, useDebounced } from '@/lib/hooks';
@@ -25,37 +25,45 @@ export default function GeoPage() {
 
   return (
     <>
-      <PageHeader title={t('geo.title')} actions={can('geo.manage') ? <Button icon={<Plus className="size-4" />} onClick={() => setCountry({ isNew: true, row: { code: '', name: '', names: {}, dialCode: '+', flag: '', currencyCode: 'XOF', defaultLocale: 'fr', phoneRegex: '', isActive: true, sortOrder: 0 } })}>{t('geo.country.new')}</Button> : undefined} />
+      <PageHeader title={t('geo.title')} actions={can('geo.manage') ? <Button small icon={<Plus className="size-4" />} onClick={() => setCountry({ isNew: true, row: { code: '', name: '', names: {}, dialCode: '+', flag: '', currencyCode: 'XOF', defaultLocale: 'fr', phoneRegex: '', isActive: true, sortOrder: 0 } })}>{t('geo.country.new')}</Button> : undefined} />
       {countries.isError ? (
         <ErrorState onRetry={() => countries.refetch()} />
       ) : !countries.data ? (
         <ListSkeleton rows={4} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-          {/* pays : liste horizontale sur mobile, colonne sur ordinateur */}
-          <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-            {countries.data.map((c) => (
-              <button key={c.code} onClick={() => setSelected(c.code)} className={cn('anim-rise flex min-w-56 items-center gap-3 rounded-card border bg-white p-4 text-left shadow-card transition lg:min-w-0', selected === c.code ? 'border-primary ring-4 ring-primary/15' : 'border-line hover:-translate-y-0.5')}>
-                <span className="text-3xl">{c.flag ?? '🏳️'}</span>
+        <div className="grid gap-3 lg:grid-cols-[260px_1fr] lg:gap-4">
+          {/* pays : pastilles compactes défilantes sur mobile, colonne sur ordinateur */}
+          <div className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-5 pt-1 -mb-2 lg:mx-0 lg:mb-0 lg:pb-1 lg:flex-col lg:overflow-visible lg:px-0">
+            {countries.data.map((c, i) => (
+              <button
+                key={c.code}
+                onClick={() => setSelected(c.code)}
+                style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                className={cn('surface anim-rise flex min-w-[10.5rem] shrink-0 snap-start items-center gap-2.5 !rounded-2xl p-2.5 text-left lg:min-w-0', selected === c.code ? '!border-primary ring-2 ring-primary/25' : '')}
+              >
+                <span className="text-2xl leading-none">{c.flag ?? '🏳️'}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-extrabold text-ink-strong">{c.names?.[lang as Lang] ?? c.name}</span>
-                  <span className="block text-xs font-semibold text-ink-soft">{c.code} · {c.dialCode} · {c.currencyCode}</span>
-                  <span className="block text-xs text-muted">{t('geo.citiesCount', { n: c._count?.cities ?? 0 })}</span>
+                  <span className="block truncate text-sm font-extrabold leading-tight text-ink-strong">{c.names?.[lang as Lang] ?? c.name}</span>
+                  <span className="block truncate text-[11px] font-semibold text-ink-soft">{c.dialCode} · {c.currencyCode}</span>
                 </span>
-                {!c.isActive ? <Badge>{t('common.inactive')}</Badge> : null}
+                {!c.isActive ? <Badge>{t('common.inactive')}</Badge> : <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-extrabold text-primary-dark" title={t('geo.citiesCount', { n: c._count?.cities ?? 0 })}>{c._count?.cities ?? 0}</span>}
               </button>
             ))}
           </div>
 
           {sel ? (
-            <div className="min-w-0 space-y-4">
-              <Card className="flex flex-wrap items-center gap-3">
-                <span className="text-4xl">{sel.flag}</span>
+            <div className="min-w-0 space-y-3">
+              <Card className="flex items-center gap-3 !p-3">
+                <span className="text-3xl leading-none">{sel.flag}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-lg font-extrabold text-ink-strong">{sel.names?.[lang as Lang] ?? sel.name}</div>
-                  <div className="text-sm text-ink-soft">{sel.dialCode} · {sel.currencyCode} · {sel.defaultLocale ?? 'fr'}</div>
+                  <div className="truncate text-base font-extrabold text-ink-strong">{sel.names?.[lang as Lang] ?? sel.name}</div>
+                  <div className="truncate text-xs font-semibold text-ink-soft">{sel.code} · {sel.dialCode} · {sel.currencyCode} · {sel.defaultLocale ?? 'fr'}</div>
                 </div>
-                {can('geo.manage') ? <Button variant="secondary" small icon={<Pencil className="size-4" />} onClick={() => setCountry({ isNew: false, row: sel })}>{t('common.edit')}</Button> : null}
+                {can('geo.manage') ? (
+                  <Button variant="secondary" small icon={<Pencil className="size-4" />} onClick={() => setCountry({ isNew: false, row: sel })}>
+                    <span className="max-sm:sr-only">{t('common.edit')}</span>
+                  </Button>
+                ) : null}
               </Card>
               <Cities code={sel.code} />
             </div>
@@ -78,32 +86,33 @@ function Cities({ code }: { code: string }) {
   const list = useQuery({ queryKey: ['geo-cities', code, dq], queryFn: () => api<CityRow[]>(`/admin/geo/countries/${code}/cities`, { query: { q: dq } }) });
   const toggle = useAction((v: { id: string; isActive: boolean }) => ({ path: `/admin/geo/cities/${v.id}`, method: 'PATCH', body: { isActive: v.isActive } }), { invalidate: [['geo-cities']], success: 'common.saved' });
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <h2 className="text-lg font-extrabold text-ink-strong sm:flex-1">{t('geo.cities')}</h2>
-        <div className="relative sm:w-64">
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('common.search')} className="pl-12" />
-        </div>
-        {can('geo.manage') ? <Button icon={<Plus className="size-4" />} onClick={() => setEdit({ isNew: true, row: { isActive: true, sortOrder: 0 } })}>{t('geo.city.new')}</Button> : null}
+    <div className="space-y-2.5">
+      <div className="flex items-center gap-2">
+        <h2 className="shrink-0 text-base font-extrabold text-ink-strong sm:text-lg">{t('geo.cities')}</h2>
+        <SearchField value={q} onChange={setQ} className="sm:max-w-xs sm:flex-none sm:basis-64" />
+        {can('geo.manage') ? (
+          <Button small className="ml-auto !px-3.5 sm:!px-4" icon={<Plus className="size-4" />} onClick={() => setEdit({ isNew: true, row: { isActive: true, sortOrder: 0 } })} aria-label={t('geo.city.new')}>
+            <span className="max-sm:sr-only">{t('geo.city.new')}</span>
+          </Button>
+        ) : null}
       </div>
       {!list.data ? (
         <ListSkeleton rows={4} />
       ) : list.data.length === 0 ? (
         <EmptyState icon={<MapPin className="size-9" />} title={t('common.noResult')} />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {list.data.map((c) => (
-            <Card key={c.id} className={cn('anim-rise flex items-center gap-3 !p-4', !c.isActive && 'opacity-60')}>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-dark"><MapPin className="size-5" /></span>
+        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          {list.data.map((c, i) => (
+            <Card key={c.id} delay={Math.min(i, 8) * 30} className={cn('flex items-center gap-3 !p-2.5', !c.isActive && 'opacity-60')}>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-dark"><MapPin className="size-[18px]" /></span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-extrabold text-ink-strong">{c.name}</div>
+                <div className="truncate text-sm font-extrabold text-ink-strong">{c.name}</div>
                 <div className="truncate text-xs text-ink-soft">{c.region?.name ? `${c.region.name} · ` : ''}{t('geo.listingsCount', { n: c._count?.listings ?? 0 })}</div>
               </div>
               {can('geo.manage') ? (
                 <>
                   <Switch checked={c.isActive} onChange={(v) => toggle.mutate({ id: c.id, isActive: v })} />
-                  <Button small variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setEdit({ isNew: false, row: c })}><span className="sr-only">{t('common.edit')}</span></Button>
+                  <Button small variant="ghost" className="!px-2.5" icon={<Pencil className="size-4" />} onClick={() => setEdit({ isNew: false, row: c })}><span className="sr-only">{t('common.edit')}</span></Button>
                 </>
               ) : null}
             </Card>

@@ -2,7 +2,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown, ScrollText } from 'lucide-react';
 import { useState } from 'react';
-import { Avatar, Card, EmptyState, ErrorState, Input, ListSkeleton, PageHeader, Pagination, Toolbar } from '@/components/ui';
+import { Avatar, Card, EmptyState, ErrorState, SearchField, ListSkeleton, PageHeader, Pagination, Toolbar } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -26,8 +26,8 @@ export default function AuditPage() {
     <>
       <PageHeader title={t('audit.title')} />
       <Toolbar>
-        <Input value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} placeholder={t('audit.action')} className="sm:w-64" />
-        <Input value={entityType} onChange={(e) => { setEntityType(e.target.value); setPage(1); }} placeholder={t('audit.entity')} className="sm:w-56" />
+        <SearchField value={action} onChange={(v) => { setAction(v); setPage(1); }} placeholder={t('audit.action')} />
+        <SearchField value={entityType} onChange={(v) => { setEntityType(v); setPage(1); }} placeholder={t('audit.entity')} />
       </Toolbar>
       {list.isError ? (
         <ErrorState onRetry={() => list.refetch()} />

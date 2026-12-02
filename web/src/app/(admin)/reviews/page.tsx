@@ -2,7 +2,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Eye, EyeOff, Star } from 'lucide-react';
 import { useState } from 'react';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination, Segmented } from '@/components/ui';
+import { FilterSelect, Avatar, Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -35,8 +35,7 @@ export default function ReviewsPage() {
   return (
     <>
       <PageHeader title={t('reviews.title')} actions={
-        <Segmented value={hidden} onChange={(v) => { setHidden(v); setPage(1); }} options={[
-          { value: '', label: t('common.all') },
+        <FilterSelect label={t('reviews.visibility')} allLabel={t('common.all')} value={hidden} onChange={(v) => { setHidden(v as '' | 'true' | 'false'); setPage(1); }} options={[
           { value: 'false', label: t('reviews.visible') },
           { value: 'true', label: t('reviews.hidden') },
         ]} />

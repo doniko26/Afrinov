@@ -1,31 +1,8 @@
 'use client';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CheckCircle2, LogOut, PauseCircle, Search, ShieldCheck, Star, Trash2 } from 'lucide-react';
+import { Ban, CheckCircle2, LogOut, PauseCircle, ShieldCheck, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  ConfirmDialog,
-  DataTable,
-  Drawer,
-  EmptyState,
-  ErrorState,
-  Field,
-  Input,
-  KV,
-  ListSkeleton,
-  PageHeader,
-  Pagination,
-  ReasonDialog,
-  Section,
-  Select,
-  StatusBadge,
-  Toolbar,
-  type Column,
-} from '@/components/ui';
+import { Avatar, Badge, Button, Card, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, ErrorState, Field, FilterSelect, Input, KV, ListSkeleton, PageHeader, Pagination, ReasonDialog, SearchField, Section, StatusBadge, Toolbar, type Column } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate, relativeTime } from '@/lib/format';
@@ -78,23 +55,10 @@ export default function UsersPage() {
     <>
       <PageHeader title={t('users.title')} />
       <Toolbar>
-        <div className="relative min-w-0 flex-1 sm:min-w-72">
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t('users.search')} className="pl-12" />
-        </div>
-        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="sm:w-48">
-          <option value="">{t('common.status')} : {t('common.all')}</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{te('UserStatus', s)}</option>)}
-        </Select>
-        <Select value={accountType} onChange={(e) => { setAccountType(e.target.value); setPage(1); }} className="sm:w-48">
-          <option value="">{t('users.accountType')} : {t('common.all')}</option>
-          <option value="PERSONAL">{te('AccountType', 'PERSONAL')}</option>
-          <option value="PROFESSIONAL">{te('AccountType', 'PROFESSIONAL')}</option>
-        </Select>
-        <Select value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className="sm:w-48">
-          <option value="">{t('users.role')} : {t('common.all')}</option>
-          {(roles.data ?? []).map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
-        </Select>
+        <SearchField value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={t('users.search')} />
+        <FilterSelect label={t('common.status')} allLabel={t('common.all')} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES.map((s) => ({ value: s, label: te('UserStatus', s) }))} />
+        <FilterSelect label={t('common.type')} allLabel={t('common.all')} value={accountType} onChange={(v) => { setAccountType(v); setPage(1); }} options={[{ value: 'PERSONAL', label: te('AccountType', 'PERSONAL') }, { value: 'PROFESSIONAL', label: te('AccountType', 'PROFESSIONAL') }]} />
+        <FilterSelect label={t('users.role')} allLabel={t('common.all')} value={role} onChange={(v) => { setRole(v); setPage(1); }} options={(roles.data ?? []).map((r) => ({ value: r.key, label: r.name }))} />
       </Toolbar>
 
       {list.isError ? (

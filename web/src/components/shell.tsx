@@ -1,15 +1,16 @@
 'use client';
-import { LogOut, Menu, MoreHorizontal, X } from 'lucide-react';
+import { LogOut, MoreHorizontal, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { LangMenu, NotificationBell } from '@/components/header-tools';
 import { Logo } from '@/components/logo';
 import { Avatar, cn, IconButton, Skeleton } from '@/components/ui';
-import { LANGS, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { BOTTOM_BAR, NAV, type NavGroup, type NavItem } from '@/lib/nav';
 import { useAuth, useHydrated } from '@/lib/store';
-import type { Lang, Me } from '@/lib/types';
+import type { Me } from '@/lib/types';
 
 function useVisibleNav(): NavGroup[] {
   const user = useAuth((s) => s.user);
@@ -64,25 +65,6 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       ))}
     </nav>
-  );
-}
-
-function LangSwitch() {
-  const lang = useAuth((s) => s.lang);
-  const setLang = useAuth((s) => s.setLang);
-  return (
-    <div className="inline-flex gap-0.5 rounded-full bg-segment p-0.5" role="group" aria-label="Language">
-      {LANGS.map((l) => (
-        <button
-          key={l.code}
-          onClick={() => setLang(l.code as Lang)}
-          title={l.label}
-          className={cn('rounded-full px-2.5 py-1 text-xs font-extrabold uppercase transition', lang === l.code ? 'bg-white text-ink-strong shadow-sm' : 'text-ink-soft')}
-        >
-          {l.code}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -152,8 +134,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="flex-1 overflow-y-auto px-3 pb-4">
           <NavList />
         </div>
-        <div className="space-y-3 border-t border-line p-4">
-          <LangSwitch />
+        <div className="border-t border-line p-4">
           <div className="flex items-center gap-3">
             <Avatar name={user.displayName} src={user.avatarUrl} size={40} />
             <div className="min-w-0 flex-1">
@@ -168,16 +149,19 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0">
-        {/* barre supérieure (mobile / tablette) */}
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-white/90 px-3 py-2.5 backdrop-blur lg:hidden">
-          <IconButton label={t('nav.menu')} onClick={() => setDrawer(true)}>
-            <Menu className="size-6" />
-          </IconButton>
-          <div className="min-w-0 flex-1 truncate text-center text-base font-extrabold text-ink-strong">{current ? t(current.label) : 'AFRINOV'}</div>
-          <LangSwitch />
+        {/* barre supérieure : logo (mobile) · titre · langue · notifications */}
+        <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-line bg-white/90 px-3 py-2 backdrop-blur sm:px-6 lg:px-8">
+          <Link href="/dashboard" aria-label="AFRINOV" className="anim-pop shrink-0 transition active:scale-90 lg:hidden">
+            <Logo size={40} className="drop-shadow-md" />
+          </Link>
+          <div className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink-strong lg:text-xl">{current ? t(current.label) : 'AFRINOV'}</div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <LangMenu />
+            <NotificationBell />
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-3 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] px-3 pb-28 pt-3 sm:px-6 sm:pt-5 lg:px-8 lg:pb-10 lg:pt-6">{children}</main>
 
         {/* barre du bas (mobile) */}
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden">
@@ -190,7 +174,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition', active && 'bg-primary-soft')}>
                     <Icon className="size-5" />
                   </span>
-                  <span className="max-w-full truncate">{t(it.label)}</span>
+                  <span className="max-w-full truncate">{t(it.href === '/dashboard' ? 'nav.home' : it.label)}</span>
                 </Link>
               );
             })}

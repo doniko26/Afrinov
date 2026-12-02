@@ -76,6 +76,22 @@ export const fr = {
   'nav.broadcast': 'Notifications',
   'nav.menu': 'Menu',
   'nav.more': 'Plus',
+  'nav.home': 'Accueil',
+  'common.flagged': 'Signalées',
+  'common.type': 'Type',
+  'common.noData': 'Pas encore de données',
+  'lang.choose': 'Langue',
+  'bell.title': 'Notifications',
+  'bell.todo': 'À traiter',
+  'bell.mine': 'Mes notifications',
+  'bell.empty': 'Tout est à jour',
+  'bell.markAll': 'Tout marquer comme lu',
+  'bell.none': 'Aucune notification',
+  'bell.open': 'Ouvrir les notifications',
+  'dash.hello': 'Bonjour, {name}',
+  'dash.todoCount': '{n} à traiter',
+  'dash.allClear': 'Tout est à jour',
+  'reviews.visibility': 'Visibilité',
 
   // ---- connexion
   'login.title': 'Espace administrateur',
@@ -126,7 +142,7 @@ export const fr = {
 
   // ---- utilisateurs
   'users.title': 'Utilisateurs',
-  'users.search': 'E-mail, nom, téléphone ou identifiant',
+  'users.search': 'Nom, e-mail, téléphone…',
   'users.accountType': 'Type de compte',
   'users.role': 'Rôle',
   'users.joined': 'Inscrit le {date}',
