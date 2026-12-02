@@ -1,0 +1,539 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { AccountType, ListingStatus, ListingType, NotificationType, Prisma, PriceUnit } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CategoriesService } from '../categories/categories.service';
+import { CurrenciesService } from '../currencies/currencies.service';
+import { GeoService } from '../geo/geo.service';
+import { SettingsService } from '../settings/settings.service';
+import { StorageService } from '../storage/storage.service';
+import { ModerationService } from '../moderation/moderation.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { AuditService } from '../audit/audit.service';
+import { E } from '../common/errors';
+import { humanReference } from '../common/utils/crypto.util';
+import { normalizePhone } from '../common/utils/text.util';
+import { paginate, skipTake } from '../common/dto/pagination.dto';
+import type { AuthUser, Lang } from '../common/types';
+import { LISTING_CARD_INCLUDE, LISTING_DETAIL_INCLUDE, ListingPresenter } from './listing.presenter';
+import { ListingsSearchService } from './listings-search.service';
+import { CreateListingDto, MyListingsDto, ReorderImagesDto, UpdateImageDto, UpdateListingDto } from './dto/listings.dto';
+
+const EDITABLE: ListingStatus[] = [
+  ListingStatus.DRAFT,
+  ListingStatus.ACTIVE,
+  ListingStatus.PENDING_REVIEW,
+  ListingStatus.REJECTED,
+  ListingStatus.EXPIRED,
+];
+const PRICED_TYPES: ListingType[] = [ListingType.SALE, ListingType.RENT];
+
+@Injectable()
+export class ListingsService {
+  private readonly logger = new Logger(ListingsService.name);
+  /** anti-gonflement des vues : une vue par visiteur et par annonce et par heure */
+  private viewKeys = new Set<string>();
+  private viewKeysResetAt = Date.now();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly categories: CategoriesService,
+    private readonly currencies: CurrenciesService,
+    private readonly geo: GeoService,
+    private readonly settings: SettingsService,
+    private readonly storage: StorageService,
+    private readonly moderation: ModerationService,
+    private readonly notifications: NotificationsService,
+    private readonly audit: AuditService,
+    private readonly presenter: ListingPresenter,
+    private readonly search: ListingsSearchService,
+  ) {}
+
+  // ================================================================ lecture
+  async detail(idOrRef: string, viewer: AuthUser | undefined, lang: Lang, currency?: string, viewerKey?: string) {
+    const listing = await this.prisma.listing.findFirst({
+      where: { OR: [{ id: idOrRef }, { reference: idOrRef.toUpperCase() }], deletedAt: null },
+      include: LISTING_DETAIL_INCLUDE,
+    });
+    if (!listing) throw E.notFound('errors.listing.notFound');
+    const isOwner = viewer?.id === listing.sellerId;
+    const isStaff = Boolean(viewer?.permissions.length);
+    const publicStatuses: ListingStatus[] = [ListingStatus.ACTIVE, ListingStatus.SOLD];
+    if (!publicStatuses.includes(listing.status) && !isOwner && !isStaff) throw E.notFound('errors.listing.notFound');
+    if (listing.seller.status === 'BANNED' && !isStaff) throw E.notFound('errors.listing.notFound');
+
+    if (!isOwner && listing.status === ListingStatus.ACTIVE) await this.countView(listing.id, viewer?.id ?? viewerKey);
+    const favoriteIds = await this.search.favoriteSet(viewer?.id, [listing.id]);
+    return this.presenter.detail(listing, { lang, currency, favoriteIds, viewerId: viewer?.id, isStaff });
+  }
+
+  private async countView(listingId: string, key?: string): Promise<void> {
+    if (Date.now() - this.viewKeysResetAt > 3_600_000 || this.viewKeys.size > 200_000) {
+      this.viewKeys.clear();
+      this.viewKeysResetAt = Date.now();
+    }
+    const k = `${listingId}:${key ?? 'anon'}`;
+    if (key && this.viewKeys.has(k)) return;
+    this.viewKeys.add(k);
+    await this.prisma.listing.update({ where: { id: listingId }, data: { viewCount: { increment: 1 } } }).catch(() => undefined);
+  }
+
+  async similar(id: string, lang: Lang, currency?: string, userId?: string) {
+    const base = await this.prisma.listing.findUnique({ where: { id }, select: { categoryId: true, countryCode: true, cityId: true } });
+    if (!base) throw E.notFound('errors.listing.notFound');
+    const rows = await this.prisma.listing.findMany({
+      where: { categoryId: base.categoryId, countryCode: base.countryCode, status: ListingStatus.ACTIVE, deletedAt: null, NOT: { id } },
+      include: LISTING_CARD_INCLUDE,
+      orderBy: [{ bumpedAt: 'desc' }],
+      take: 12,
+    });
+    rows.sort((a, b) => Number(b.cityId === base.cityId) - Number(a.cityId === base.cityId));
+    const favoriteIds = await this.search.favoriteSet(userId, rows.map((r) => r.id));
+    return this.presenter.cards(rows, { lang, currency, favoriteIds });
+  }
+
+  async featured(lang: Lang, currency?: string, countryCode?: string, userId?: string) {
+    const rows = await this.prisma.listing.findMany({
+      where: {
+        status: ListingStatus.ACTIVE,
+        deletedAt: null,
+        featuredUntil: { gt: new Date() },
+        ...(countryCode ? { countryCode: countryCode.toUpperCase() } : {}),
+      },
+      include: LISTING_CARD_INCLUDE,
+      orderBy: { bumpedAt: 'desc' },
+      take: 20,
+    });
+    const favoriteIds = await this.search.favoriteSet(userId, rows.map((r) => r.id));
+    return this.presenter.cards(rows, { lang, currency, favoriteIds });
+  }
+
+  async mine(userId: string, q: MyListingsDto, lang: Lang) {
+    const where: Prisma.ListingWhereInput = { sellerId: userId, deletedAt: null, ...(q.status ? { status: q.status } : {}) };
+    const [rows, total] = await Promise.all([
+      this.prisma.listing.findMany({ where, include: LISTING_CARD_INCLUDE, orderBy: { updatedAt: 'desc' }, ...skipTake(q) }),
+      this.prisma.listing.count({ where }),
+    ]);
+    return paginate(await this.presenter.cards(rows, { lang }), total, q.page, q.limit);
+  }
+
+  // ================================================================ écriture
+  async create(user: AuthUser, dto: CreateListingDto, lang: Lang) {
+    const category = await this.categories.assertPublishable(dto.categoryId, dto.type);
+    const city = await this.geo.getCity(dto.cityId);
+    const country = await this.geo.getCountry(city.countryCode);
+    const currencyCode = (dto.currencyCode ?? country.currencyCode).toUpperCase();
+    await this.currencies.assertSupported(currencyCode);
+    this.assertPrice(category.priceRequired, dto.type, dto.priceAmount, dto.priceUnit);
+    const attributes = await this.categories.validateAttributes(category.id, dto.attributes, lang);
+    const shop = await this.prisma.shop.findUnique({ where: { ownerId: user.id }, select: { id: true } });
+
+    const data: Prisma.ListingUncheckedCreateInput = {
+      reference: await this.uniqueReference(),
+      sellerId: user.id,
+      shopId: shop?.id,
+      categoryId: category.id,
+      type: dto.type,
+      status: ListingStatus.DRAFT,
+      title: dto.title.trim(),
+      description: dto.description.trim(),
+      priceAmount: dto.priceAmount ?? null,
+      currencyCode,
+      priceInPivot: dto.priceAmount !== undefined ? await this.currencies.toPivot(dto.priceAmount, currencyCode) : null,
+      priceUnit: dto.priceUnit ?? (dto.type === ListingType.RENT ? PriceUnit.PER_MONTH : PriceUnit.TOTAL),
+      isNegotiable: dto.isNegotiable ?? false,
+      condition: dto.condition,
+      attributes: attributes as Prisma.InputJsonValue,
+      quantity: dto.quantity ?? 1,
+      countryCode: city.countryCode,
+      cityId: city.id,
+      neighborhood: dto.neighborhood?.trim(),
+      landmark: dto.landmark?.trim(),
+      latitude: dto.latitude ?? city.latitude,
+      longitude: dto.longitude ?? city.longitude,
+      contactPhone: dto.contactPhone ? normalizePhone(dto.contactPhone, country.dialCode) : undefined,
+      showPhone: dto.showPhone ?? false,
+      allowMessages: dto.allowMessages ?? true,
+      deliveryAvailable: dto.deliveryAvailable ?? false,
+    };
+    const listing = await this.prisma.listing.create({ data });
+    return { id: listing.id, reference: listing.reference, status: listing.status };
+  }
+
+  async update(user: AuthUser, id: string, dto: UpdateListingDto, lang: Lang) {
+    const listing = await this.owned(user.id, id);
+    if (!EDITABLE.includes(listing.status)) throw E.badRequest('errors.listing.notEditable');
+
+    const categoryId = dto.categoryId ?? listing.categoryId;
+    const type = dto.type ?? listing.type;
+    const category = await this.categories.assertPublishable(categoryId, type);
+    const data: Prisma.ListingUncheckedUpdateInput = {};
+
+    if (dto.title !== undefined) data.title = dto.title.trim();
+    if (dto.description !== undefined) data.description = dto.description.trim();
+    if (dto.categoryId !== undefined) data.categoryId = categoryId;
+    if (dto.type !== undefined) data.type = type;
+    for (const key of ['priceUnit', 'isNegotiable', 'condition', 'quantity', 'neighborhood', 'landmark', 'latitude', 'longitude', 'showPhone', 'allowMessages', 'deliveryAvailable'] as const) {
+      if (dto[key] !== undefined) (data as Record<string, unknown>)[key] = dto[key];
+    }
+
+    if (dto.cityId) {
+      const city = await this.geo.getCity(dto.cityId);
+      data.cityId = city.id;
+      data.countryCode = city.countryCode;
+      if (dto.latitude === undefined) data.latitude = city.latitude;
+      if (dto.longitude === undefined) data.longitude = city.longitude;
+    }
+    if (dto.contactPhone !== undefined) data.contactPhone = dto.contactPhone ? normalizePhone(dto.contactPhone) : null;
+
+    const currencyCode = (dto.currencyCode ?? listing.currencyCode).toUpperCase();
+    if (dto.currencyCode) await this.currencies.assertSupported(currencyCode);
+    const priceAmount = dto.priceAmount !== undefined ? dto.priceAmount : listing.priceAmount === null ? null : Number(listing.priceAmount);
+    this.assertPrice(category.priceRequired, type, priceAmount ?? undefined, dto.priceUnit ?? listing.priceUnit);
+    if (dto.priceAmount !== undefined || dto.currencyCode !== undefined) {
+      data.currencyCode = currencyCode;
+      data.priceAmount = priceAmount;
+      data.priceInPivot = priceAmount === null ? null : await this.currencies.toPivot(priceAmount, currencyCode);
+    }
+
+    if (dto.attributes !== undefined || dto.categoryId !== undefined) {
+      const merged = { ...((listing.attributes as Record<string, unknown>) ?? {}), ...(dto.attributes ?? {}) };
+      data.attributes = (await this.categories.validateAttributes(categoryId, merged, lang)) as Prisma.InputJsonValue;
+    }
+
+    // re-modération si le contenu visible change sur une annonce en ligne
+    const contentChanged = dto.title !== undefined || dto.description !== undefined;
+    if (contentChanged && listing.status === ListingStatus.ACTIVE) {
+      const res = await this.moderation.check(dto.title ?? listing.title, dto.description ?? listing.description);
+      if (res.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, res.matches);
+      const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
+      if (res.action === 'FLAG' || pre) {
+        data.status = ListingStatus.PENDING_REVIEW;
+        data.isFlagged = res.action === 'FLAG';
+      }
+    }
+
+    await this.prisma.listing.update({ where: { id }, data });
+    return this.detail(id, user, lang);
+  }
+
+  async publish(user: AuthUser, id: string, lang: Lang) {
+    const listing = await this.owned(user.id, id, { _count: { select: { images: true } } });
+    const allowed: ListingStatus[] = [ListingStatus.DRAFT, ListingStatus.REJECTED, ListingStatus.EXPIRED, ListingStatus.ARCHIVED];
+    if (!allowed.includes(listing.status)) throw E.badRequest('errors.listing.invalidStatus');
+
+    const category = await this.categories.assertPublishable(listing.categoryId, listing.type);
+    const images = (listing as unknown as { _count: { images: number } })._count.images;
+    if (images < category.minImages) throw E.badRequest('errors.listing.minImages', { count: category.minImages });
+    await this.categories.validateAttributes(category.id, listing.attributes as Record<string, unknown>, lang);
+    this.assertPrice(category.priceRequired, listing.type, listing.priceAmount === null ? undefined : Number(listing.priceAmount), listing.priceUnit);
+
+    if (await this.settings.bool('listing.requireVerifiedPhone')) {
+      const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { phoneVerifiedAt: true } });
+      if (!u.phoneVerifiedAt) throw E.forbidden('errors.auth.phoneNotVerified');
+    }
+    await this.assertActiveQuota(user);
+
+    const res = await this.moderation.check(listing.title, listing.description);
+    if (res.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, res.matches);
+    const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
+    const goesLive = !pre && res.action === 'NONE';
+    const days = await this.settings.number('listing.durationDays');
+    const now = new Date();
+
+    const updated = await this.prisma.listing.update({
+      where: { id },
+      data: {
+        status: goesLive ? ListingStatus.ACTIVE : ListingStatus.PENDING_REVIEW,
+        isFlagged: res.action === 'FLAG',
+        rejectionReason: null,
+        publishedAt: goesLive ? now : listing.publishedAt,
+        bumpedAt: now,
+        expiresAt: new Date(now.getTime() + days * 86_400_000),
+      },
+    });
+    return { id: updated.id, reference: updated.reference, status: updated.status, expiresAt: updated.expiresAt };
+  }
+
+  async markSold(user: AuthUser, id: string) {
+    const listing = await this.owned(user.id, id);
+    if (listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.invalidStatus');
+    await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.SOLD, soldAt: new Date() } });
+    return { status: ListingStatus.SOLD };
+  }
+
+  /** Remet en ligne une annonce expirée / archivée / vendue (nouvelle durée de vie). */
+  async renew(user: AuthUser, id: string, lang: Lang) {
+    const listing = await this.owned(user.id, id);
+    const renewable: ListingStatus[] = [ListingStatus.EXPIRED, ListingStatus.ARCHIVED, ListingStatus.SOLD];
+    if (listing.status === ListingStatus.ACTIVE) {
+      const days = await this.settings.number('listing.durationDays');
+      const updated = await this.prisma.listing.update({
+        where: { id },
+        data: { expiresAt: new Date(Date.now() + days * 86_400_000) },
+      });
+      return { status: updated.status, expiresAt: updated.expiresAt };
+    }
+    if (!renewable.includes(listing.status)) throw E.badRequest('errors.listing.invalidStatus');
+    await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.EXPIRED, soldAt: null } });
+    return this.publish(user, id, lang);
+  }
+
+  async archive(user: AuthUser, id: string) {
+    await this.owned(user.id, id);
+    await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.ARCHIVED } });
+    return { status: ListingStatus.ARCHIVED };
+  }
+
+  async remove(user: AuthUser, id: string) {
+    await this.owned(user.id, id);
+    await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.ARCHIVED, deletedAt: new Date() } });
+    return { success: true };
+  }
+
+  // ================================================================ photos
+  async addImages(user: AuthUser, id: string, files: Express.Multer.File[], roomLabelsRaw?: string) {
+    const listing = await this.owned(user.id, id, { images: true });
+    if (!EDITABLE.includes(listing.status)) throw E.badRequest('errors.listing.notEditable');
+    if (!files?.length) throw E.badRequest('errors.upload.missing');
+    const existing = (listing as unknown as { images: { position: number }[] }).images;
+    const max = await this.settings.number('listing.maxImages');
+    if (existing.length + files.length > max) throw E.badRequest('errors.listing.maxImages', { count: max });
+
+    const labels = await this.parseRoomLabels(roomLabelsRaw);
+    let position = existing.reduce((m, i) => Math.max(m, i.position), -1) + 1;
+    const created = [];
+    for (const [index, file] of files.entries()) {
+      const img = await this.storage.saveImage(file.buffer, `listings/${id}`);
+      created.push(
+        await this.prisma.listingImage.create({
+          data: {
+            listingId: id,
+            url: img.url,
+            thumbUrl: img.thumbUrl,
+            storageKey: img.key,
+            width: img.width,
+            height: img.height,
+            position: position++,
+            roomLabel: labels[index] ?? null,
+          },
+        }),
+      );
+    }
+    return created;
+  }
+
+  async updateImage(user: AuthUser, id: string, imageId: string, dto: UpdateImageDto) {
+    await this.owned(user.id, id);
+    const img = await this.prisma.listingImage.findFirst({ where: { id: imageId, listingId: id } });
+    if (!img) throw E.notFound();
+    if (dto.roomLabel) {
+      const allowed = (await this.settings.get<string[]>('listing.roomLabels')) ?? [];
+      if (allowed.length && !allowed.includes(dto.roomLabel)) throw E.badRequest('errors.common.validation');
+    }
+    return this.prisma.listingImage.update({ where: { id: imageId }, data: dto });
+  }
+
+  async removeImage(user: AuthUser, id: string, imageId: string) {
+    await this.owned(user.id, id);
+    const img = await this.prisma.listingImage.findFirst({ where: { id: imageId, listingId: id } });
+    if (!img) throw E.notFound();
+    await this.prisma.listingImage.delete({ where: { id: imageId } });
+    await this.storage.delete(img.storageKey);
+    await this.storage.delete(img.storageKey.replace('.webp', '_thumb.webp'));
+    return { success: true };
+  }
+
+  async reorderImages(user: AuthUser, id: string, dto: ReorderImagesDto) {
+    await this.owned(user.id, id);
+    const images = await this.prisma.listingImage.findMany({ where: { listingId: id }, select: { id: true } });
+    const known = new Set(images.map((i) => i.id));
+    const ordered = dto.imageIds.filter((i) => known.has(i));
+    await this.prisma.$transaction(ordered.map((imageId, position) => this.prisma.listingImage.update({ where: { id: imageId }, data: { position } })));
+    return this.prisma.listingImage.findMany({ where: { listingId: id }, orderBy: { position: 'asc' } });
+  }
+
+  // ================================================================ contact
+  /** Affiche le numéro du vendeur (compte requis, limite quotidienne, journalisé). */
+  async revealPhone(user: AuthUser, id: string) {
+    const listing = await this.prisma.listing.findFirst({
+      where: { id, status: ListingStatus.ACTIVE, deletedAt: null },
+      include: { seller: { select: { phone: true, whatsappNumber: true } } },
+    });
+    if (!listing) throw E.notFound('errors.listing.notFound');
+    const phone = listing.contactPhone ?? listing.seller.phone;
+    if (!listing.showPhone || !phone) throw E.forbidden('errors.listing.phoneHidden');
+
+    if (listing.sellerId !== user.id) {
+      const limit = await this.settings.number('listing.phoneRevealDailyLimit');
+      const since = new Date(Date.now() - 86_400_000);
+      const count = await this.prisma.phoneReveal.count({ where: { userId: user.id, createdAt: { gte: since } } });
+      if (count >= limit) throw E.tooMany();
+      await this.prisma.$transaction([
+        this.prisma.phoneReveal.create({ data: { listingId: id, userId: user.id } }),
+        this.prisma.listing.update({ where: { id }, data: { contactCount: { increment: 1 } } }),
+      ]);
+    }
+    const wa = listing.seller.whatsappNumber;
+    return {
+      phone,
+      whatsapp: wa,
+      whatsappUrl: wa ? `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(`AFRINOV ${listing.reference} — ${listing.title}`)}` : null,
+    };
+  }
+
+  // ================================================================ favoris
+  async addFavorite(userId: string, id: string) {
+    const listing = await this.prisma.listing.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
+    if (!listing) throw E.notFound('errors.listing.notFound');
+    const exists = await this.prisma.favorite.findUnique({ where: { userId_listingId: { userId, listingId: id } } });
+    if (!exists) {
+      await this.prisma.$transaction([
+        this.prisma.favorite.create({ data: { userId, listingId: id } }),
+        this.prisma.listing.update({ where: { id }, data: { favoriteCount: { increment: 1 } } }),
+      ]);
+    }
+    return { isFavorite: true };
+  }
+
+  async removeFavorite(userId: string, id: string) {
+    const res = await this.prisma.favorite.deleteMany({ where: { userId, listingId: id } });
+    if (res.count) await this.prisma.listing.update({ where: { id }, data: { favoriteCount: { decrement: 1 } } }).catch(() => undefined);
+    return { isFavorite: false };
+  }
+
+  async favorites(userId: string, page: number, limit: number, lang: Lang, currency?: string) {
+    const where: Prisma.FavoriteWhereInput = { userId, listing: { deletedAt: null } };
+    const [rows, total] = await Promise.all([
+      this.prisma.favorite.findMany({
+        where,
+        include: { listing: { include: LISTING_CARD_INCLUDE } },
+        orderBy: { createdAt: 'desc' },
+        ...skipTake({ page, limit }),
+      }),
+      this.prisma.favorite.count({ where }),
+    ]);
+    const ids = new Set(rows.map((r) => r.listingId));
+    const items = await this.presenter.cards(rows.map((r) => r.listing), { lang, currency, favoriteIds: ids });
+    return paginate(items, total, page, limit);
+  }
+
+  // ================================================================ admin
+  async adminList(q: { status?: ListingStatus; flagged?: boolean; q?: string; sellerId?: string; countryCode?: string; page: number; limit: number }, lang: Lang) {
+    const where: Prisma.ListingWhereInput = {
+      deletedAt: null,
+      ...(q.status ? { status: q.status } : {}),
+      ...(q.flagged !== undefined ? { isFlagged: q.flagged } : {}),
+      ...(q.sellerId ? { sellerId: q.sellerId } : {}),
+      ...(q.countryCode ? { countryCode: q.countryCode.toUpperCase() } : {}),
+      ...(q.q
+        ? { OR: [{ title: { contains: q.q, mode: 'insensitive' } }, { reference: q.q.toUpperCase() }] }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.listing.findMany({ where, include: LISTING_CARD_INCLUDE, orderBy: [{ reportCount: 'desc' }, { updatedAt: 'desc' }], ...skipTake(q) }),
+      this.prisma.listing.count({ where }),
+    ]);
+    const cards = await this.presenter.cards(rows, { lang });
+    const items = cards.map((c, i) => ({ ...c, isFlagged: rows[i].isFlagged, reportCount: rows[i].reportCount, rejectionReason: rows[i].rejectionReason }));
+    return paginate(items, total, q.page, q.limit);
+  }
+
+  async moderate(actor: AuthUser, id: string, action: 'approve' | 'reject' | 'suspend' | 'restore', reason?: string) {
+    const listing = await this.prisma.listing.findUnique({ where: { id } });
+    if (!listing || listing.deletedAt) throw E.notFound('errors.listing.notFound');
+    const now = new Date();
+    let data: Prisma.ListingUpdateInput;
+    let notifKey: string | null = null;
+    switch (action) {
+      case 'approve':
+      case 'restore': {
+        const days = await this.settings.number('listing.durationDays');
+        data = {
+          status: ListingStatus.ACTIVE,
+          isFlagged: false,
+          rejectionReason: null,
+          publishedAt: listing.publishedAt ?? now,
+          expiresAt: listing.expiresAt && listing.expiresAt > now ? listing.expiresAt : new Date(now.getTime() + days * 86_400_000),
+          ...(action === 'restore' ? { reportCount: 0 } : {}),
+        };
+        notifKey = 'listing.approved';
+        break;
+      }
+      case 'reject':
+        data = { status: ListingStatus.REJECTED, rejectionReason: reason ?? null };
+        notifKey = 'listing.rejected';
+        break;
+      case 'suspend':
+        data = { status: ListingStatus.SUSPENDED, rejectionReason: reason ?? null };
+        notifKey = 'listing.suspended';
+        break;
+    }
+    const updated = await this.prisma.listing.update({
+      where: { id },
+      data: { ...data, moderatedById: actor.id, moderatedAt: now },
+    });
+    await this.audit.log({ actorId: actor.id, action: `listing.${action}`, entityType: 'Listing', entityId: id, metadata: { reason } });
+    if (notifKey) {
+      await this.notifications.notify({
+        userId: listing.sellerId,
+        type: NotificationType.LISTING,
+        key: notifKey,
+        params: { listing: listing.title, reason: reason ?? '' },
+        data: { listingId: id },
+      });
+    }
+    return { id: updated.id, status: updated.status };
+  }
+
+  async adminDelete(actor: AuthUser, id: string) {
+    await this.prisma.listing.update({ where: { id }, data: { deletedAt: new Date(), status: ListingStatus.ARCHIVED } });
+    await this.audit.log({ actorId: actor.id, action: 'listing.delete', entityType: 'Listing', entityId: id });
+    return { success: true };
+  }
+
+  // ================================================================ helpers
+  private async owned(userId: string, id: string, include?: Prisma.ListingInclude) {
+    const listing = await this.prisma.listing.findFirst({ where: { id, deletedAt: null }, include });
+    if (!listing) throw E.notFound('errors.listing.notFound');
+    if (listing.sellerId !== userId) throw E.forbidden();
+    return listing;
+  }
+
+  private assertPrice(required: boolean, type: ListingType, amount: number | undefined | null, unit?: PriceUnit) {
+    if (!required || !PRICED_TYPES.includes(type) || unit === PriceUnit.ON_QUOTE) return;
+    if (amount === undefined || amount === null) throw E.badRequest('errors.listing.priceRequired');
+  }
+
+  private async assertActiveQuota(user: AuthUser) {
+    const key = user.accountType === AccountType.PROFESSIONAL ? 'listing.maxActiveProfessional' : 'listing.maxActivePersonal';
+    const max = await this.settings.number(key);
+    const active = await this.prisma.listing.count({
+      where: { sellerId: user.id, status: { in: [ListingStatus.ACTIVE, ListingStatus.PENDING_REVIEW] }, deletedAt: null },
+    });
+    if (active >= max) throw E.badRequest('errors.listing.maxActive', { count: max });
+  }
+
+  private async parseRoomLabels(raw?: string): Promise<(string | null)[]> {
+    if (!raw) return [];
+    let labels: unknown;
+    try {
+      labels = raw.trim().startsWith('[') ? JSON.parse(raw) : raw.split(',');
+    } catch {
+      return [];
+    }
+    if (!Array.isArray(labels)) return [];
+    const allowed = (await this.settings.get<string[]>('listing.roomLabels')) ?? [];
+    return labels.map((l) => {
+      const v = typeof l === 'string' ? l.trim() : '';
+      return v && (!allowed.length || allowed.includes(v)) ? v : null;
+    });
+  }
+
+  private async uniqueReference(): Promise<string> {
+    for (let i = 0; i < 6; i++) {
+      const ref = humanReference('AFR', 6);
+      if (!(await this.prisma.listing.findUnique({ where: { reference: ref }, select: { id: true } }))) return ref;
+    }
+    return humanReference('AFR', 9);
+  }
+}

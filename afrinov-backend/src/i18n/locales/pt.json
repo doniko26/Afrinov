@@ -1,0 +1,314 @@
+{
+  "errors": {
+    "common": {
+      "notFound": "Recurso não encontrado",
+      "forbidden": "Ação não autorizada",
+      "validation": "Dados inválidos",
+      "tooManyRequests": "Demasiados pedidos, tente novamente dentro de instantes",
+      "internal": "Ocorreu um erro interno",
+      "conflict": "Este recurso já existe"
+    },
+    "auth": {
+      "invalidCredentials": "E-mail ou palavra-passe incorretos",
+      "emailTaken": "Já existe uma conta com este e-mail",
+      "phoneTaken": "Este número já está a ser utilizado",
+      "accountLocked": "Conta temporariamente bloqueada. Tente novamente em {minutes} min",
+      "accountSuspended": "A sua conta está suspensa",
+      "accountBanned": "A sua conta foi banida",
+      "unauthorized": "Por favor, inicie sessão",
+      "invalidRefresh": "Sessão expirada, inicie sessão novamente",
+      "emailNotVerified": "Confirme o seu e-mail para continuar",
+      "invalidCode": "Código incorreto",
+      "codeExpired": "Código expirado, peça um novo",
+      "tooManyAttempts": "Demasiadas tentativas, peça um novo código",
+      "resendTooSoon": "Aguarde {seconds}s antes de pedir um novo código",
+      "googleNotConfigured": "O início de sessão com Google não está ativado",
+      "googleInvalid": "Início de sessão Google inválido",
+      "wrongPassword": "Palavra-passe atual incorreta",
+      "noPassword": "Esta conta utiliza o início de sessão Google",
+      "phoneNotVerified": "Confirme o seu número de telefone para publicar"
+    },
+    "user": {
+      "notFound": "Utilizador não encontrado",
+      "cannotTargetSelf": "Não pode fazer isto na sua própria conta",
+      "protected": "Esta conta está protegida",
+      "shopSlugTaken": "Este nome de loja já está em uso"
+    },
+    "listing": {
+      "notFound": "Anúncio não encontrado",
+      "notEditable": "Este anúncio já não pode ser modificado",
+      "categoryInvalid": "Escolha uma subcategoria válida",
+      "typeNotAllowed": "Este tipo de anúncio não é permitido nesta categoria",
+      "attributeRequired": "O campo «{attr}» é obrigatório",
+      "attributeInvalid": "O campo «{attr}» é inválido",
+      "priceRequired": "O preço é obrigatório",
+      "minImages": "Adicione pelo menos {count} foto(s)",
+      "maxImages": "Máximo de {count} fotos por anúncio",
+      "maxActive": "Atingiu o limite de {count} anúncios ativos",
+      "notActive": "Este anúncio já não está disponível",
+      "ownListing": "Não pode fazer isto no seu próprio anúncio",
+      "bannedContent": "O seu anúncio contém termos proibidos",
+      "invalidStatus": "Ação impossível no estado atual do anúncio",
+      "cityInvalid": "Cidade inválida",
+      "currencyInvalid": "Moeda não suportada",
+      "phoneHidden": "O vendedor prefere ser contactado por mensagem"
+    },
+    "upload": {
+      "invalidImage": "Imagem inválida (JPEG, PNG, WebP ou HEIC)",
+      "invalidFile": "Ficheiro inválido",
+      "tooLarge": "Ficheiro demasiado grande",
+      "missing": "Nenhum ficheiro recebido"
+    },
+    "message": {
+      "notAllowed": "O vendedor não aceita mensagens",
+      "blocked": "Não pode contactar este utilizador",
+      "conversationNotFound": "Conversa não encontrada",
+      "offerInvalid": "Oferta inválida",
+      "empty": "A mensagem está vazia"
+    },
+    "order": {
+      "notFound": "Encomenda não encontrada",
+      "invalidTransition": "Ação impossível para esta encomenda",
+      "outOfStock": "Stock insuficiente",
+      "notPurchasable": "Este anúncio não pode ser comprado online",
+      "offerInvalid": "A oferta utilizada não é válida"
+    },
+    "delivery": {
+      "notFound": "Entrega não encontrada",
+      "invalidTransition": "Ação impossível para esta entrega",
+      "invalidCode": "Código de entrega incorreto",
+      "notCourier": "Não é um estafeta validado",
+      "alreadyExists": "Já existe uma entrega para esta encomenda"
+    },
+    "courier": {
+      "notFound": "Estafeta não encontrado",
+      "alreadyExists": "Já tem um perfil de estafeta",
+      "notApproved": "Este estafeta não está disponível"
+    },
+    "review": {
+      "notEligible": "Só pode avaliar após uma transação ou troca com esta pessoa",
+      "alreadyExists": "Já avaliou esta transação",
+      "notFound": "Avaliação não encontrada",
+      "alreadyReplied": "Já respondeu a esta avaliação"
+    },
+    "report": {
+      "duplicate": "Já denunciou este elemento",
+      "invalidTarget": "Elemento a denunciar inválido"
+    },
+    "job": {
+      "notJobOffer": "Este anúncio não é uma oferta de emprego",
+      "alreadyApplied": "Já se candidatou",
+      "notFound": "Candidatura não encontrada",
+      "profileRequired": "Crie primeiro o seu perfil profissional"
+    },
+    "promotion": {
+      "planNotFound": "Plano de destaque não encontrado",
+      "notFound": "Destaque não encontrado"
+    },
+    "category": {
+      "notFound": "Categoria não encontrada",
+      "hasChildren": "Remova ou mova primeiro as subcategorias",
+      "hasListings": "Há anúncios nesta categoria: desative-a em vez disso",
+      "slugTaken": "Este slug já está em uso"
+    },
+    "role": {
+      "notFound": "Função não encontrada",
+      "system": "As funções do sistema não podem ser eliminadas"
+    },
+    "setting": {
+      "notFound": "Parâmetro não encontrado"
+    },
+    "geo": {
+      "countryNotFound": "País não encontrado",
+      "cityNotFound": "Cidade não encontrada"
+    },
+    "currency": {
+      "notFound": "Moeda não encontrada",
+      "rateMissing": "Taxa de câmbio em falta para {code}"
+    }
+  },
+  "notifications": {
+    "message": {
+      "new": {
+        "title": "Nova mensagem",
+        "body": "{name}: {preview}"
+      }
+    },
+    "offer": {
+      "new": {
+        "title": "Nova oferta",
+        "body": "{name} propõe {amount} por «{listing}»"
+      },
+      "accepted": {
+        "title": "Oferta aceite 🎉",
+        "body": "A sua oferta por «{listing}» foi aceite"
+      },
+      "declined": {
+        "title": "Oferta recusada",
+        "body": "A sua oferta por «{listing}» foi recusada"
+      }
+    },
+    "order": {
+      "new": {
+        "title": "Nova encomenda",
+        "body": "Encomenda {ref} para «{listing}»"
+      },
+      "accepted": {
+        "title": "Encomenda aceite",
+        "body": "O vendedor aceitou a encomenda {ref}"
+      },
+      "rejected": {
+        "title": "Encomenda recusada",
+        "body": "O vendedor recusou a encomenda {ref}"
+      },
+      "cancelled": {
+        "title": "Encomenda cancelada",
+        "body": "A encomenda {ref} foi cancelada"
+      },
+      "inDelivery": {
+        "title": "Encomenda a caminho",
+        "body": "A encomenda {ref} está a caminho"
+      },
+      "delivered": {
+        "title": "Encomenda entregue",
+        "body": "A encomenda {ref} foi entregue. Confirme a receção"
+      },
+      "completed": {
+        "title": "Encomenda concluída",
+        "body": "Encomenda {ref} concluída. Deixe uma avaliação!"
+      },
+      "disputed": {
+        "title": "Litígio aberto",
+        "body": "O comprador assinalou um problema na encomenda {ref}"
+      }
+    },
+    "delivery": {
+      "available": {
+        "title": "Nova entrega disponível",
+        "body": "{from} → {to}"
+      },
+      "requested": {
+        "title": "Pedido de entrega",
+        "body": "Um comerciante propõe-lhe uma entrega {from} → {to}"
+      },
+      "assigned": {
+        "title": "Estafeta encontrado",
+        "body": "{name} aceitou a entrega {ref}"
+      },
+      "pickedUp": {
+        "title": "Encomenda recolhida",
+        "body": "O estafeta recolheu a encomenda {ref}"
+      },
+      "delivered": {
+        "title": "Encomenda entregue",
+        "body": "A entrega {ref} foi concluída"
+      },
+      "cancelled": {
+        "title": "Entrega cancelada",
+        "body": "A entrega {ref} foi cancelada"
+      },
+      "code": {
+        "title": "O seu código de entrega",
+        "body": "Dê o código {code} ao estafeta apenas na receção ({ref})"
+      }
+    },
+    "review": {
+      "new": {
+        "title": "Nova avaliação",
+        "body": "{name} deu-lhe {rating}★"
+      }
+    },
+    "listing": {
+      "approved": {
+        "title": "Anúncio publicado",
+        "body": "«{listing}» está agora visível"
+      },
+      "rejected": {
+        "title": "Anúncio recusado",
+        "body": "«{listing}» foi recusado: {reason}"
+      },
+      "suspended": {
+        "title": "Anúncio suspenso",
+        "body": "«{listing}» foi suspenso: {reason}"
+      },
+      "expired": {
+        "title": "Anúncio expirado",
+        "body": "«{listing}» expirou. Volte a publicá-lo num toque"
+      }
+    },
+    "account": {
+      "suspended": {
+        "title": "Conta suspensa",
+        "body": "A sua conta foi suspensa: {reason}"
+      },
+      "reactivated": {
+        "title": "Conta reativada",
+        "body": "A sua conta está novamente ativa"
+      },
+      "identityVerified": {
+        "title": "Identidade verificada ✅",
+        "body": "O seu selo «Identidade verificada» está ativo"
+      },
+      "identityRejected": {
+        "title": "Verificação recusada",
+        "body": "O seu documento foi recusado: {reason}"
+      }
+    },
+    "courier": {
+      "approved": {
+        "title": "Perfil de estafeta validado",
+        "body": "Já pode aceitar entregas"
+      },
+      "rejected": {
+        "title": "Perfil de estafeta recusado",
+        "body": "{reason}"
+      }
+    },
+    "promotion": {
+      "activated": {
+        "title": "Destaque ativo",
+        "body": "«{listing}» está em destaque até {date}"
+      }
+    },
+    "job": {
+      "newApplication": {
+        "title": "Nova candidatura",
+        "body": "{name} candidatou-se a «{listing}»"
+      },
+      "statusChanged": {
+        "title": "Candidatura atualizada",
+        "body": "A sua candidatura a «{listing}»: {status}"
+      }
+    },
+    "savedSearch": {
+      "newResults": {
+        "title": "Novos anúncios",
+        "body": "{count} novo(s) anúncio(s) para «{name}»"
+      }
+    }
+  },
+  "mail": {
+    "verifyEmail": {
+      "subject": "O seu código de confirmação AFRINOV",
+      "body": "O seu código de confirmação é {code}. Expira em {minutes} minutos."
+    },
+    "resetPassword": {
+      "subject": "Redefinir a palavra-passe",
+      "body": "O seu código de redefinição é {code}. Expira em {minutes} minutos. Se não fez este pedido, ignore este e-mail."
+    },
+    "footer": "A equipa AFRINOV — nunca partilhe este código."
+  },
+  "sms": {
+    "verifyPhone": "AFRINOV: o seu código é {code}"
+  },
+  "enums": {
+    "ApplicationStatus": {
+      "SUBMITTED": "enviada",
+      "VIEWED": "vista",
+      "SHORTLISTED": "pré-selecionada",
+      "REJECTED": "não selecionada",
+      "HIRED": "selecionada",
+      "WITHDRAWN": "retirada"
+    }
+  }
+}
