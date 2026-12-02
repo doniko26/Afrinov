@@ -3,6 +3,27 @@
  * Les règles métier modifiables à chaud (durées, seuils, modération…)
  * sont dans la table AppSetting, pas ici.
  */
+/**
+ * Cloudinary : soit CLOUDINARY_URL=cloudinary://<clé>:<secret>@<cloud> (format du tableau de bord),
+ * soit les trois variables CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET.
+ */
+function cloudinaryConfig() {
+  const raw = (process.env.CLOUDINARY_URL ?? '').trim();
+  if (raw) {
+    try {
+      const u = new URL(raw);
+      return { cloudName: u.hostname, apiKey: decodeURIComponent(u.username), apiSecret: decodeURIComponent(u.password) };
+    } catch {
+      /* URL invalide : on retombe sur les variables séparées (la validation signalera l'erreur) */
+    }
+  }
+  return {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+    apiKey: process.env.CLOUDINARY_API_KEY ?? '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET ?? '',
+  };
+}
+
 const configuration = () => ({
   env: process.env.NODE_ENV ?? 'development',
   port: parseInt(process.env.PORT ?? '4000', 10),
@@ -26,7 +47,7 @@ const configuration = () => ({
       .filter(Boolean),
   },
   storage: {
-    driver: (process.env.STORAGE_DRIVER ?? 'local') as 'local' | 's3',
+    driver: (process.env.STORAGE_DRIVER ?? 'local') as 'local' | 's3' | 'cloudinary',
     uploadDir: process.env.UPLOAD_DIR ?? './uploads',
     privateUploadDir: process.env.PRIVATE_UPLOAD_DIR ?? './private-uploads',
     s3: {
@@ -37,6 +58,7 @@ const configuration = () => ({
       secretKey: process.env.S3_SECRET_KEY ?? '',
       publicUrl: (process.env.S3_PUBLIC_URL ?? '').replace(/\/$/, ''),
     },
+    cloudinary: cloudinaryConfig(),
   },
   mail: {
     host: process.env.SMTP_HOST ?? '',
@@ -45,6 +67,13 @@ const configuration = () => ({
     user: process.env.SMTP_USER ?? '',
     pass: process.env.SMTP_PASS ?? '',
     from: process.env.MAIL_FROM ?? 'AFRINOV <no-reply@afrinov.com>',
+    // Gmail via l'API HTTPS (port 443) : fonctionne sur Render gratuit, où le SMTP est bloqué
+    gmail: {
+      clientId: process.env.GMAIL_CLIENT_ID ?? '',
+      clientSecret: process.env.GMAIL_CLIENT_SECRET ?? '',
+      refreshToken: process.env.GMAIL_REFRESH_TOKEN ?? '',
+      user: process.env.GMAIL_USER ?? '',
+    },
   },
   sms: { driver: process.env.SMS_DRIVER ?? 'log' },
   push: {

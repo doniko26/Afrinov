@@ -1,0 +1,5 @@
+AFRINOV - e-mails via Gmail (API HTTPS, compatible Render gratuit)
+1. Dézippez dans C:\dev\AFRINOV (remplacer), puis git add/commit/push.
+2. Suivez le guide pour obtenir GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET / GMAIL_REFRESH_TOKEN.
+3. Render > Environment : GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN.
+   (laisser SMTP_HOST vide)
