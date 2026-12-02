@@ -57,6 +57,7 @@
       "invalidImage": "Invalid image (JPEG, PNG, WebP or HEIC)",
       "invalidFile": "Invalid file",
       "tooLarge": "File too large",
+      "storageFailed": "The file could not be uploaded right now, please try again shortly",
       "missing": "No file received"
     },
     "message": {

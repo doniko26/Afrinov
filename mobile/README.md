@@ -110,7 +110,12 @@ src/
 3. Parcours : bouton → choix du compte Google → `idToken` → `POST /auth/google` → compte créé ou lié à l'e-mail existant → vérification d'e-mail inutile (Google l'a déjà vérifié).
 
 ### Notifications push
-- **Android** : créez un projet [Firebase](https://console.firebase.google.com), ajoutez l'appli `com.afrinov.app`, téléchargez `google-services.json` **à la racine du projet** (déjà ignoré par git). Puis dans Firebase → *Comptes de service* → générez une clé et importez-la avec `eas credentials` (FCM V1).
+- **Android** : créez un projet [Firebase](https://console.firebase.google.com), ajoutez l'appli `com.afrinov.app`, téléchargez `google-services.json` **à la racine du dossier `mobile/`** (déjà ignoré par git).
+  - Le fichier étant ignoré par git, **EAS ne le reçoit pas** : envoyez-le comme variable de type fichier
+    `eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment preview --environment production --visibility secret`
+    (`app.config.ts` lit `GOOGLE_SERVICES_JSON` en priorité, puis le fichier local).
+  - Firebase → *Paramètres du projet* → *Comptes de service* → *Générer une clé privée* (JSON), puis `eas credentials` → Android → `production`/`preview` → *Google Service Account* → *Push Notifications (FCM V1)* → importez ce JSON. Ne le commitez jamais.
+  - Rebuild obligatoire après ajout du fichier (`eas build --profile preview -p android`).
 - **iOS** : `eas build -p ios` crée la clé APNs automatiquement (compte Apple Developer requis).
 - Ce qui est branché :
   - après connexion, l'appli demande l'autorisation, récupère le jeton Expo et l'enregistre (`POST /notifications/push-tokens`) ; il est supprimé à la déconnexion ;

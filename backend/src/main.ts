@@ -29,8 +29,8 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix(config.get<string>('apiPrefix') ?? 'api/v1');
   // la validation globale (ValidationPipe) est déclarée dans AppModule (APP_PIPE)
 
-  // fichiers publics en stockage local (en production : S3/R2 + CDN)
-  if (config.get<string>('storage.driver') !== 's3') {
+  // fichiers publics en stockage local uniquement (en production : Cloudinary ou S3/R2 + CDN)
+  if ((config.get<string>('storage.driver') ?? 'local') === 'local') {
     app.useStaticAssets(app.get(StorageService).localUploadDir, {
       prefix: '/uploads/',
       maxAge: '365d',

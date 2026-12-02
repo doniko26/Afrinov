@@ -167,7 +167,10 @@ socket.emit('conversation:typing', { conversationId });
 
 ## 8. Production
 
-- `STORAGE_DRIVER=s3` (AWS S3, Cloudflare R2, MinIO…) + CDN pour les images.
+- **Fichiers (photos, CV, pièces d'identité)** : jamais `local` sur Render (le disque est effacé à chaque déploiement).
+  - `STORAGE_DRIVER=cloudinary` + `CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>` (Cloudinary → *Settings* → *API Keys*). Images publiques en `image/upload`, CV en `raw/upload`, pièces d'identité en type `private` (lues uniquement par l'API via une URL signée). Si les CV PDF renvoient une erreur 401 : Cloudinary → *Settings* → *Security* → cocher *Allow delivery of PDF and ZIP files*.
+  - ou `STORAGE_DRIVER=s3` (AWS S3, Cloudflare R2, MinIO…) + CDN pour les images.
+  - Au démarrage, le journal affiche `Stockage des fichiers : cloudinary` : c'est la vérification que la variable est bien prise en compte.
 - Brancher un fournisseur SMS dans `src/sms/sms.service.ts` (Orange SMS API, Africa's Talking, Twilio…).
 - Plusieurs instances : adaptateur Redis pour Socket.IO, `SCHEDULER_ENABLED=true` sur une seule instance.
 - Recherche plus rapide sur de gros volumes : extension `pg_trgm` + index GIN sur `Listing.title` / `description` (migration SQL manuelle).

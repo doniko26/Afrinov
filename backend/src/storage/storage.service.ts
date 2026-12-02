@@ -1,11 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import sharp from 'sharp';
-import { E } from '../common/errors';
+import { AppException, E } from '../common/errors';
 
 export interface StoredImage {
   url: string;
@@ -16,29 +16,49 @@ export interface StoredImage {
   height: number;
 }
 
+export type StorageDriver = 'local' | 's3' | 'cloudinary';
+
+interface CloudinaryCredentials {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+type CloudinaryResource = 'image' | 'raw';
+type CloudinaryDelivery = 'upload' | 'private';
+
 const IMAGE_FORMATS = new Set(['jpeg', 'png', 'webp', 'heif', 'avif']);
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const MAX_DOC_BYTES = 8 * 1024 * 1024;
+const CLOUDINARY_API = 'https://api.cloudinary.com/v1_1';
+const CLOUDINARY_CDN = 'https://res.cloudinary.com';
+const CLOUDINARY_TIMEOUT_MS = 30_000;
 
 /**
- * Stockage des fichiers (local ou S3 compatible).
+ * Stockage des fichiers : local (développement), Cloudinary ou S3 compatible.
  * - Images : ré-encodées en WebP, orientées, redimensionnées, métadonnées EXIF supprimées
  *   (dont la position GPS — protection de la vie privée des vendeurs).
- * - Documents privés (pièces d'identité) : jamais exposés publiquement.
+ * - Documents privés (pièces d'identité) : jamais exposés publiquement
+ *   (Cloudinary : type « private », lisible uniquement via une URL signée côté API).
+ *
+ * Les clés restent identiques quel que soit le fournisseur (ex. `listings/<id>/<uuid>.webp`) :
+ * l'URL publique et la suppression s'en déduisent, sans colonne supplémentaire en base.
+ * Cloudinary est appelé par son API REST signée (aucune dépendance npm à ajouter).
  */
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
-  private readonly driver: 'local' | 's3';
+  private readonly driver: StorageDriver;
   private readonly uploadDir: string;
   private readonly privateDir: string;
   private readonly publicApiUrl: string;
   private readonly s3?: S3Client;
   private readonly bucket: string;
   private readonly s3PublicUrl: string;
+  private readonly cloudinary?: CloudinaryCredentials;
 
   constructor(config: ConfigService) {
-    this.driver = config.get<'local' | 's3'>('storage.driver') ?? 'local';
+    this.driver = config.get<StorageDriver>('storage.driver') ?? 'local';
     this.uploadDir = path.resolve(config.get<string>('storage.uploadDir') ?? './uploads');
     this.privateDir = path.resolve(config.get<string>('storage.privateUploadDir') ?? './private-uploads');
     this.publicApiUrl = config.get<string>('publicApiUrl') ?? '';
@@ -55,6 +75,23 @@ export class StorageService {
         },
       });
     }
+    if (this.driver === 'cloudinary') {
+      const c = config.get<CloudinaryCredentials>('storage.cloudinary');
+      if (!c?.cloudName || !c.apiKey || !c.apiSecret) {
+        throw new Error('STORAGE_DRIVER=cloudinary : renseignez CLOUDINARY_URL (ou CLOUDINARY_CLOUD_NAME / _API_KEY / _API_SECRET)');
+      }
+      this.cloudinary = c;
+    }
+    if (this.driver === 'local' && config.get<string>('env') === 'production') {
+      this.logger.warn(
+        'STORAGE_DRIVER=local en production : les photos seront effacées à chaque redéploiement. Utilisez cloudinary ou s3.',
+      );
+    }
+    this.logger.log(`Stockage des fichiers : ${this.driver}`);
+  }
+
+  get storageDriver(): StorageDriver {
+    return this.driver;
   }
 
   get localUploadDir(): string {
@@ -89,7 +126,12 @@ export class StorageService {
     const key = `${folder}/${id}.webp`;
     const thumbKey = `${folder}/${id}_thumb.webp`;
     await this.put(key, main.data, 'image/webp');
-    await this.put(thumbKey, thumb, 'image/webp');
+    try {
+      await this.put(thumbKey, thumb, 'image/webp');
+    } catch (e) {
+      await this.delete(key); // pas d'image orpheline si la miniature échoue
+      throw e;
+    }
     return {
       key,
       thumbKey,
@@ -116,6 +158,8 @@ export class StorageService {
     const key = `private/${folder}/${randomUUID()}.webp`;
     if (this.driver === 's3') {
       await this.s3!.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: img, ContentType: 'image/webp' }));
+    } else if (this.driver === 'cloudinary') {
+      await this.cloudinaryUpload(key, img, 'image/webp');
     } else {
       const full = path.join(this.privateDir, key);
       await fs.mkdir(path.dirname(full), { recursive: true });
@@ -131,14 +175,18 @@ export class StorageService {
       const bytes = await res.Body!.transformToByteArray();
       return Buffer.from(bytes);
     }
+    if (this.driver === 'cloudinary') return this.cloudinaryReadPrivate(key);
     return fs.readFile(path.join(this.privateDir, key));
   }
 
+  /** Supprime un fichier. Ne lève jamais d'erreur (journalise seulement). */
   async delete(key?: string | null): Promise<void> {
     if (!key || key.includes('..')) return;
     try {
       if (this.driver === 's3') {
         await this.s3!.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+      } else if (this.driver === 'cloudinary') {
+        await this.cloudinaryDestroy(key);
       } else {
         const dir = key.startsWith('private/') ? this.privateDir : this.uploadDir;
         await fs.unlink(path.join(dir, key));
@@ -148,14 +196,37 @@ export class StorageService {
     }
   }
 
+  /** Supprime une image publique et sa miniature à partir de sa clé principale. */
+  async deleteImage(key?: string | null): Promise<void> {
+    if (!key) return;
+    await this.delete(key);
+    if (key.endsWith('.webp') && !key.endsWith('_thumb.webp')) await this.delete(key.replace(/\.webp$/, '_thumb.webp'));
+  }
+
+  /** Supprime une image publique (et sa miniature) à partir de son URL. */
+  async deleteByUrl(url?: string | null): Promise<void> {
+    const key = this.keyFromUrl(url);
+    if (key) await this.deleteImage(key);
+  }
+
   /** Clé de stockage à partir d'une URL publique (pour supprimer un ancien avatar…). */
   keyFromUrl(url?: string | null): string | null {
     if (!url) return null;
     const prefixes = [`${this.publicApiUrl}/uploads/`, `${this.s3PublicUrl}/`];
-    for (const p of prefixes) if (p.length > 1 && url.startsWith(p)) return url.slice(p.length);
+    if (this.cloudinary) {
+      const root = `${CLOUDINARY_CDN}/${this.cloudinary.cloudName}`;
+      prefixes.push(`${root}/image/upload/`, `${root}/raw/upload/`);
+    }
+    for (const p of prefixes) {
+      if (p.length > 1 && url.startsWith(p)) {
+        // Cloudinary peut insérer un numéro de version (v1712345678/) devant la clé
+        return url.slice(p.length).replace(/^v\d+\//, '') || null;
+      }
+    }
     return null;
   }
 
+  // ================================================================ interne
   private async saveImageBuffer(buffer: Buffer): Promise<Buffer> {
     if (!buffer?.length) throw E.badRequest('errors.upload.missing');
     if (buffer.length > MAX_IMAGE_BYTES) throw E.badRequest('errors.upload.tooLarge');
@@ -183,12 +254,137 @@ export class StorageService {
       );
       return;
     }
+    if (this.driver === 'cloudinary') {
+      await this.cloudinaryUpload(key, body, contentType);
+      return;
+    }
     const full = path.join(this.uploadDir, key);
     await fs.mkdir(path.dirname(full), { recursive: true });
     await fs.writeFile(full, body);
   }
 
   private publicUrl(key: string): string {
-    return this.driver === 's3' ? `${this.s3PublicUrl}/${key}` : `${this.publicApiUrl}/uploads/${key}`;
+    if (this.driver === 's3') return `${this.s3PublicUrl}/${key}`;
+    if (this.driver === 'cloudinary') {
+      const { resource } = this.cloudinaryTarget(key);
+      return `${CLOUDINARY_CDN}/${this.cloudinary!.cloudName}/${resource}/upload/${key}`;
+    }
+    return `${this.publicApiUrl}/uploads/${key}`;
+  }
+
+  // ---------------------------------------------------------------- Cloudinary
+  /**
+   * Correspondance clé → ressource Cloudinary :
+   * - image : public_id = clé sans « .webp » (l'extension est ajoutée à la livraison) ;
+   * - PDF   : ressource « raw », public_id = clé complète (extension comprise) ;
+   * - clés « private/… » : type de livraison « private » (aucune URL publique).
+   */
+  private cloudinaryTarget(key: string): { resource: CloudinaryResource; type: CloudinaryDelivery; publicId: string; format?: string } {
+    const type: CloudinaryDelivery = key.startsWith('private/') ? 'private' : 'upload';
+    if (/\.(webp|jpe?g|png|avif)$/i.test(key)) {
+      const ext = key.slice(key.lastIndexOf('.') + 1).toLowerCase();
+      return { resource: 'image', type, publicId: key.slice(0, key.lastIndexOf('.')), format: ext };
+    }
+    return { resource: 'raw', type, publicId: key };
+  }
+
+  /** Signature des requêtes Cloudinary : SHA-1 des paramètres triés + secret. */
+  private cloudinarySign(params: Record<string, string | number>): string {
+    const toSign = Object.keys(params)
+      .filter((k) => params[k] !== undefined && params[k] !== '')
+      .sort()
+      .map((k) => `${k}=${params[k]}`)
+      .join('&');
+    return createHash('sha1').update(toSign + this.cloudinary!.apiSecret).digest('hex');
+  }
+
+  private cloudinarySigned(params: Record<string, string | number>): Record<string, string> {
+    const signed: Record<string, string> = {};
+    for (const [k, v] of Object.entries(params)) signed[k] = String(v);
+    signed.api_key = this.cloudinary!.apiKey;
+    signed.signature = this.cloudinarySign(params);
+    return signed;
+  }
+
+  private async cloudinaryUpload(key: string, body: Buffer, contentType: string): Promise<void> {
+    const { resource, type, publicId } = this.cloudinaryTarget(key);
+    const params = this.cloudinarySigned({
+      public_id: publicId,
+      type,
+      overwrite: 'true',
+      timestamp: Math.floor(Date.now() / 1000),
+    });
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(body)], { type: contentType }), path.basename(key));
+    for (const [k, v] of Object.entries(params)) form.append(k, v);
+
+    let res: Response;
+    try {
+      res = await fetch(`${CLOUDINARY_API}/${this.cloudinary!.cloudName}/${resource}/upload`, {
+        method: 'POST',
+        body: form,
+        signal: AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS),
+      });
+    } catch (e) {
+      this.logger.error(`Cloudinary injoignable (${key}) : ${(e as Error).message}`);
+      throw this.storageFailed();
+    }
+    if (!res.ok) {
+      this.logger.error(`Cloudinary upload HTTP ${res.status} (${key}) : ${await this.cloudinaryError(res)}`);
+      throw this.storageFailed();
+    }
+  }
+
+  private async cloudinaryDestroy(key: string): Promise<void> {
+    const { resource, type, publicId } = this.cloudinaryTarget(key);
+    const params = this.cloudinarySigned({
+      public_id: publicId,
+      type,
+      invalidate: 'true',
+      timestamp: Math.floor(Date.now() / 1000),
+    });
+    const res = await fetch(`${CLOUDINARY_API}/${this.cloudinary!.cloudName}/${resource}/destroy`, {
+      method: 'POST',
+      body: new URLSearchParams(params),
+      signal: AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} : ${await this.cloudinaryError(res)}`);
+    const json = (await res.json().catch(() => ({}))) as { result?: string };
+    // « not found » = déjà supprimé : ce n'est pas une erreur
+    if (json.result && json.result !== 'ok' && json.result !== 'not found') throw new Error(json.result);
+  }
+
+  /** Lecture d'un document privé via l'URL de téléchargement signée (valable 5 min). */
+  private async cloudinaryReadPrivate(key: string): Promise<Buffer> {
+    const { resource, type, publicId, format } = this.cloudinaryTarget(key);
+    const now = Math.floor(Date.now() / 1000);
+    const params = this.cloudinarySigned({
+      public_id: publicId,
+      type,
+      ...(format ? { format } : {}),
+      timestamp: now,
+      expires_at: now + 300,
+    });
+    const url = `${CLOUDINARY_API}/${this.cloudinary!.cloudName}/${resource}/download?${new URLSearchParams(params)}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS) });
+    if (res.status === 404) throw E.notFound();
+    if (!res.ok) {
+      this.logger.error(`Cloudinary lecture privée HTTP ${res.status} (${key}) : ${await this.cloudinaryError(res)}`);
+      throw this.storageFailed();
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
+
+  private async cloudinaryError(res: Response): Promise<string> {
+    const text = await res.text().catch(() => '');
+    try {
+      return (JSON.parse(text) as { error?: { message?: string } }).error?.message ?? text.slice(0, 300);
+    } catch {
+      return text.slice(0, 300);
+    }
+  }
+
+  private storageFailed(): AppException {
+    return new AppException(HttpStatus.SERVICE_UNAVAILABLE, 'errors.upload.storageFailed');
   }
 }

@@ -338,8 +338,7 @@ export class ListingsService {
     const img = await this.prisma.listingImage.findFirst({ where: { id: imageId, listingId: id } });
     if (!img) throw E.notFound();
     await this.prisma.listingImage.delete({ where: { id: imageId } });
-    await this.storage.delete(img.storageKey);
-    await this.storage.delete(img.storageKey.replace('.webp', '_thumb.webp'));
+    await this.storage.deleteImage(img.storageKey);
     return { success: true };
   }
 

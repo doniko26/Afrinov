@@ -20,6 +20,19 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
       if (!config[key]) errors.push(`${key} est obligatoire avec STORAGE_DRIVER=s3`);
     }
   }
+  const driver = String(config.STORAGE_DRIVER ?? 'local');
+  if (!['local', 's3', 'cloudinary'].includes(driver)) {
+    errors.push(`STORAGE_DRIVER invalide (« ${driver} ») : local, cloudinary ou s3`);
+  }
+  if (driver === 'cloudinary') {
+    const url = String(config.CLOUDINARY_URL ?? '').trim();
+    const split = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'].every((k) => String(config[k] ?? '').trim());
+    if (url && !/^cloudinary:\/\/[^:@\s]+:[^@\s]+@[^\s/]+$/.test(url)) {
+      errors.push('CLOUDINARY_URL invalide : format attendu cloudinary://<api_key>:<api_secret>@<cloud_name>');
+    } else if (!url && !split) {
+      errors.push('STORAGE_DRIVER=cloudinary : CLOUDINARY_URL (ou CLOUDINARY_CLOUD_NAME / _API_KEY / _API_SECRET) est obligatoire');
+    }
+  }
   if (errors.length) {
     throw new Error(`Configuration invalide :\n - ${errors.join('\n - ')}`);
   }

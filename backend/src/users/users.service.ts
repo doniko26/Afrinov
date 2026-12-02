@@ -60,22 +60,34 @@ export class UsersService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const img = await this.storage.saveImage(file.buffer, `avatars/${userId}`, 512);
     await this.prisma.user.update({ where: { id: userId }, data: { avatarUrl: img.url } });
-    const oldKey = this.storage.keyFromUrl(user.avatarUrl);
-    if (oldKey) {
-      await this.storage.delete(oldKey);
-      await this.storage.delete(oldKey.replace('.webp', '_thumb.webp'));
-    }
+    await this.storage.deleteByUrl(user.avatarUrl);
     return { avatarUrl: img.url };
   }
 
-  /** Suppression RGPD : anonymisation, annonces archivées, sessions révoquées. */
+  /**
+   * Suppression RGPD : anonymisation, annonces archivées, sessions révoquées,
+   * et effacement des fichiers personnels chez l'hébergeur (Cloudinary/S3) :
+   * photos des annonces, avatar, logo et bannière de boutique, CV, pièces d'identité.
+   */
   async deleteMe(userId: string) {
     const anon = `deleted-${userId}-${randomToken(6)}@deleted.afrinov`;
+    const [user, shop, images, profile, identityDocs] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarUrl: true } }),
+      this.prisma.shop.findUnique({ where: { ownerId: userId }, select: { logoUrl: true, bannerUrl: true } }),
+      this.prisma.listingImage.findMany({ where: { listing: { sellerId: userId } }, select: { storageKey: true } }),
+      this.prisma.professionalProfile.findUnique({ where: { userId }, select: { cvUrl: true } }),
+      this.prisma.identityDocument.findMany({ where: { userId }, select: { frontKey: true, backKey: true, selfieKey: true } }),
+    ]);
+
     await this.prisma.$transaction([
       this.prisma.listing.updateMany({
         where: { sellerId: userId, status: { in: [ListingStatus.ACTIVE, ListingStatus.PENDING_REVIEW, ListingStatus.DRAFT] } },
         data: { status: ListingStatus.ARCHIVED },
       }),
+      this.prisma.listingImage.deleteMany({ where: { listing: { sellerId: userId } } }),
+      this.prisma.shop.updateMany({ where: { ownerId: userId }, data: { logoUrl: null, bannerUrl: null, description: null, website: null, address: null } }),
+      this.prisma.professionalProfile.deleteMany({ where: { userId } }),
+      this.prisma.identityDocument.deleteMany({ where: { userId } }),
       this.prisma.user.update({
         where: { id: userId },
         data: {
@@ -97,6 +109,18 @@ export class UsersService {
     ]);
     await this.tokens.revokeAll(userId);
     this.access.invalidate(userId);
+
+    // Fichiers : après la transaction (la base ne référence plus rien) ; un échec est journalisé, jamais bloquant.
+    const files: Promise<void>[] = [
+      ...images.map((i) => this.storage.deleteImage(i.storageKey)),
+      this.storage.deleteByUrl(user.avatarUrl),
+      this.storage.deleteByUrl(shop?.logoUrl),
+      this.storage.deleteByUrl(shop?.bannerUrl),
+      this.storage.delete(this.storage.keyFromUrl(profile?.cvUrl)),
+      ...identityDocs.flatMap((d) => [d.frontKey, d.backKey, d.selfieKey].map((k) => this.storage.delete(k))),
+    ];
+    await Promise.allSettled(files);
+
     await this.audit.log({ actorId: userId, action: 'user.delete.self', entityType: 'User', entityId: userId });
     return { success: true };
   }
@@ -162,7 +186,10 @@ export class UsersService {
     const shop = await this.prisma.shop.findUnique({ where: { ownerId: userId } });
     if (!shop) throw E.notFound();
     const img = await this.storage.saveImage(file.buffer, `shops/${shop.id}`, kind === 'logo' ? 512 : 1600);
-    return this.prisma.shop.update({ where: { id: shop.id }, data: kind === 'logo' ? { logoUrl: img.url } : { bannerUrl: img.url } });
+    const updated = await this.prisma.shop.update({ where: { id: shop.id }, data: kind === 'logo' ? { logoUrl: img.url } : { bannerUrl: img.url } });
+    // l'ancienne image n'est plus référencée : on la supprime chez l'hébergeur
+    await this.storage.deleteByUrl(kind === 'logo' ? shop.logoUrl : shop.bannerUrl);
+    return updated;
   }
 
   async shopBySlug(slug: string) {

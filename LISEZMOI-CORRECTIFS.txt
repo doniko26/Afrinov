@@ -1,0 +1,74 @@
+AFRINOV - correctifs du 02/12/2026
+=================================
+
+Vérifications faites sur tout le dépôt : typage backend + mobile + web sans erreur,
+build NestJS OK, build Next.js OK (27 pages), stockage Cloudinary testé (signature, URL, suppression).
+
+1. Dézippez dans C:\dev\AFRINOV (remplacer), puis git add / commit / push.
+   -> Render redéploie l'API, Vercel n'est pas concerné.
+
+-------------------------------------------------------------------------------
+A. PHOTOS : Cloudinary n'était PAS branché (anomalie majeure)
+-------------------------------------------------------------------------------
+La configuration lisait CLOUDINARY_URL, mais le service de stockage ne savait écrire
+qu'en local ou sur S3. Résultat : sur Render, photos, avatars et CV étaient écrits sur
+le disque du serveur, effacé à chaque redéploiement.
+
+Corrigé (backend/src/storage/storage.service.ts) : vrai envoi vers Cloudinary
+(API REST signée, aucune dépendance à installer), suppression, pièces d'identité privées.
+
+À faire sur Render > Environment :
+   STORAGE_DRIVER=cloudinary
+   CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+   (Cloudinary > Settings > API Keys : la ligne "API environment variable")
+Après le déploiement, le journal Render doit afficher : "Stockage des fichiers : cloudinary".
+Si la variable manque ou est mal écrite, l'API refuse de démarrer avec un message clair.
+
+Les photos envoyées avant ce correctif ont pu disparaître à un redéploiement : si une image ne s'affiche plus,
+republiez-la depuis l'appli (les annonces de test peuvent simplement être supprimées).
+CV en PDF : si le lien renvoie une erreur 401, Cloudinary > Settings > Security >
+cocher "Allow delivery of PDF and ZIP files".
+
+-------------------------------------------------------------------------------
+B. SUPPRESSION DE COMPTE : fichiers personnels effacés (exigence Google Play / RGPD)
+-------------------------------------------------------------------------------
+En plus de l'anonymisation, sont maintenant supprimés : photos des annonces, avatar,
+logo et bannière de boutique, profil pro + CV, pièces d'identité.
+Aussi : l'ancien logo/bannière de boutique est supprimé quand on le remplace,
+et la suppression d'une photo d'annonce passe par une méthode unique (photo + miniature).
+
+-------------------------------------------------------------------------------
+C. NOTIFICATIONS PUSH ANDROID (Firebase / FCM V1)
+-------------------------------------------------------------------------------
+google-services.json est ignoré par git, donc EAS ne le recevait jamais :
+l'appli était construite sans Firebase, sans aucune erreur visible.
+mobile/app.config.ts lit maintenant la variable EAS GOOGLE_SERVICES_JSON.
+
+   a) Firebase : appli Android "com.afrinov.app" -> télécharger google-services.json
+      dans C:\dev\AFRINOV\mobile\
+   b) Dans C:\dev\AFRINOV\mobile :
+      eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment preview --environment production --visibility secret
+   c) Firebase > Paramètres du projet > Comptes de service > Générer une clé privée (JSON)
+      eas credentials > Android > preview (puis production) > Google Service Account
+      > Push Notifications (FCM V1) > importer ce JSON. Ne JAMAIS le mettre dans Git.
+   d) eas build --profile preview --platform android
+      Les logs du build ne doivent pas afficher "[afrinov] google-services.json introuvable".
+   e) Test : 2e compte qui envoie un message, ou admin web > Diffusion avec "push" coché.
+
+-------------------------------------------------------------------------------
+D. CONNEXION GOOGLE (rappel config, le code est correct)
+-------------------------------------------------------------------------------
+Google Cloud > Identifiants : client OAuth "Android", package com.afrinov.app,
+SHA-1 affichée par "eas credentials". Sur Render, GOOGLE_CLIENT_IDS doit contenir
+l'ID client "Web". Sans la SHA-1 : erreur DEVELOPER_ERROR dans l'appli.
+
+Fichiers modifiés :
+   backend/README.md
+   backend/src/config/env.validation.ts
+   backend/src/i18n/locales/fr.json, en.json, pt.json   (message "storageFailed")
+   backend/src/listings/listings.service.ts
+   backend/src/main.ts                                    (fichiers statiques seulement en local)
+   backend/src/storage/storage.service.ts
+   backend/src/users/users.service.ts
+   mobile/README.md
+   mobile/app.config.ts
