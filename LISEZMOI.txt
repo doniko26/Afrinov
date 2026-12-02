@@ -1,0 +1,12 @@
+AFRINOV - mise à jour (PWA admin + réveil de l'API)
+
+Dézippez ce dossier A LA RACINE de C:\dev\AFRINOV en acceptant de remplacer les fichiers.
+Il contient :
+  web/                                    -> admin complet (PWA, bannière de réveil)
+  backend/src/health/health.controller.ts -> route /health/ping
+  mobile/src/api/client.ts                -> réveil de l'API + délai 60 s
+  mobile/src/app/_layout.tsx              -> réveil au lancement
+  .github/workflows/keep-alive.yml        -> ping toutes les 10 min
+
+Ensuite : git add . / git commit / git push
+Sur Render : Settings > Health Check Path = /api/v1/health/ping

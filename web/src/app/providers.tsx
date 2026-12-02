@@ -1,6 +1,7 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { InstallPrompt, PwaRegister } from '@/components/pwa';
 import { ToastHost } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { useAuth, useHydrated } from '@/lib/store';
@@ -33,6 +34,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       {children}
       <ToastHost />
+      <PwaRegister />
+      <InstallPrompt />
     </QueryClientProvider>
   );
 }

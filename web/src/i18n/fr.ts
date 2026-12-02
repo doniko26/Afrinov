@@ -88,6 +88,14 @@ export const fr = {
   'login.hide': 'Masquer',
   'login.logout': 'Se déconnecter',
   'login.secure': 'Connexion sécurisée — toutes les actions sont journalisées.',
+  'pwa.installTitle': 'Installer AFRINOV Admin',
+  'pwa.installBody': 'Ouvrez l’administration en un geste depuis votre écran d’accueil, en plein écran.',
+  'pwa.install': 'Installer',
+  'pwa.later': 'Plus tard',
+  'pwa.iosHint': 'Touchez Partager puis « Sur l’écran d’accueil » pour installer l’application.',
+  'pwa.iosShare': 'Partager → Sur l’écran d’accueil',
+  'server.waking': 'Réveil du serveur en cours… cela peut prendre jusqu’à une minute, merci de patienter.',
+  'server.down': 'Serveur injoignable pour le moment. Vérifiez votre connexion puis réessayez.',
 
   // ---- tableau de bord
   'dash.title': 'Tableau de bord',

@@ -10,6 +10,17 @@ import { PrismaService } from '../prisma/prisma.service';
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Réveil / maintien en éveil : répond tout de suite, SANS toucher à la base de données.
+   * (À utiliser pour les pings périodiques et le « health check » de l'hébergeur : cela évite de garder
+   * la base Neon éveillée en permanence et d'épuiser son quota d'heures gratuit.)
+   */
+  @Public()
+  @Get('ping')
+  ping() {
+    return { ok: true, time: new Date().toISOString() };
+  }
+
   @Public()
   @Get()
   async health() {

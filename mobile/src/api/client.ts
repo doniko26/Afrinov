@@ -9,6 +9,14 @@ export const API_URL: string = (
   'http://localhost:4000/api/v1'
 ).replace(/\/$/, '');
 
+/**
+ * Réveille l'API (un hébergeur gratuit l'endort après ~15 min d'inactivité ; le réveil prend ~50 s).
+ * Appelée dès l'ouverture de l'appli : toute réponse HTTP, même 404, prouve que le serveur est debout.
+ */
+export function wakeApi(): void {
+  fetch(`${API_URL}/health/ping`, { cache: 'no-store' }).catch(() => undefined);
+}
+
 /** Origine du serveur (sans /api/v1) — utilisée par Socket.IO. */
 export const API_ORIGIN = API_URL.replace(/\/api\/v\d+$/, '');
 
@@ -83,7 +91,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   if (opts.body !== undefined && !opts.form) headers['Content-Type'] = 'application/json';
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? (opts.form ? 120_000 : 20_000));
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? (opts.form ? 120_000 : 60_000));
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}${buildQuery(opts.query)}`, {

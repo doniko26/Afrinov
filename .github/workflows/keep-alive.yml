@@ -1,0 +1,22 @@
+# Garde l'API AFRINOV éveillée sur l'offre gratuite de Render (elle s'endort après 15 min sans requête).
+# Le ping vise /health/ping : il ne touche pas à la base Neon, qui peut donc se mettre en veille.
+name: keep-alive
+on:
+  schedule:
+    - cron: '*/10 * * * *' # toutes les 10 minutes
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping de l'API
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "https://afrinov-api.onrender.com/api/v1/health/ping" || echo 000)
+            echo "tentative $i : HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          exit 1

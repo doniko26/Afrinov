@@ -9,6 +9,18 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // output: 'export',
   images: { unoptimized: true },
+  async headers() {
+    return [
+      // le service worker ne doit jamais être mis en cache par le navigateur, sinon les mises à jour n'arrivent pas
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

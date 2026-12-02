@@ -1,5 +1,5 @@
 'use client';
-import { Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock, Mail, ServerOff, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Logo } from '@/components/logo';
@@ -7,6 +7,7 @@ import { Button, Field, Input } from '@/components/ui';
 import { LANGS, useT } from '@/i18n';
 import { api, errorText } from '@/lib/api';
 import { toast, useAuth, useHydrated } from '@/lib/store';
+import { useApiWakeup } from '@/lib/warmup';
 import type { Me, Tokens } from '@/lib/types';
 
 export default function LoginPage() {
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const apiState = useApiWakeup();
 
   useEffect(() => {
     if (hydrated && tokens) router.replace('/dashboard');
@@ -58,6 +60,18 @@ export default function LoginPage() {
           <h1 className="text-3xl font-extrabold tracking-wide text-[#17306B]">AFRINOV</h1>
           <p className="mt-1 text-sm font-semibold text-ink-soft">{t('login.subtitle')}</p>
         </div>
+
+        {(apiState === 'waking' || apiState === 'down') && (
+          <div
+            role="status"
+            className={`anim-rise mb-4 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+              apiState === 'waking' ? 'border-primary-tint bg-primary-soft text-primary-dark' : 'border-danger/30 bg-danger-soft text-danger-dark'
+            }`}
+          >
+            {apiState === 'waking' ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" /> : <ServerOff className="mt-0.5 size-4 shrink-0" />}
+            <span>{apiState === 'waking' ? t('server.waking') : t('server.down')}</span>
+          </div>
+        )}
 
         <form onSubmit={submit} className="space-y-4 rounded-[28px] border border-line bg-white p-6 shadow-card sm:p-8">
           <h2 className="text-xl font-extrabold text-ink-strong">{t('login.title')}</h2>

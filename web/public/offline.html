@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17306B">
+<title>AFRINOV — Hors connexion</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:#F7F8FA;color:#4A5E7F;font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+  .card{max-width:380px;background:#fff;border-radius:28px;padding:32px 26px;box-shadow:0 10px 30px rgba(74,94,127,.12)}
+  img{width:84px;height:84px;border-radius:22px;margin-bottom:14px}
+  h1{margin:0 0 8px;font-size:22px;font-weight:800;color:#3B4C6B}
+  p{margin:0 0 22px;line-height:1.5;font-size:15px}
+  button{height:46px;padding:0 28px;border:0;border-radius:999px;background:#63C070;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+  button:active{transform:scale(.97)}
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="/icons/icon-192.png" alt="AFRINOV">
+  <h1 id="t"></h1>
+  <p id="b"></p>
+  <button id="r"></button>
+</div>
+<script>
+  var L={fr:["Vous êtes hors connexion","Vérifiez votre connexion Internet : l’administration se rouvrira dès que le réseau sera de retour.","Réessayer"],
+         en:["You are offline","Check your Internet connection: the admin will reopen as soon as the network is back.","Try again"],
+         pt:["Está sem ligação","Verifique a sua ligação à Internet: a administração reabre assim que a rede voltar.","Tentar novamente"]};
+  var l=(navigator.language||"fr").slice(0,2); var d=L[l]||L.fr;
+  document.getElementById("t").textContent=d[0];document.getElementById("b").textContent=d[1];
+  var r=document.getElementById("r");r.textContent=d[2];r.onclick=function(){location.reload()};
+  window.addEventListener("online",function(){location.reload()});
+</script>
+</body>
+</html>

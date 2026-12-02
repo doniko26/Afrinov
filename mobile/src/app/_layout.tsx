@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, useFonts } from '@expo-google-fonts/nunito';
-import { ApiError } from '@/api/client';
+import { ApiError, wakeApi } from '@/api/client';
 import { MeApi } from '@/api/endpoints';
 import { deviceLang } from '@/i18n';
 import { useAuth } from '@/store/auth';
@@ -34,6 +34,11 @@ function AppEffects() {
   const lang = usePrefs((s) => s.lang);
   useRealtimeConnection();
   usePushNotifications();
+
+  // réveille le serveur dès l'ouverture, pendant que l'utilisateur voit encore l'écran d'accueil
+  useEffect(() => {
+    wakeApi();
+  }, []);
 
   useEffect(() => {
     if (status !== 'authed') return;

@@ -11,12 +11,17 @@ export const metadata: Metadata = {
   title: 'AFRINOV — Administration',
   description: 'Espace d’administration de la plateforme AFRINOV',
   robots: { index: false, follow: false },
+  applicationName: 'AFRINOV Admin',
+  appleWebApp: { capable: true, title: 'AFRINOV Admin', statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#8288F6',
+  themeColor: '#17306B',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
