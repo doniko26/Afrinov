@@ -2,6 +2,7 @@
   "expo": {
     "name": "AFRINOV",
     "slug": "afrinov",
+    "owner": "afrinov",
     "scheme": "afrinov",
     "version": "1.0.0",
     "orientation": "portrait",
