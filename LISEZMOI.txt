@@ -1,5 +1,9 @@
-Correctif photos + barre d'onglets (mobile)
-- mobile/src/api/client.ts : envoi des photos via XMLHttpRequest (le fetch d'Expo SDK 58 refuse les fichiers locaux : "Unsupported FormDataPart implementation")
-- mobile/src/components/TabBar.tsx : barre redessinée (pastille animée, libellés non écrasés)
-- mobile/src/app/listing/[id].tsx : "Publier" sans photo -> ouvre l'édition pour ajouter les photos
-Dézipper à la racine de C:\dev\AFRINOV puis refaire un build EAS (ou eas update).
+AFRINOV - E-mails (nouveau design)
+
+- En-tête bleu nuit avec le logo juste à droite du mot AFRINOV (logo joint en pièce inline : visible dans Gmail).
+- Notifications par e-mail enrichies : salutation, encadré avec icône, conseil adapté au type, bouton "Ouvrir dans l'application", note de sécurité, pied de page propre (ne dit plus "ne communiquez jamais ce code").
+- E-mails de code : code mis en évidence dans un encadré.
+- Nouvelle route publique GET /api/v1/open?to=... : ouvre l'application (lien afrinov://) depuis un e-mail.
+
+Redéployer le backend (Render). Aucune migration ni build EAS nécessaire.
+Ce zip contient aussi les correctifs précédents de storage.service.ts (CV via /files/doc) : à copier tel quel.

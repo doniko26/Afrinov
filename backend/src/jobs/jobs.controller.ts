@@ -46,8 +46,8 @@ export class JobsController {
 
   @Public()
   @Get('talents')
-  talents(@Query() q: TalentSearchDto) {
-    return this.jobs.talents(q);
+  talents(@Query() q: TalentSearchDto, @CurrentUser() user?: AuthUser) {
+    return this.jobs.talents(q, user?.id);
   }
 
   @Public()

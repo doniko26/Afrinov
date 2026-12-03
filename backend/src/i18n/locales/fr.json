@@ -297,7 +297,29 @@
       "subject": "Réinitialisation de votre mot de passe",
       "body": "Votre code de réinitialisation est {code}. Il expire dans {minutes} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail."
     },
-    "footer": "L'équipe AFRINOV — ne communiquez jamais ce code."
+    "footer": "L'équipe AFRINOV — ne communiquez jamais ce code.",
+    "notice": {
+      "hello": "Bonjour {name},",
+      "tagline": "La marketplace de l'Afrique de l'Ouest",
+      "cta": "Ouvrir dans l'application",
+      "ctaHint": "Le bouton ne s'ouvre pas ? Lancez simplement l'application AFRINOV.",
+      "footer": "Vous recevez cet e-mail car les notifications par e-mail sont activées sur votre compte AFRINOV. Vous pouvez les gérer à tout moment dans les paramètres de l'application.",
+      "security": "AFRINOV ne vous demandera jamais votre mot de passe ni un code par e-mail ou par téléphone.",
+      "codeHint": "Saisissez ce code dans l'application pour continuer.",
+      "tips": {
+        "JOB_APPLICATION": "Ouvrez votre annonce pour consulter son profil, son CV et sa lettre de motivation. Un retour rapide (présélection ou message) augmente fortement vos chances de recruter le bon candidat : les meilleurs profils sont souvent contactés par plusieurs recruteurs.",
+        "ORDER": "Retrouvez le détail de la commande, le suivi de livraison et la messagerie dans l'application. Répondre vite rassure l'acheteur et favorise de bons avis.",
+        "DELIVERY": "Suivez l'avancement de la livraison en temps réel depuis l'application.",
+        "MESSAGE": "Répondez depuis l'application pour ne pas faire attendre votre interlocuteur.",
+        "OFFER": "Acceptez, refusez ou négociez directement depuis la conversation.",
+        "REVIEW": "Les avis renforcent la confiance : remerciez votre interlocuteur et gardez un profil irréprochable.",
+        "LISTING": "Consultez l'état de votre annonce et ses statistiques depuis « Mes annonces ».",
+        "ACCOUNT": "Pour votre sécurité, vérifiez régulièrement les informations de votre compte.",
+        "PROMOTION": "Suivez les performances de votre mise en avant depuis « Mes annonces ».",
+        "SAVED_SEARCH": "Soyez parmi les premiers à contacter le vendeur : les bonnes affaires partent vite.",
+        "SYSTEM": "Retrouvez toutes vos notifications dans l'application."
+      }
+    }
   },
   "sms": {
     "verifyPhone": "AFRINOV : votre code est {code}"

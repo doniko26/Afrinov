@@ -42,6 +42,9 @@ export const en: Dictionary = {
     DRAFT: 'Draft', PENDING_REVIEW: 'Under review', ACTIVE: 'Online', REJECTED: 'Rejected', SOLD: 'Sold',
     EXPIRED: 'Expired', SUSPENDED: 'Suspended', ARCHIVED: 'Archived',
   },
+  applicationStatus: {
+    SUBMITTED: "Application sent", VIEWED: "Application viewed", SHORTLISTED: "Shortlisted ⭐", REJECTED: "Not selected", HIRED: "Hired 🎉",
+  },
   badges: { featured: 'Featured', urgent: 'Urgent', delivery: 'Delivery', pro: 'Pro', verified: 'Verified' },
   rooms: {
     living_room: 'Living room', bedroom: 'Bedroom', kitchen: 'Kitchen', bathroom: 'Bathroom', toilet: 'Toilet', balcony: 'Balcony',
@@ -57,6 +60,7 @@ export const en: Dictionary = {
     applyDone: 'Application sent ✅', coverLetter: 'Message to the recruiter', notFound: 'This listing no longer exists', soldOut: 'Sold',
     rejectionReason: 'Reason: {reason}', viewProfile: 'View profile', promote: 'Boost my listing', boostTitle: 'Promote',
     boostBody: 'Pick an option. Your listing is boosted once the payment is verified.', paymentReference: 'Payment reference',
+    applied: "Application sent", appliedHint: "The recruiter has received your application.", withdraw: "Withdraw my application", withdrawConfirm: "The recruiter will no longer see your application. You can apply again later.", withdrawn: "Application withdrawn",
   },
   publish: {
     heroTitle: 'I post my listing!', heroBody: 'Housing, land, motorbike, job, service… Your listing is free and visible across West Africa.',

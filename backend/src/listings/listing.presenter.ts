@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AttributeType, CategoryAttribute, Prisma } from '@prisma/client';
+import { ApplicationStatus, AttributeType, CategoryAttribute, Prisma } from '@prisma/client';
 import { CategoriesService } from '../categories/categories.service';
 import { CurrenciesService } from '../currencies/currencies.service';
 import { localize } from '../common/utils/text.util';
@@ -40,6 +40,8 @@ export interface PresentContext {
   lang: Lang;
   currency?: string;
   favoriteIds?: Set<string>;
+  /** Candidatures actives du visiteur (offres d'emploi), par annonce. */
+  applications?: Map<string, { id: string; status: ApplicationStatus }>;
   origin?: { lat: number; lng: number };
 }
 
@@ -133,6 +135,7 @@ export class ListingPresenter {
         rating: { average: Math.round(l.seller.ratingAvg * 10) / 10, count: l.seller.ratingCount },
       },
       isFavorite: ctx.favoriteIds?.has(l.id) ?? false,
+      myApplication: ctx.applications?.get(l.id) ?? null,
       distanceKm:
         ctx.origin && l.latitude !== null && l.longitude !== null
           ? distanceKm(ctx.origin, { lat: l.latitude, lng: l.longitude })
@@ -208,6 +211,7 @@ export class ListingPresenter {
       stats: { views: l.viewCount, favorites: l.favoriteCount, contacts: isOwner ? l.contactCount : undefined },
       isOwner,
       isFavorite: ctx.favoriteIds?.has(l.id) ?? false,
+      myApplication: ctx.applications?.get(l.id) ?? null,
       moderation: isOwner || ctx.isStaff ? { rejectionReason: l.rejectionReason, isFlagged: l.isFlagged } : undefined,
       publishedAt: l.publishedAt,
       updatedAt: l.updatedAt,

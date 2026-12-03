@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { I18nService, TranslateParams } from '../i18n/i18n.service';
@@ -36,6 +37,8 @@ const CHANNEL_BY_TYPE: Partial<Record<NotificationType, string>> = {
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
+  private readonly publicApiUrl: string;
+  private readonly apiPrefix: string;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -44,7 +47,11 @@ export class NotificationsService {
     private readonly realtime: RealtimeGateway,
     private readonly settings: SettingsService,
     private readonly push: PushService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.publicApiUrl = config.get<string>('publicApiUrl') ?? '';
+    this.apiPrefix = (config.get<string>('apiPrefix') ?? 'api/v1').replace(/^\/+|\/+$/g, '');
+  }
 
   /**
    * Crée la notification dans la langue de l'utilisateur, la pousse en temps réel,
@@ -54,7 +61,7 @@ export class NotificationsService {
     try {
       const user = await this.prisma.user.findUnique({
         where: { id: input.userId },
-        select: { locale: true, email: true, status: true },
+        select: { locale: true, email: true, status: true, displayName: true },
       });
       if (!user || user.status === 'DELETED') return;
       const lang = user.locale as Lang;
@@ -85,11 +92,31 @@ export class NotificationsService {
 
       if (input.persist !== false) {
         const emailTypes = (await this.settings.get<string[]>('notifications.emailTypes')) ?? [];
-        if (emailTypes.includes(input.type)) await this.mail.send(user.email, title, body, lang);
+        if (emailTypes.includes(input.type)) {
+          await this.mail.send(user.email, title, body, lang, {
+            kind: 'notice',
+            type: input.type,
+            name: user.displayName,
+            ctaUrl: this.openLink(data),
+          });
+        }
       }
     } catch (e) {
       this.logger.warn(`Notification non envoyée (${input.key}) : ${(e as Error).message}`);
     }
+  }
+
+  /** Lien https (ouvre l'application sur le bon écran) pour le bouton des e-mails. */
+  private openLink(data: Record<string, unknown>): string {
+    const id = (k: string) => (typeof data[k] === 'string' && /^[\w-]{1,64}$/.test(data[k] as string) ? (data[k] as string) : null);
+    const target = id('conversationId')
+      ? `chat/${id('conversationId')}`
+      : id('orderId')
+        ? `orders/${id('orderId')}`
+        : id('listingId')
+          ? `listing/${id('listingId')}`
+          : 'notifications';
+    return `${this.publicApiUrl}/${this.apiPrefix}/open?to=${encodeURIComponent(target)}`;
   }
 
   async notifyMany(userIds: string[], input: Omit<NotifyInput, 'userId'>): Promise<void> {

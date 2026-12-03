@@ -50,7 +50,7 @@ export class JobsService {
       city: p.city,
       isOpenToWork: p.isOpenToWork,
       isPublic: p.isPublic,
-      cvUrl: p.cvUrl,
+      cvUrl: this.storage.documentUrl(p.cvUrl),
       experiences: p.experiences,
       educations: p.educations,
       viewCount: full ? p.viewCount : undefined,
@@ -112,12 +112,14 @@ export class JobsService {
     const oldKey = this.storage.keyFromUrl(profile.cvUrl);
     await this.prisma.professionalProfile.update({ where: { userId }, data: { cvUrl: saved.url } });
     if (oldKey) await this.storage.delete(oldKey);
-    return { cvUrl: saved.url };
+    return { cvUrl: this.storage.documentUrl(saved.url) };
   }
 
   /** Annuaire public des talents (recruteurs, particuliers cherchant un technicien…). */
-  async talents(q: TalentSearchDto) {
+  async talents(q: TalentSearchDto, viewerId?: string) {
     const and: Prisma.ProfessionalProfileWhereInput[] = [{ isPublic: true, user: { status: 'ACTIVE' } }];
+    // un recruteur ne doit pas se voir lui-même parmi les candidats
+    if (viewerId) and.push({ userId: { not: viewerId } });
     if (q.openToWork !== undefined) and.push({ isOpenToWork: q.openToWork });
     if (q.cityId) and.push({ cityId: q.cityId });
     if (q.countryCode) and.push({ city: { countryCode: q.countryCode.toUpperCase() } });
@@ -161,15 +163,17 @@ export class JobsService {
     if (!listing || listing.type !== ListingType.JOB_OFFER) throw E.badRequest('errors.job.notJobOffer');
     if (listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.notActive');
     if (listing.sellerId === user.id) throw E.badRequest('errors.listing.ownListing');
-    if (await this.prisma.jobApplication.findUnique({ where: { listingId_applicantId: { listingId, applicantId: user.id } } })) {
-      throw E.conflict('errors.job.alreadyApplied');
-    }
+    const existing = await this.prisma.jobApplication.findUnique({ where: { listingId_applicantId: { listingId, applicantId: user.id } } });
+    if (existing && existing.status !== ApplicationStatus.WITHDRAWN) throw E.conflict('errors.job.alreadyApplied');
     let cvUrl: string | null = null;
     if (file) cvUrl = (await this.storage.savePdf(file.buffer, `applications/${listingId}`)).url;
     else cvUrl = (await this.prisma.professionalProfile.findUnique({ where: { userId: user.id }, select: { cvUrl: true } }))?.cvUrl ?? null;
 
-    const app = await this.prisma.jobApplication.create({ data: { listingId, applicantId: user.id, coverLetter, cvUrl } });
-    await this.prisma.listing.update({ where: { id: listingId }, data: { contactCount: { increment: 1 } } });
+    // une candidature retirée peut être renvoyée : on la réactive au lieu d'en créer une seconde (contrainte d'unicité)
+    const app = existing
+      ? await this.prisma.jobApplication.update({ where: { id: existing.id }, data: { status: ApplicationStatus.SUBMITTED, coverLetter, cvUrl } })
+      : await this.prisma.jobApplication.create({ data: { listingId, applicantId: user.id, coverLetter, cvUrl } });
+    if (!existing) await this.prisma.listing.update({ where: { id: listingId }, data: { contactCount: { increment: 1 } } });
     const applicant = await this.prisma.user.findUnique({ where: { id: user.id }, select: { displayName: true } });
     await this.notifications.notify({
       userId: listing.sellerId,
@@ -203,6 +207,7 @@ export class JobsService {
     ]);
     const items = rows.map(({ applicant, ...a }) => ({
       ...a,
+      cvUrl: this.storage.documentUrl(a.cvUrl),
       applicant: { ...toPublicUser(applicant), professionalProfile: applicant.professionalProfile },
     }));
     return paginate(items, total, q.page, q.limit);
@@ -234,7 +239,7 @@ export class JobsService {
       }),
       this.prisma.jobApplication.count({ where }),
     ]);
-    return paginate(rows, total, q.page, q.limit);
+    return paginate(rows.map((r) => ({ ...r, cvUrl: this.storage.documentUrl(r.cvUrl) })), total, q.page, q.limit);
   }
 
   async withdraw(userId: string, applicationId: string) {

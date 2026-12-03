@@ -26,6 +26,7 @@ interface Props {
 export const ListingCard = memo(function ListingCard({ item, index = 0, width = '48%', showStatus }: Props) {
   const { lang, te, t } = useT();
   const bg = item.category.color ?? pastelFor(item.category.slug);
+  const applied = Boolean(item.myApplication);
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 60).springify().damping(17)} style={{ width }}>
       <PressableScale onPress={() => router.push(`/listing/${item.id}`)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={item.title}>
@@ -45,19 +46,29 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
           <View style={{ position: 'absolute', top: 10, right: 10 }}>
             <FavoriteButton listingId={item.id} initial={item.isFavorite} size={38} />
           </View>
-          {item.imagesCount > 1 ? (
+          {item.imagesCount > 1 && !applied ? (
             <View style={{ position: 'absolute', bottom: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(43,55,82,0.55)', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
               <MaterialCommunityIcons name="camera-outline" size={13} color={colors.white} />
               <AppText variant="tiny" color={colors.white}>{item.imagesCount}</AppText>
             </View>
           ) : null}
-          {item.badges.delivery ? (
+          {applied ? (
+            <>
+              {/* voile gris léger : la candidature est déjà partie */}
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(240,242,248,0.55)' }} />
+              <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.successDark }}>
+                <MaterialCommunityIcons name="check-circle" size={16} color={colors.white} />
+                <AppText variant="tiny" color={colors.white} numberOfLines={1} style={{ fontFamily: 'Nunito_800ExtraBold', fontSize: 12 }}>{te(`applicationStatus.${item.myApplication!.status}`)}</AppText>
+              </View>
+            </>
+          ) : null}
+          {item.badges.delivery && !applied ? (
             <View style={{ position: 'absolute', bottom: 10, left: 10, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
               <MaterialCommunityIcons name="moped-outline" size={17} color={colors.successDark} />
             </View>
           ) : null}
         </View>
-        <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2 }}>
+        <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2, opacity: applied ? 0.6 : 1 }}>
           <AppText variant="bodyStrong" numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>{item.title}</AppText>
           <AppText variant="price" numberOfLines={1}>{formatPrice(lang, item.price, item.priceUnit, item.displayPrice)}</AppText>
           {item.highlights.length ? (

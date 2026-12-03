@@ -56,6 +56,7 @@ export class StorageService {
   private readonly uploadDir: string;
   private readonly privateDir: string;
   private readonly publicApiUrl: string;
+  private readonly apiPrefix: string;
   private readonly s3?: S3Client;
   private readonly bucket: string;
   private readonly s3PublicUrl: string;
@@ -66,6 +67,7 @@ export class StorageService {
     this.uploadDir = path.resolve(config.get<string>('storage.uploadDir') ?? './uploads');
     this.privateDir = path.resolve(config.get<string>('storage.privateUploadDir') ?? './private-uploads');
     this.publicApiUrl = config.get<string>('publicApiUrl') ?? '';
+    this.apiPrefix = (config.get<string>('apiPrefix') ?? 'api/v1').replace(/^\/+|\/+$/g, '');
     this.bucket = config.get<string>('storage.s3.bucket') ?? '';
     this.s3PublicUrl = config.get<string>('storage.s3.publicUrl') ?? '';
     if (this.driver === 's3') {
@@ -181,6 +183,35 @@ export class StorageService {
     }
     if (this.driver === 'cloudinary') return this.cloudinaryReadPrivate(key);
     return fs.readFile(path.join(this.privateDir, key));
+  }
+
+  /**
+   * URL à donner aux clients pour ouvrir un PDF (CV). Cloudinary refuse par défaut la livraison directe des
+   * PDF (401 « deny or ACL failure ») : on passe donc par l'API (`/files/doc`), qui lit le fichier avec une
+   * requête signée. Les autres hébergeurs gardent leur URL publique.
+   */
+  documentUrl(url?: string | null): string | null {
+    if (!url) return null;
+    if (this.driver !== 'cloudinary') return url;
+    const key = this.keyFromUrl(url);
+    if (!key || !this.isPublicDocumentKey(key)) return url;
+    return `${this.publicApiUrl}/${this.apiPrefix}/files/doc?u=${encodeURIComponent(url)}`;
+  }
+
+  private isPublicDocumentKey(key: string): boolean {
+    return /^(cv|applications)\//.test(key) && key.toLowerCase().endsWith('.pdf') && !key.includes('..');
+  }
+
+  /** Lit un PDF public (CV) à partir de son URL d'origine. */
+  async readPublicDocument(url: string): Promise<Buffer> {
+    const key = this.keyFromUrl(url);
+    if (!key || !this.isPublicDocumentKey(key)) throw E.notFound();
+    if (this.driver === 's3') {
+      const res = await this.s3!.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      return Buffer.from(await res.Body!.transformToByteArray());
+    }
+    if (this.driver === 'cloudinary') return this.cloudinaryReadPrivate(key);
+    return fs.readFile(path.join(this.uploadDir, key));
   }
 
   /** Supprime un fichier. Ne lève jamais d'erreur (journalise seulement). */

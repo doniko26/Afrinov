@@ -19,6 +19,7 @@ import { clockTime, formatMoney, parseAmount } from '@/utils/format';
 import { AppText, Avatar, Button, Header, IconButton, InfoBox, Input, PressableScale, Sheet } from '@/components/ui';
 import { QuickReplies } from '@/components/QuickReplies';
 import { setActiveConversation } from '@/notifications/push';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 
 type Page = { items: ChatMessage[]; hasMore: boolean; nextCursor: string | null };
 
@@ -26,6 +27,7 @@ export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useT();
   const insets = useSafeAreaInsets();
+  const kbOpen = useKeyboardVisible();
   const qc = useQueryClient();
   const me = useAuth((s) => s.user);
   const [text, setText] = useState('');
@@ -180,10 +182,10 @@ export default function ChatScreen() {
   const iAmBuyer = conv?.role === 'BUYER';
   // suggestions : début de conversation, ou dernier message reçu sans réponse, et champ vide
   const lastMsg = items[0];
-  const showQuick = !!conv && !text && !sending && messages.isSuccess && (items.length < 4 || (!!lastMsg && lastMsg.senderId !== me?.id && lastMsg.type === 'TEXT'));
+  const showQuick = !!conv && !kbOpen && !text && !sending && messages.isSuccess && (items.length < 4 || (!!lastMsg && lastMsg.senderId !== me?.id && lastMsg.type === 'TEXT'));
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <Header
         back
         title={conv?.other.displayName ?? t('messages.title')}
@@ -227,7 +229,7 @@ export default function ChatScreen() {
           <QuickReplies dense role={conv!.role} listing={conv!.listing} onPick={(r) => void send(r)} />
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 10, backgroundColor: colors.white, borderTopWidth: showQuick ? 0 : 1, borderTopColor: colors.border }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: (kbOpen ? 0 : insets.bottom) + 10, backgroundColor: colors.white, borderTopWidth: showQuick ? 0 : 1, borderTopColor: colors.border }}>
         <IconButton icon="image-outline" bg={colors.primarySoft} color={colors.primaryDark} size={44} onPress={sendImage} />
         {iAmBuyer && conv?.listing?.price ? <IconButton icon="cash-multiple" bg={colors.successSoft} color={colors.successDark} size={44} onPress={() => setOfferOpen(true)} accessibilityLabel={t('messages.offer')} /> : null}
         <View style={{ flex: 1, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: Platform.OS === 'ios' ? 12 : 6, minHeight: 44, justifyContent: 'center' }}>

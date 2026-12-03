@@ -130,6 +130,7 @@ export const Listings = {
     if (coverLetter) form.append('coverLetter', coverLetter);
     return api(`/listings/${id}/apply`, { form });
   },
+  withdrawApplication: (applicationId: string) => api(`/me/applications/${applicationId}/withdraw`, { body: {} }),
 };
 
 export const Messaging = {

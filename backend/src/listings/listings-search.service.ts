@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AttributeType, CategoryAttribute, ListingStatus, Prisma } from '@prisma/client';
+import { ApplicationStatus, AttributeType, CategoryAttribute, ListingStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
 import { CurrenciesService } from '../currencies/currencies.service';
@@ -174,8 +174,19 @@ export class ListingsSearchService {
     }
 
     const favoriteIds = await this.favoriteSet(ctx.userId, rows.map((r) => r.id));
-    const items = await this.presenter.cards(rows, { lang: ctx.lang, currency: ctx.currency, favoriteIds, origin });
+    const applications = await this.applicationMap(ctx.userId, rows.map((r) => r.id));
+    const items = await this.presenter.cards(rows, { lang: ctx.lang, currency: ctx.currency, favoriteIds, applications, origin });
     return paginate(items, total, page, limit);
+  }
+
+  /** Candidatures en cours du visiteur sur ces annonces (une candidature retirée ne compte plus). */
+  async applicationMap(userId: string | undefined, listingIds: string[]): Promise<Map<string, { id: string; status: ApplicationStatus }>> {
+    if (!userId || !listingIds.length) return new Map();
+    const apps = await this.prisma.jobApplication.findMany({
+      where: { applicantId: userId, listingId: { in: listingIds }, status: { not: ApplicationStatus.WITHDRAWN } },
+      select: { id: true, listingId: true, status: true },
+    });
+    return new Map(apps.map((a) => [a.listingId, { id: a.id, status: a.status }]));
   }
 
   async favoriteSet(userId: string | undefined, listingIds: string[]): Promise<Set<string>> {

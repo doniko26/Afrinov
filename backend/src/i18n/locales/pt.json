@@ -297,7 +297,29 @@
       "subject": "Redefinir a palavra-passe",
       "body": "O seu código de redefinição é {code}. Expira em {minutes} minutos. Se não fez este pedido, ignore este e-mail."
     },
-    "footer": "A equipa AFRINOV — nunca partilhe este código."
+    "footer": "A equipa AFRINOV — nunca partilhe este código.",
+    "notice": {
+      "hello": "Olá {name},",
+      "tagline": "O marketplace da África Ocidental",
+      "cta": "Abrir na aplicação",
+      "ctaHint": "O botão não abre? Basta iniciar a aplicação AFRINOV.",
+      "footer": "Recebe este e-mail porque as notificações por e-mail estão ativadas na sua conta AFRINOV. Pode geri-las a qualquer momento nas definições da aplicação.",
+      "security": "A AFRINOV nunca lhe pedirá a palavra-passe nem um código por e-mail ou telefone.",
+      "codeHint": "Introduza este código na aplicação para continuar.",
+      "tips": {
+        "JOB_APPLICATION": "Abra o seu anúncio para ver o perfil, o CV e a carta de motivação. Uma resposta rápida (pré-seleção ou mensagem) aumenta muito as hipóteses de contratar o candidato certo: os melhores perfis são muitas vezes contactados por vários recrutadores.",
+        "ORDER": "Encontre os detalhes da encomenda, o acompanhamento da entrega e as mensagens na aplicação. Responder depressa tranquiliza o comprador e favorece boas avaliações.",
+        "DELIVERY": "Acompanhe o progresso da entrega em tempo real na aplicação.",
+        "MESSAGE": "Responda na aplicação para não deixar a outra pessoa à espera.",
+        "OFFER": "Aceite, recuse ou negocie diretamente na conversa.",
+        "REVIEW": "As avaliações reforçam a confiança: agradeça à outra pessoa e mantenha um perfil impecável.",
+        "LISTING": "Consulte o estado do seu anúncio e as estatísticas em «Os meus anúncios».",
+        "ACCOUNT": "Para sua segurança, verifique regularmente os dados da sua conta.",
+        "PROMOTION": "Acompanhe o desempenho do seu destaque em «Os meus anúncios».",
+        "SAVED_SEARCH": "Seja dos primeiros a contactar o vendedor: os bons negócios acabam depressa.",
+        "SYSTEM": "Encontre todas as suas notificações na aplicação."
+      }
+    }
   },
   "sms": {
     "verifyPhone": "AFRINOV: o seu código é {code}"

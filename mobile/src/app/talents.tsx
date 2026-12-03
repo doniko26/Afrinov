@@ -7,15 +7,19 @@ import { errorMessage } from '@/api/client';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
+import { useAuth } from '@/store/auth';
 import { colors, radius } from '@/theme';
 import { AppText, Avatar, Button, Card, EmptyState, Header, Input, Pill, Screen, Skeleton, Stars } from '@/components/ui';
 
 export default function Talents() {
   const { t } = useT();
   const requireAuth = useRequireAuth();
+  const me = useAuth((x) => x.user);
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
-  const res = useQuery({ queryKey: ['talents', search], queryFn: () => Jobs.talents(search || undefined) });
+  const res = useQuery({ queryKey: ['talents', search, me?.id], queryFn: () => Jobs.talents(search || undefined) });
+  // le recruteur ne se voit pas lui-même parmi les candidats (le serveur l'exclut aussi)
+  const talents = (res.data?.items ?? []).filter((p) => p.user.id !== me?.id);
 
   const contact = (userId: string) =>
     requireAuth(async () => {
@@ -31,8 +35,8 @@ export default function Talents() {
     <Screen header={<Header back title={t('talents.title')} />} onRefresh={() => res.refetch()} refreshing={res.isRefetching}>
       <Input icon="magnify" placeholder={t('talents.search')} value={q} onChangeText={setQ} onSubmitEditing={() => setSearch(q.trim())} returnKeyType="search" />
       {res.isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} height={150} r={radius.lg} />) : null}
-      {res.data && !res.data.items.length ? <EmptyState kind="talents" title={t('talents.emptyTitle')} body={t('talents.emptyBody')} /> : null}
-      {(res.data?.items ?? []).map((p, i) => (
+      {res.data && !talents.length ? <EmptyState kind="talents" title={t('talents.emptyTitle')} body={t('talents.emptyBody')} /> : null}
+      {talents.map((p, i) => (
         <Card key={p.id} delay={i * 40}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Avatar name={p.user.displayName} url={p.user.avatarUrl} size={56} />

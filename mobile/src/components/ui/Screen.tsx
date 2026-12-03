@@ -1,7 +1,8 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 
 interface Props {
   children: ReactNode;
@@ -17,11 +18,14 @@ interface Props {
 
 export function Screen({ children, header, footer, scroll = true, bg = colors.bg, contentStyle, refreshing, onRefresh, keyboard }: Props) {
   const insets = useSafeAreaInsets();
+  const kbOpen = useKeyboardVisible();
+  // les écrans à défilement peuvent contenir des champs : on les protège du clavier par défaut
+  const avoidKeyboard = keyboard ?? scroll;
   const body = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={[{ padding: 16, paddingBottom: (footer ? 16 : insets.bottom) + 28, gap: 16 }, contentStyle]}
+      contentContainerStyle={[{ padding: 16, paddingBottom: (footer ? 16 : kbOpen ? 0 : insets.bottom) + 28, gap: 16 }, contentStyle]}
       refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
     >
       {children}
@@ -34,15 +38,16 @@ export function Screen({ children, header, footer, scroll = true, bg = colors.bg
       {header}
       {body}
       {footer ? (
-        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: (kbOpen ? 0 : insets.bottom) + 12, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border }}>
           {footer}
         </View>
       ) : null}
     </View>
   );
-  if (!keyboard) return content;
+  if (!avoidKeyboard) return content;
+  // Android en plein écran (edge-to-edge) ne redimensionne plus la fenêtre : le « padding » est indispensable sur les deux plateformes
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {content}
     </KeyboardAvoidingView>
   );

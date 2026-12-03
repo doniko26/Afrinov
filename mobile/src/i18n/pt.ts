@@ -42,6 +42,9 @@ export const pt: Dictionary = {
     DRAFT: 'Rascunho', PENDING_REVIEW: 'Em verificação', ACTIVE: 'Online', REJECTED: 'Recusado', SOLD: 'Vendido',
     EXPIRED: 'Expirado', SUSPENDED: 'Suspenso', ARCHIVED: 'Arquivado',
   },
+  applicationStatus: {
+    SUBMITTED: "Candidatura enviada", VIEWED: "Candidatura vista", SHORTLISTED: "Pré-selecionado(a) ⭐", REJECTED: "Não selecionada", HIRED: "Contratado(a) 🎉",
+  },
   badges: { featured: 'Destaque', urgent: 'Urgente', delivery: 'Entrega', pro: 'Pro', verified: 'Verificado' },
   rooms: {
     living_room: 'Sala', bedroom: 'Quarto', kitchen: 'Cozinha', bathroom: 'Casa de banho', toilet: 'WC', balcony: 'Varanda',
@@ -57,6 +60,7 @@ export const pt: Dictionary = {
     applyDone: 'Candidatura enviada ✅', coverLetter: 'Mensagem ao recrutador', notFound: 'Este anúncio já não existe', soldOut: 'Vendido',
     rejectionReason: 'Motivo: {reason}', viewProfile: 'Ver perfil', promote: 'Impulsionar o anúncio', boostTitle: 'Destacar',
     boostBody: 'Escolha uma opção. O anúncio é destacado após verificação do pagamento.', paymentReference: 'Referência do pagamento',
+    applied: "Candidatura enviada", appliedHint: "O recrutador recebeu a sua candidatura.", withdraw: "Retirar a minha candidatura", withdrawConfirm: "O recrutador deixará de ver a sua candidatura. Pode candidatar-se novamente.", withdrawn: "Candidatura retirada",
   },
   publish: {
     heroTitle: 'Publico o meu anúncio!', heroBody: 'Casa, terreno, mota, emprego, serviço… O seu anúncio é grátis e visível em toda a África Ocidental.',

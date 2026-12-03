@@ -63,7 +63,8 @@ export class ListingsService {
 
     if (!isOwner && listing.status === ListingStatus.ACTIVE) await this.countView(listing.id, viewer?.id ?? viewerKey);
     const favoriteIds = await this.search.favoriteSet(viewer?.id, [listing.id]);
-    return this.presenter.detail(listing, { lang, currency, favoriteIds, viewerId: viewer?.id, isStaff });
+    const applications = await this.search.applicationMap(viewer?.id, [listing.id]);
+    return this.presenter.detail(listing, { lang, currency, favoriteIds, applications, viewerId: viewer?.id, isStaff });
   }
 
   private async countView(listingId: string, key?: string): Promise<void> {
@@ -88,7 +89,8 @@ export class ListingsService {
     });
     rows.sort((a, b) => Number(b.cityId === base.cityId) - Number(a.cityId === base.cityId));
     const favoriteIds = await this.search.favoriteSet(userId, rows.map((r) => r.id));
-    return this.presenter.cards(rows, { lang, currency, favoriteIds });
+    const applications = await this.search.applicationMap(userId, rows.map((r) => r.id));
+    return this.presenter.cards(rows, { lang, currency, favoriteIds, applications });
   }
 
   async featured(lang: Lang, currency?: string, countryCode?: string, userId?: string) {
@@ -104,7 +106,8 @@ export class ListingsService {
       take: 20,
     });
     const favoriteIds = await this.search.favoriteSet(userId, rows.map((r) => r.id));
-    return this.presenter.cards(rows, { lang, currency, favoriteIds });
+    const applications = await this.search.applicationMap(userId, rows.map((r) => r.id));
+    return this.presenter.cards(rows, { lang, currency, favoriteIds, applications });
   }
 
   async mine(userId: string, q: MyListingsDto, lang: Lang) {
@@ -412,7 +415,8 @@ export class ListingsService {
       this.prisma.favorite.count({ where }),
     ]);
     const ids = new Set(rows.map((r) => r.listingId));
-    const items = await this.presenter.cards(rows.map((r) => r.listing), { lang, currency, favoriteIds: ids });
+    const applications = await this.search.applicationMap(userId, rows.map((r) => r.listingId));
+    const items = await this.presenter.cards(rows.map((r) => r.listing), { lang, currency, favoriteIds: ids, applications });
     return paginate(items, total, page, limit);
   }
 

@@ -162,6 +162,12 @@ export interface Highlight {
   type: AttributeType;
 }
 
+export type ApplicationStatus = 'SUBMITTED' | 'VIEWED' | 'SHORTLISTED' | 'REJECTED' | 'HIRED' | 'WITHDRAWN';
+export interface MyApplication {
+  id: string;
+  status: ApplicationStatus;
+}
+
 export interface ListingCard {
   id: string;
   reference: string;
@@ -182,6 +188,8 @@ export interface ListingCard {
   badges: { featured: boolean; urgent: boolean; delivery: boolean; pro: boolean; verifiedSeller: boolean };
   seller: { id: string; displayName: string; avatarUrl: string | null; rating: Rating };
   isFavorite: boolean;
+  /** Candidature du visiteur (offres d'emploi) : sert au macaron « Candidature envoyée » */
+  myApplication?: MyApplication | null;
   distanceKm: number | null;
   stats: { views: number; favorites: number };
   publishedAt: string | null;
@@ -235,6 +243,7 @@ export interface ListingDetail {
   stats: { views: number; favorites: number; contacts?: number };
   isOwner: boolean;
   isFavorite: boolean;
+  myApplication?: MyApplication | null;
   moderation?: { rejectionReason: string | null; isFlagged: boolean };
   publishedAt: string | null;
   updatedAt: string;

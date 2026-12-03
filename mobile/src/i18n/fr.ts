@@ -40,6 +40,9 @@ export const fr = {
     DRAFT: 'Brouillon', PENDING_REVIEW: 'En vérification', ACTIVE: 'En ligne', REJECTED: 'Refusée', SOLD: 'Vendue',
     EXPIRED: 'Expirée', SUSPENDED: 'Suspendue', ARCHIVED: 'Archivée',
   },
+  applicationStatus: {
+    SUBMITTED: "Candidature envoyée", VIEWED: "Candidature vue", SHORTLISTED: "Présélectionné(e) ⭐", REJECTED: "Non retenue", HIRED: "Embauché(e) 🎉",
+  },
   badges: { featured: 'À la une', urgent: 'Urgent', delivery: 'Livraison', pro: 'Pro', verified: 'Vérifié' },
   rooms: {
     living_room: 'Salon', bedroom: 'Chambre', kitchen: 'Cuisine', bathroom: 'Douche / SDB', toilet: 'Toilettes', balcony: 'Balcon',
@@ -55,6 +58,7 @@ export const fr = {
     applyDone: 'Candidature envoyée ✅', coverLetter: 'Message au recruteur', notFound: 'Cette annonce n’existe plus', soldOut: 'Vendu',
     rejectionReason: 'Motif : {reason}', viewProfile: 'Voir le profil', promote: 'Booster mon annonce', boostTitle: 'Mettre en avant',
     boostBody: 'Choisissez une option. Votre annonce sera activée après vérification du paiement.', paymentReference: 'Référence du paiement',
+    applied: "Candidature envoyée", appliedHint: "Le recruteur a bien reçu votre candidature.", withdraw: "Retirer ma candidature", withdrawConfirm: "Le recruteur ne verra plus votre candidature. Vous pourrez postuler à nouveau.", withdrawn: "Candidature retirée",
   },
   publish: {
     heroTitle: 'Je publie mon annonce !', heroBody: 'Logement, terrain, moto, emploi, service… Votre annonce est gratuite et visible dans toute l’Afrique de l’Ouest.',

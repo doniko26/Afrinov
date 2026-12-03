@@ -22,6 +22,12 @@ import { QuickReplies } from '@/components/QuickReplies';
 
 const REASONS: ReportReason[] = ['SCAM', 'FAKE_LISTING', 'PROHIBITED_ITEM', 'INAPPROPRIATE', 'DUPLICATE', 'WRONG_CATEGORY', 'WRONG_PRICE', 'OTHER'];
 
+/** Rafraîchit la fiche et toutes les listes qui affichent le macaron de candidature. */
+function invalidateListLists(qc: ReturnType<typeof useQueryClient>, id: string) {
+  for (const key of ['listing', 'recent', 'featured', 'search', 'favorites', 'similar']) void qc.invalidateQueries({ queryKey: [key] });
+  void qc.invalidateQueries({ queryKey: ['listing', id] });
+}
+
 export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, te, lang } = useT();
@@ -44,6 +50,24 @@ export default function ListingScreen() {
     void qc.invalidateQueries({ queryKey: ['listing', id] });
     void qc.invalidateQueries({ queryKey: ['my-listings'] });
   };
+
+  const withdraw = () =>
+    Alert.alert(t('listing.withdraw'), t('listing.withdrawConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('listing.withdraw'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await Listings.withdrawApplication(q.data!.myApplication!.id);
+            toast.success(t('listing.withdrawn'));
+            invalidateListLists(qc, id);
+          } catch (e) {
+            toast.error(errorMessage(e, t('common.unknownError')));
+          }
+        },
+      },
+    ]);
 
   const startChat = useMutation({
     mutationFn: () => Messaging.start({ listingId: id, body: message.trim() }),
@@ -231,7 +255,18 @@ export default function ListingScreen() {
             <View style={{ flex: 1 }}><Button variant="indigo" icon="cog-outline" label={t('listing.ownerActions')} onPress={() => setSheet('manage')} /></View>
           </>
         ) : isJob ? (
-          <View style={{ flex: 1 }}><Button icon="briefcase-check-outline" label={t('listing.apply')} onPress={() => requireAuth(() => setSheet('apply'))} /></View>
+          l.myApplication ? (
+            <>
+              <View style={{ flex: 1 }}>
+                <Button variant="secondary" icon="check-circle-outline" label={te(`applicationStatus.${l.myApplication.status}`)} disabled onPress={() => undefined} />
+              </View>
+              {l.myApplication.status !== 'HIRED' && l.myApplication.status !== 'REJECTED' ? (
+                <IconButton icon="undo-variant" size={54} color={colors.dangerDark} bg={colors.dangerSoft} accessibilityLabel={t('listing.withdraw')} onPress={withdraw} />
+              ) : null}
+            </>
+          ) : (
+            <View style={{ flex: 1 }}><Button icon="briefcase-check-outline" label={t('listing.apply')} onPress={() => requireAuth(() => setSheet('apply'))} /></View>
+          )
         ) : (
           <>
             {l.contact.phoneAvailable ? (
@@ -334,12 +369,16 @@ export default function ListingScreen() {
 
 function ApplySheet({ visible, onClose, listing }: { visible: boolean; onClose: () => void; listing: ListingDetail }) {
   const { t } = useT();
+  const qc = useQueryClient();
   const [text, setText] = useState('');
   const m = useMutation({
     mutationFn: () => Listings.apply(listing.id, text.trim() || undefined),
     onSuccess: () => {
       onClose();
       toast.success(t('listing.applyDone'));
+      // la candidature est partie : on rafraîchit les listes (macaron « Candidature envoyée ») et on referme la page
+      invalidateListLists(qc, listing.id);
+      router.back();
     },
     onError: (e) => toast.error(errorMessage(e, t('common.unknownError'))),
   });
