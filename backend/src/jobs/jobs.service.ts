@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ApplicationStatus, ListingStatus, ListingType, NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { StatsService } from '../stats/stats.service';
 import { StorageService } from '../storage/storage.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { I18nService } from '../i18n/i18n.service';
+import { BillingService } from '../billing/billing.service';
 import { E } from '../common/errors';
 import { toNumber } from '../common/utils/decimal.util';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
@@ -31,9 +33,11 @@ export class JobsService {
     private readonly storage: StorageService,
     private readonly notifications: NotificationsService,
     private readonly i18n: I18nService,
+    private readonly billing: BillingService,
+    private readonly stats: StatsService,
   ) {}
 
-  private present(p: ProfileRow, full = false) {
+  private present(p: ProfileRow, full = false, unlocked = true) {
     return {
       id: p.id,
       user: toPublicUser(p.user),
@@ -50,7 +54,8 @@ export class JobsService {
       city: p.city,
       isOpenToWork: p.isOpenToWork,
       isPublic: p.isPublic,
-      cvUrl: this.storage.documentUrl(p.cvUrl),
+      cvUrl: unlocked ? this.storage.documentUrl(p.cvUrl) : null,
+      cvLocked: !unlocked && Boolean(p.cvUrl),
       experiences: p.experiences,
       educations: p.educations,
       viewCount: full ? p.viewCount : undefined,
@@ -116,7 +121,8 @@ export class JobsService {
   }
 
   /** Annuaire public des talents (recruteurs, particuliers cherchant un technicien…). */
-  async talents(q: TalentSearchDto, viewerId?: string) {
+  async talents(q: TalentSearchDto, viewer?: AuthUser) {
+    const viewerId = viewer?.id;
     const and: Prisma.ProfessionalProfileWhereInput[] = [{ isPublic: true, user: { status: 'ACTIVE' } }];
     // un recruteur ne doit pas se voir lui-même parmi les candidats
     if (viewerId) and.push({ userId: { not: viewerId } });
@@ -147,14 +153,18 @@ export class JobsService {
       }),
       this.prisma.professionalProfile.count({ where }),
     ]);
-    return paginate(rows.map((r) => this.present(r)), total, q.page, q.limit);
+    // quand l'accès aux talents est payant, les entreprises sans offre Recruteur ne voient pas les CV
+    const unlocked = await this.billing.canAccessTalents(viewer);
+    return paginate(rows.map((r) => this.present(r, false, unlocked)), total, q.page, q.limit);
   }
 
-  async talent(id: string, viewerId?: string) {
+  async talent(id: string, viewer?: AuthUser) {
+    const viewerId = viewer?.id;
     const p = await this.prisma.professionalProfile.findUnique({ where: { id }, include: PROFILE_INCLUDE });
     if (!p || (!p.isPublic && p.userId !== viewerId)) throw E.notFound();
     if (p.userId !== viewerId) await this.prisma.professionalProfile.update({ where: { id }, data: { viewCount: { increment: 1 } } });
-    return this.present(p, p.userId === viewerId);
+    const unlocked = p.userId === viewerId || (await this.billing.canAccessTalents(viewer));
+    return this.present(p, p.userId === viewerId, unlocked);
   }
 
   // ---------------------------------------------------------------- candidatures
@@ -173,7 +183,10 @@ export class JobsService {
     const app = existing
       ? await this.prisma.jobApplication.update({ where: { id: existing.id }, data: { status: ApplicationStatus.SUBMITTED, coverLetter, cvUrl } })
       : await this.prisma.jobApplication.create({ data: { listingId, applicantId: user.id, coverLetter, cvUrl } });
-    if (!existing) await this.prisma.listing.update({ where: { id: listingId }, data: { contactCount: { increment: 1 } } });
+    if (!existing) {
+      await this.prisma.listing.update({ where: { id: listingId }, data: { contactCount: { increment: 1 } } });
+      this.stats.track(listingId, 'contacts');
+    }
     const applicant = await this.prisma.user.findUnique({ where: { id: user.id }, select: { displayName: true } });
     await this.notifications.notify({
       userId: listing.sellerId,

@@ -47,13 +47,13 @@ export class JobsController {
   @Public()
   @Get('talents')
   talents(@Query() q: TalentSearchDto, @CurrentUser() user?: AuthUser) {
-    return this.jobs.talents(q, user?.id);
+    return this.jobs.talents(q, user);
   }
 
   @Public()
   @Get('talents/:id')
   talent(@Param('id') id: string, @CurrentUser() user?: AuthUser) {
-    return this.jobs.talent(id, user?.id);
+    return this.jobs.talent(id, user);
   }
 
   /** Postuler (CV PDF facultatif ; sinon le CV du profil pro est utilisé). */

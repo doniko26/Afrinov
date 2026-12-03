@@ -212,7 +212,7 @@ export class ListingPresenter {
       isOwner,
       isFavorite: ctx.favoriteIds?.has(l.id) ?? false,
       myApplication: ctx.applications?.get(l.id) ?? null,
-      moderation: isOwner || ctx.isStaff ? { rejectionReason: l.rejectionReason, isFlagged: l.isFlagged } : undefined,
+      moderation: isOwner || ctx.isStaff ? { rejectionReason: l.rejectionReason, isFlagged: l.isFlagged, flagReasons: ctx.isStaff ? l.flagReasons : undefined } : undefined,
       publishedAt: l.publishedAt,
       updatedAt: l.updatedAt,
       expiresAt: l.expiresAt,

@@ -76,6 +76,15 @@ const configuration = () => ({
     },
   },
   sms: { driver: process.env.SMS_DRIVER ?? 'log' },
+  // Paiement en ligne (Mobile Money + carte) : https://cinetpay.com — laisser vide pour rester en paiement manuel
+  cinetpay: {
+    apiKey: process.env.CINETPAY_API_KEY ?? '',
+    siteId: process.env.CINETPAY_SITE_ID ?? '',
+  },
+  // Supervision : les erreurs serveur (5xx) sont aussi envoyées à ce webhook (Slack, Discord, Make…) si renseigné
+  errorWebhookUrl: process.env.ERROR_WEBHOOK_URL ?? '',
+  // URL publique du site web (liens partageables des annonces)
+  siteUrl: (process.env.PUBLIC_SITE_URL ?? '').replace(/\/$/, ''),
   push: {
     enabled: (process.env.PUSH_ENABLED ?? 'true') === 'true',
     // Optionnel : jeton d'accès Expo si la « sécurité push renforcée » est activée sur le projet EAS

@@ -61,10 +61,18 @@ export class ListingsController {
     return this.listings.featured(lang, currency, countryCode, user?.id);
   }
 
+  /** Plan du site (références des annonces en ligne) pour le référencement. */
+  @Public()
+  @Get('sitemap/all')
+  sitemap() {
+    return this.listings.sitemap();
+  }
+
+  /** `?preview=1` : lecture par les pages web / aperçus de partage — ne compte pas comme une vue. */
   @Public()
   @Get(':idOrRef')
-  detail(@Param('idOrRef') id: string, @ReqLang() lang: Lang, @ReqCurrency() currency: string | undefined, @Req() req: Request, @CurrentUser() user?: AuthUser) {
-    return this.listings.detail(id, user, lang, currency, clientIp(req));
+  detail(@Param('idOrRef') id: string, @ReqLang() lang: Lang, @ReqCurrency() currency: string | undefined, @Req() req: Request, @Query('preview') preview?: string, @CurrentUser() user?: AuthUser) {
+    return this.listings.detail(id, user, lang, currency, clientIp(req), preview !== '1');
   }
 
   @Public()

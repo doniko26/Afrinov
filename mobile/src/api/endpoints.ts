@@ -4,7 +4,10 @@ import type {
   DeliveryMode, ListingCard, ListingDetail, ListingStatus, ListingType, Me, Order, OrderStatus, Paginated,
   PaymentMethod, PaymentStatus, PendingReview, PromotionPlan, PublicProfile, ReportReason, ReportTarget, Review,
   ReviewContext, SavedSearch, Talent, Tokens, VehicleType, ItemCondition, PriceUnit,
+  AdBanner, AdPlacement, BillingConfig, MyAd, PaymentInit, PaymentState, PromoQuote, ReferralInfo, SellerStats, BusinessDocType, Entitlements, IdentityDocType, MySubscription, SubscriptionPlan, VerificationInfo,
 } from './types';
+
+export interface PayOptions { online?: boolean; promoCode?: string; useCredit?: boolean }
 
 export interface PickedFile {
   uri: string;
@@ -118,7 +121,7 @@ export const Listings = {
     return api<unknown[]>(`/listings/${id}/images`, { form });
   },
   removeImage: (id: string, imageId: string) => api(`/listings/${id}/images/${imageId}`, { method: 'DELETE' }),
-  publish: (id: string) => api<{ id: string; reference: string; status: ListingStatus }>(`/listings/${id}/publish`, { body: {} }),
+  publish: (id: string) => api<{ id: string; reference: string; status: ListingStatus; awaitingIdentity?: boolean }>(`/listings/${id}/publish`, { body: {} }),
   sold: (id: string) => api(`/listings/${id}/sold`, { body: {} }),
   renew: (id: string) => api(`/listings/${id}/renew`, { body: {} }),
   archive: (id: string) => api(`/listings/${id}/archive`, { body: {} }),
@@ -154,7 +157,10 @@ export const Orders = {
   create: (body: {
     listingId: string; quantity: number; paymentMethod: PaymentMethod; deliveryMode: DeliveryMode; deliveryCityId?: string;
     deliveryNeighborhood?: string; deliveryLandmark?: string; deliveryPhone?: string; buyerNote?: string; offerMessageId?: string;
+    protected?: boolean;
   }) => api<Order>('/orders', { body }),
+  /** Achat protégé : lance le paiement en ligne (l'argent reste chez AFRINOV jusqu'à la réception). */
+  pay: (id: string) => api<{ payment: PaymentInit }>(`/orders/${id}/pay`, { body: {} }),
   list: (role?: 'buyer' | 'seller', status?: OrderStatus, page = 1) => api<Paginated<Order>>('/orders', { query: { role, status, page, limit: 30 } }),
   one: (id: string) => api<Order>(`/orders/${id}`),
   accept: (id: string, deliveryFee?: number) => api<Order>(`/orders/${id}/accept`, { body: { deliveryFee } }),
@@ -232,6 +238,73 @@ export const Jobs = {
 
 export const Promotions = {
   plans: () => api<PromotionPlan[]>('/promotions/plans'),
-  request: (listingId: string, planId: string, paymentMethod: PaymentMethod, paymentReference?: string) =>
-    api(`/listings/${listingId}/promotions`, { body: { planId, paymentMethod, paymentReference } }),
+  request: (listingId: string, planId: string, paymentMethod: PaymentMethod, paymentReference?: string, opts?: PayOptions) =>
+    api<{ payment?: PaymentInit }>(`/listings/${listingId}/promotions`, { body: { planId, paymentMethod, paymentReference, ...opts } }),
+};
+
+export const Billing = {
+  config: () => api<BillingConfig>('/billing/config', { auth: false }),
+  plans: () => api<SubscriptionPlan[]>('/billing/plans', { auth: false }),
+  entitlements: () => api<Entitlements>('/me/entitlements'),
+  mine: () => api<MySubscription[]>('/me/subscriptions'),
+  subscribe: (planId: string, paymentMethod: PaymentMethod, paymentReference?: string, opts?: Pick<PayOptions, 'online' | 'promoCode'>) =>
+    api<{ free: boolean; status: string; payment?: PaymentInit }>('/billing/subscribe', { body: { planId, paymentMethod, paymentReference, ...opts } }),
+  trial: () => api<{ days: number }>('/billing/trial', { body: {} }),
+};
+
+export const Verification = {
+  status: () => api<VerificationInfo>('/me/verification'),
+  submitIdentity: (p: { documentType: IdentityDocType; challengeCode?: string; front: PickedFile; back?: PickedFile; selfie?: PickedFile }) => {
+    const form = new FormData();
+    form.append('documentType', p.documentType);
+    if (p.challengeCode) form.append('challengeCode', p.challengeCode);
+    form.append('front', filePart(p.front));
+    if (p.back) form.append('back', filePart(p.back));
+    if (p.selfie) form.append('selfie', filePart(p.selfie));
+    return api<{ id: string; status: string }>('/me/identity', { form, timeoutMs: 120_000 });
+  },
+  submitBusinessDocument: (docType: BusinessDocType, file: PickedFile, number?: string) => {
+    const form = new FormData();
+    form.append('docType', docType);
+    if (number) form.append('number', number);
+    form.append('file', filePart(file));
+    return api<unknown>('/me/verification/business-documents', { form, timeoutMs: 120_000 });
+  },
+};
+
+export const Payments = {
+  status: (id: string) => api<PaymentState>(`/payments/${id}`),
+};
+
+export const Growth = {
+  referral: () => api<ReferralInfo>('/me/referral'),
+  applyReferral: (code: string) => api<{ ok: boolean }>('/me/referral/apply', { body: { code } }),
+  quote: (code: string, amount: number, currencyCode: string) => api<PromoQuote>('/me/promo/quote', { body: { code, amount, currencyCode } }),
+  redeem: (code: string) => api<{ credits: number; boostCredits: number }>('/me/promo/redeem', { body: { code } }),
+};
+
+export const Stats = {
+  mine: (days = 7) => api<SellerStats>('/me/insights', { query: { days } }),
+};
+
+export const Analytics = {
+  send: (events: { name: string; props?: Record<string, unknown> }[], anonId: string, platform: string) =>
+    api<{ ok: boolean }>('/events', { body: { events, anonId, platform }, timeoutMs: 8000 }),
+};
+
+export const Ads = {
+  mine: () => api<MyAd[]>('/ads/mine'),
+  create: (p: { title: string; placement: AdPlacement; days: number; targetUrl?: string; promoCode?: string; online?: boolean; image: PickedFile }) => {
+    const form = new FormData();
+    form.append('title', p.title);
+    form.append('placement', p.placement);
+    form.append('days', String(p.days));
+    if (p.targetUrl) form.append('targetUrl', p.targetUrl);
+    if (p.promoCode) form.append('promoCode', p.promoCode);
+    if (p.online) form.append('online', 'true');
+    form.append('image', filePart(p.image));
+    return api<{ id: string; status: string; amount: number; currency: string; payment: PaymentInit | null }>('/ads/mine', { form, timeoutMs: 120_000 });
+  },
+  serve: (placement: AdPlacement, country?: string) => api<AdBanner[]>('/ads', { query: { placement, country }, auth: false }),
+  click: (id: string) => api<{ targetUrl: string | null }>(`/ads/${id}/click`, { body: {}, auth: false }),
 };

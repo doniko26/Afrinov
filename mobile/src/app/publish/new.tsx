@@ -15,6 +15,7 @@ import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { usePrefs } from '@/store/prefs';
 import { usePublishDraft } from '@/store/publishDraft';
+import { track } from '@/analytics/track';
 import { toast } from '@/store/toast';
 import { colors, pastelFor, radius, shadow } from '@/theme';
 import { formatPrice, parseAmount } from '@/utils/format';
@@ -62,6 +63,15 @@ const UNITS_BY_TYPE: Record<ListingType, PriceUnit[]> = {
 const CONDITIONS: ItemCondition[] = ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'FOR_PARTS'];
 const NO_CONDITION_ROOTS = ['immobilier', 'emploi', 'services', 'alimentation'];
 
+type GateTarget = { title: 'verif.gateTitle' | 'plans.gateTitle'; cta: 'verif.gateCta' | 'plans.gateCta'; path: '/verification' | '/plans'; params?: Record<string, string> };
+/** Codes d'erreur de l'API qui ont un écran de résolution (vérification d'identité, offre Recruteur, offre Pro). */
+const GATES: Record<string, GateTarget> = {
+  'errors.identity.required': { title: 'verif.gateTitle', cta: 'verif.gateCta', path: '/verification' },
+  'errors.business.documentsRequired': { title: 'verif.gateTitle', cta: 'verif.gateCta', path: '/verification' },
+  'errors.billing.recruiterRequired': { title: 'plans.gateTitle', cta: 'plans.gateCta', path: '/plans', params: { kind: 'RECRUITER' } },
+  'errors.listing.maxActive': { title: 'plans.gateTitle', cta: 'plans.gateCta', path: '/plans', params: { kind: 'PRO' } },
+};
+
 export default function PublishWizard() {
   const { id: editId } = useLocalSearchParams<{ id?: string }>();
   const { t, te, lang } = useT();
@@ -82,7 +92,7 @@ export default function PublishWizard() {
   const clearDraft = usePublishDraft((s) => s.clear);
 
   const [step, setStep] = useState<Step>((d0?.step ?? 0) as Step);
-  const [done, setDone] = useState<{ id: string; live: boolean } | null>(null);
+  const [done, setDone] = useState<{ id: string; live: boolean; held?: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [picker, setPicker] = useState<'category' | 'location' | 'room' | null>(null);
   const [roomFor, setRoomFor] = useState<string | null>(null);
@@ -124,6 +134,10 @@ export default function PublishWizard() {
   const priced = type === 'SALE' || type === 'RENT';
 
   // sauvegarde automatique du brouillon (création uniquement)
+  useEffect(() => {
+    track('publish_start', { edit: Boolean(editId) });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (editId || done) return;
     saveDraft({ step, categoryId, type, title, description, condition, attrs, price, currency, unit, negotiable, quantity, country, city, neighborhood, landmark, coords, showPhone, contactPhone, allowMessages, delivery, photos, createdId: createdId.current, createdCategoryId: createdCategory.current });
@@ -215,6 +229,7 @@ export default function PublishWizard() {
 
   const next = () => {
     if (!validate(step)) return;
+    track('publish_step', { step: step + 1 });
     setStep((s) => Math.min(s + 1, TOTAL - 1) as Step);
   };
   const prev = () => {
@@ -286,6 +301,7 @@ export default function PublishWizard() {
       allowMessages,
       deliveryAvailable: delivery,
     };
+    track('publish_submit', { photos: photos.length });
     try {
       setBusy(t('publish.publishing'));
       // reprise après un échec d'envoi des photos : on réutilise le brouillon déjà créé (pas de doublon)
@@ -311,17 +327,30 @@ export default function PublishWizard() {
         setPhotos((list) => list.map((x) => (x.key === p.key ? { ...x, uploadedId: res[0]?.id ?? 'uploaded' } : x)));
       }
       let live = status === 'ACTIVE';
+      let held = false;
       if (!editId || status === 'DRAFT' || status === 'REJECTED' || status === 'EXPIRED') {
         setBusy(t('publish.publishing'));
         const pub = await Listings.publish(listingId!);
         live = pub.status === 'ACTIVE';
+        held = Boolean(pub.awaitingIdentity);
       }
       void qc.invalidateQueries({ queryKey: ['my-listings'] });
       void qc.invalidateQueries({ queryKey: ['listing', listingId] });
       void qc.invalidateQueries({ queryKey: ['recent'] });
       clearDraft();
-      setDone({ id: listingId!, live });
+      track('publish_success', { live, held });
+      setDone({ id: listingId!, live, held });
     } catch (e) {
+      track('publish_error', { code: e instanceof ApiError ? e.code : 'unknown', message: e instanceof Error ? e.message : '' });
+      // anti-arnaque / offres payantes : on guide l'utilisateur au lieu d'afficher une simple erreur
+      if (e instanceof ApiError && GATES[e.code]) {
+        const g = GATES[e.code];
+        Alert.alert(t(g.title), `${e.message}\n\n${t('verif.draftKept')}`, [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t(g.cta), onPress: () => router.push({ pathname: g.path, params: g.params }) },
+        ]);
+        return;
+      }
       const net = e instanceof ApiError && e.code === 'network';
       const detail = net ? ` [${(e.details as { cause?: string } | undefined)?.cause ?? 'réseau'}]` : '';
       const base = errorMessage(e, t('common.networkError')) + detail;
@@ -340,7 +369,7 @@ export default function PublishWizard() {
         <EmptyState
           kind="success"
           title={done.live ? t('publish.successTitle') : t('publish.pendingTitle')}
-          body={done.live ? t('publish.successBody') : t('publish.pendingBody')}
+          body={done.live ? t('publish.successBody') : done.held ? t('verif.heldBody') : t('publish.pendingBody')}
           secondary={{ label: t('publish.another'), onPress: () => router.replace('/publish/new') }}
           action={{ label: t('publish.viewListing'), onPress: () => router.replace(`/listing/${done.id}`) }}
         />

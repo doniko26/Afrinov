@@ -7,6 +7,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.service';
 import { StorageService } from '../storage/storage.service';
 import { UsersService } from '../users/users.service';
+import { VerificationService } from '../verification/verification.service';
 import { E } from '../common/errors';
 import { SYSTEM_ROLES } from '../common/constants/permissions';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
@@ -23,6 +24,7 @@ export class AdminUsersService {
     private readonly audit: AuditService,
     private readonly storage: StorageService,
     private readonly users: UsersService,
+    private readonly verification: VerificationService,
   ) {}
 
   async list(q: AdminUsersDto) {
@@ -204,16 +206,19 @@ export class AdminUsersService {
     return this.storage.readPrivate(key);
   }
 
-  async identityDecision(actor: AuthUser, docId: string, status: 'VERIFIED' | 'REJECTED', reason?: string) {
+  async identityDecision(actor: AuthUser, docId: string, status: 'VERIFIED' | 'REJECTED', reason?: string, checklist?: Record<string, boolean>) {
     const doc = await this.prisma.identityDocument.findUnique({ where: { id: docId } });
     if (!doc) throw E.notFound();
+    if (status === 'VERIFIED') this.verification.assertChecklist(checklist, Boolean(doc.challengeCode));
+    if (status === 'REJECTED' && !reason?.trim()) throw E.badRequest('errors.identity.reasonRequired');
     await this.prisma.$transaction([
       this.prisma.identityDocument.update({
         where: { id: docId },
-        data: { status, rejectionReason: reason, reviewedById: actor.id, reviewedAt: new Date() },
+        data: { status, rejectionReason: reason, checklist: (checklist ?? undefined) as Prisma.InputJsonValue | undefined, reviewedById: actor.id, reviewedAt: new Date() },
       }),
       this.prisma.user.update({ where: { id: doc.userId }, data: { identityStatus: status } }),
     ]);
+    await this.verification.onIdentityDecision(doc.userId, status);
     await this.audit.log({ actorId: actor.id, action: `identity.${status.toLowerCase()}`, entityType: 'IdentityDocument', entityId: docId, metadata: { reason } });
     await this.notifications.notify({
       userId: doc.userId,

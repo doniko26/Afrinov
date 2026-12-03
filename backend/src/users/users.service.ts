@@ -7,6 +7,7 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { AccessControlService } from '../auth/access-control.service';
 import { TokenService } from '../auth/token.service';
 import { AuditService } from '../audit/audit.service';
+import { VerificationService } from '../verification/verification.service';
 import { E } from '../common/errors';
 import { normalizePhone, slugify } from '../common/utils/text.util';
 import { randomToken } from '../common/utils/crypto.util';
@@ -23,6 +24,7 @@ export class UsersService {
     private readonly access: AccessControlService,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    private readonly verification: VerificationService,
   ) {}
 
   async me(userId: string) {
@@ -245,16 +247,7 @@ export class UsersService {
     dto: IdentityDto,
     files: { front?: Express.Multer.File[]; back?: Express.Multer.File[]; selfie?: Express.Multer.File[] },
   ) {
-    const front = files.front?.[0];
-    if (!front) throw E.badRequest('errors.upload.missing');
-    const frontKey = await this.storage.savePrivateImage(front.buffer, `identity/${userId}`);
-    const backKey = files.back?.[0] ? await this.storage.savePrivateImage(files.back[0].buffer, `identity/${userId}`) : null;
-    const selfieKey = files.selfie?.[0] ? await this.storage.savePrivateImage(files.selfie[0].buffer, `identity/${userId}`) : null;
-    const doc = await this.prisma.identityDocument.create({
-      data: { userId, documentType: dto.documentType, frontKey, backKey, selfieKey },
-    });
-    await this.prisma.user.update({ where: { id: userId }, data: { identityStatus: VerificationStatus.PENDING } });
-    return { id: doc.id, status: doc.status };
+    return this.verification.submitIdentity(userId, dto, files);
   }
 
   // ---------------------------------------------------------------- blocage

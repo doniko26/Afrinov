@@ -18,8 +18,11 @@ export class UpsertPlanDto {
 
 export class RequestPromotionDto {
   @ApiProperty() @IsString() planId: string;
-  @ApiProperty({ enum: PaymentMethod }) @IsEnum(PaymentMethod) paymentMethod: PaymentMethod;
+  @ApiPropertyOptional({ enum: PaymentMethod }) @IsOptional() @IsEnum(PaymentMethod) paymentMethod?: PaymentMethod;
   @ApiPropertyOptional({ description: 'Référence de la transaction mobile money' }) @IsOptional() @IsString() @MaxLength(120) paymentReference?: string;
+  @ApiPropertyOptional({ description: 'Payer en ligne (Mobile Money / carte) via CinetPay' }) @IsOptional() @IsBoolean() online?: boolean;
+  @ApiPropertyOptional({ description: 'Code promo' }) @IsOptional() @IsString() @MaxLength(30) promoCode?: string;
+  @ApiPropertyOptional({ description: 'Utiliser 1 crédit de mise en avant' }) @IsOptional() @IsBoolean() useCredit?: boolean;
 }
 
 export class AdminPromotionsDto extends PaginationDto {

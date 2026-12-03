@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AccountType, UserStatus, VerificationStatus } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { Allow, ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { Allow, ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsOptional, IsString, Length, Matches, MaxLength, IsObject } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
 export class AdminUsersDto extends PaginationDto {
@@ -44,6 +44,7 @@ export class UpsertRoleDto {
 export class IdentityDecisionDto {
   @ApiProperty({ enum: ['VERIFIED', 'REJECTED'] }) @IsIn(['VERIFIED', 'REJECTED']) status: 'VERIFIED' | 'REJECTED';
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) reason?: string;
+  @ApiPropertyOptional({ description: 'Contrôles cochés par le staff : faceMatch, nameMatch, documentValid, codeVisible' }) @IsOptional() @IsObject() checklist?: Record<string, boolean>;
 }
 
 export class AuditQueryDto extends PaginationDto {

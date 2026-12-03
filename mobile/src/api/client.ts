@@ -20,6 +20,12 @@ export function wakeApi(): void {
 /** Origine du serveur (sans /api/v1) — utilisée par Socket.IO. */
 export const API_ORIGIN = API_URL.replace(/\/api\/v\d+$/, '');
 
+let reporter: ((message: string, props?: Record<string, unknown>) => void) | null = null;
+/** Branche la remontée des erreurs serveur inattendues (5xx) vers la mesure d'usage. */
+export function setApiErrorReporter(fn: typeof reporter): void {
+  reporter = fn;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -150,10 +156,12 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
     data = text ? (JSON.parse(text) as unknown) : undefined;
   } catch {
     // réponse non JSON (page HTML d'un hébergeur : 502/503/504 quand le serveur plante, redémarre ou se réveille)
+    reporter?.(`HTTP ${res.status}`, { path: path.split('?')[0], status: res.status });
     throw new ApiError(res.status, 'server', `Erreur serveur (HTTP ${res.status})`, { cause: `HTTP ${res.status}` });
   }
   if (!res.ok) {
     const err = (data ?? {}) as Partial<ApiErrorBody>;
+    if (res.status >= 500) reporter?.(err.code ?? `HTTP ${res.status}`, { path: path.split('?')[0], status: res.status });
     throw new ApiError(res.status, err.code ?? 'error', err.message ?? res.statusText, err.details);
   }
   return data as T;

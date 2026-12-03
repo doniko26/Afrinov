@@ -1,9 +1,50 @@
-AFRINOV - E-mails (nouveau design)
+AFRINOV - Revenus & performance (lot complet)
+=============================================
 
-- En-tête bleu nuit avec le logo juste à droite du mot AFRINOV (logo joint en pièce inline : visible dans Gmail).
-- Notifications par e-mail enrichies : salutation, encadré avec icône, conseil adapté au type, bouton "Ouvrir dans l'application", note de sécurité, pied de page propre (ne dit plus "ne communiquez jamais ce code").
-- E-mails de code : code mis en évidence dans un encadré.
-- Nouvelle route publique GET /api/v1/open?to=... : ouvre l'application (lien afrinov://) depuis un e-mail.
+CE QUE CONTIENT CE LOT
+ 1. Paiement automatique Mobile Money / carte (CinetPay) pour : mises en avant, abonnements, packs de boosts, achats protégés, publicités.
+ 2. Pages web publiques partageables (/a/<réf>, /c/<catégorie>, /v/<pays>/<ville>) avec aperçu WhatsApp/Facebook, sitemap.xml et robots.txt.
+ 3. Relances automatiques (annonce qui expire, sans contact, brouillon oublié, fin d'essai, résumé hebdo du lundi).
+ 4. Statistiques vendeur (Pro = détail 30 jours + meilleures annonces).
+ 5. Achat protégé (séquestre) avec commission, reversement / remboursement suivis dans l'admin.
+ 6. Essai Pro gratuit (14 jours, réglable, une seule fois par compte).
+ 7. Codes promo (pourcentage, montant fixe, boosts offerts).
+ 8. Parrainage (le parrain ET le filleul gagnent des boosts quand le filleul fait vérifier son identité).
+ 9. Packs de boosts + boosts inclus dans les abonnements.
+10. Publicités en libre-service (le vendeur achète une bannière ; un employé la valide).
+11. Publicités « dans la liste » (une ligne sponsorisée toutes les 3 lignes de résultats).
+12. Bouton WhatsApp direct sur les annonces.
+13. Images allégées (f_auto,q_auto Cloudinary), index base de données.
+14. Mesure d'usage anonyme (entonnoir publication, recherches, erreurs) + page Admin > Analytics ; alerte optionnelle par webhook.
+15. Modération automatique : téléphone / e-mail dans le texte, doublons, texte copié -> annonce signalée pour contrôle.
+    (Pas d'analyse des PHOTOS : aucune lecture de texte dans les images.)
 
-Redéployer le backend (Render). Aucune migration ni build EAS nécessaire.
-Ce zip contient aussi les correctifs précédents de storage.service.ts (CV via /files/doc) : à copier tel quel.
+DÉPLOIEMENT (dans cet ordre)
+ A) BACKEND (Render)
+    - Variables à ajouter (voir backend/.env.example) :
+        CINETPAY_API_KEY, CINETPAY_SITE_ID   (compte marchand CinetPay : cinetpay.com)
+        PUBLIC_SITE_URL                      (ex. https://afrinov.vercel.app)
+        ERROR_WEBHOOK_URL                    (facultatif : Slack/Discord/Teams pour être alerté des erreurs 5xx)
+    - Redéployer : la migration 20261203200000_growth_payments_escrow s'applique toute seule (prisma migrate deploy).
+    - Sans les clés CinetPay, l'appli reste 100 % fonctionnelle en paiement manuel (le paiement en ligne est simplement masqué).
+ B) WEB (Vercel)
+    - Ajouter NEXT_PUBLIC_SITE_URL (même valeur que PUBLIC_SITE_URL), puis redéployer.
+    - Nouveaux menus : Achats protégés, Codes promo, Analytics & erreurs ; onglet « En ligne (auto) » dans Paiements à valider ;
+      validation des publicités (Valider / Refuser) ; réglages étendus dans Monétisation.
+    - Les rôles existants ne reçoivent PAS de nouvelles permissions : tout passe par les permissions déjà présentes
+      (promotions.manage, orders.view_all, dashboard.view).
+ C) MOBILE (EAS)
+    - Ajouter EXPO_PUBLIC_SITE_URL (voir mobile/.env.example), puis nouveau build EAS.
+    - Nouveaux écrans : paiement (suivi automatique), statistiques, parrainage & codes promo, mes publicités, packs de boosts, essai Pro.
+
+À SAVOIR / LIMITES
+ - CinetPay n'a PAS pu être testé en conditions réelles depuis ici : faites un premier paiement test de petit montant.
+   L'état d'un paiement est toujours revérifié auprès de CinetPay (jamais cru sur la seule notification).
+ - Achat protégé : l'argent est encaissé par CinetPay ; le reversement au vendeur et les remboursements se font
+   MANUELLEMENT depuis Admin > Achats protégés (vous envoyez le Mobile Money puis cliquez sur « Reverser » avec la référence).
+ - Un code promo est consommé à la création de la demande de paiement (pas de restitution si le paiement échoue).
+ - Pas de Sentry : les erreurs (serveur + appli) remontent dans Admin > Analytics, et par webhook si ERROR_WEBHOOK_URL est défini.
+ - Les liens https des annonces s'ouvrent dans le navigateur ; l'ouverture directe dans l'appli demande une configuration
+   de liens universels (assetlinks / apple-app-site-association) non incluse.
+ - Tout reste GRATUIT par défaut : Admin > Monétisation (Mode gratuit) pilote chaque fonction (y compris achat protégé et publicités).
+ - Correction au passage : les statistiques vendeur sont servies sur /me/insights (et non /me/stats qui existait déjà).

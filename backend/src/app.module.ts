@@ -30,6 +30,14 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { ReportsModule } from './reports/reports.module';
 import { JobsModule } from './jobs/jobs.module';
 import { PromotionsModule } from './promotions/promotions.module';
+import { BillingModule } from './billing/billing.module';
+import { AdsModule } from './ads/ads.module';
+import { PaymentsModule } from './payments/payments.module';
+import { GrowthModule } from './growth/growth.module';
+import { StatsModule } from './stats/stats.module';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { NudgesModule } from './nudges/nudges.module';
+import { VerificationModule } from './verification/verification.module';
 import { AdminModule } from './admin/admin.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
 import { HealthController } from './health/health.controller';
@@ -55,6 +63,13 @@ import { HealthController } from './health/health.controller';
     AuthModule,
     CategoriesModule,
     ModerationModule,
+    PaymentsModule,
+    GrowthModule,
+    AnalyticsModule,
+    StatsModule,
+    NudgesModule,
+    VerificationModule,
+    BillingModule,
     // métier
     UsersModule,
     ListingsModule,
@@ -65,6 +80,7 @@ import { HealthController } from './health/health.controller';
     ReportsModule,
     JobsModule,
     PromotionsModule,
+    AdsModule,
     AdminModule,
     SchedulerModule,
   ],

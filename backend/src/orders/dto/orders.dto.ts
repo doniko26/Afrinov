@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DeliveryMode, OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
 export class CreateOrderDto {
@@ -18,6 +18,7 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   offerMessageId?: string;
+  @ApiPropertyOptional({ description: 'Achat protégé : AFRINOV garde le paiement jusqu\'à la réception' }) @IsOptional() @IsBoolean() protected?: boolean;
 }
 
 export class AcceptOrderDto {
@@ -56,4 +57,12 @@ export class AdminOrdersDto extends PaginationDto {
 export class AdminOrderStatusDto {
   @ApiProperty({ enum: OrderStatus }) @IsEnum(OrderStatus) status: OrderStatus;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) note?: string;
+}
+
+export class AdminEscrowDto extends PaginationDto {
+  @ApiPropertyOptional({ enum: ['held', 'payout', 'refund', 'dispute', 'done'] }) @IsOptional() @IsIn(['held', 'payout', 'refund', 'dispute', 'done']) view?: 'held' | 'payout' | 'refund' | 'dispute' | 'done';
+}
+
+export class EscrowReferenceDto {
+  @ApiPropertyOptional({ description: 'Référence du transfert Mobile Money effectué' }) @IsOptional() @IsString() @MaxLength(120) reference?: string;
 }

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView, Share, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Listings, Messaging, Promotions, Reports } from '@/api/endpoints';
+import { Billing, Listings, Messaging, Promotions, Reports } from '@/api/endpoints';
 import type { ListingDetail, PaymentMethod, ReportReason } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { usePublicSettings } from '@/hooks/useCatalog';
@@ -19,6 +19,11 @@ import { Gallery } from '@/components/listing/Gallery';
 import { FavoriteButton } from '@/components/listing/FavoriteButton';
 import { ListingCard } from '@/components/listing/ListingCard';
 import { QuickReplies } from '@/components/QuickReplies';
+import { AdBanner } from '@/components/AdBanner';
+import { PayModePicker, PromoField, type AppliedPromo, type PayMode } from '@/components/PayOptions';
+import { track } from '@/analytics/track';
+import { startPayment } from '@/utils/payment';
+import { listingUrl } from '@/utils/site';
 
 const REASONS: ReportReason[] = ['SCAM', 'FAKE_LISTING', 'PROHIBITED_ITEM', 'INAPPROPRIATE', 'DUPLICATE', 'WRONG_CATEGORY', 'WRONG_PRICE', 'OTHER'];
 
@@ -45,6 +50,10 @@ export default function ListingScreen() {
   const q = useQuery({ queryKey: ['listing', id], queryFn: () => Listings.detail(id) });
   const similar = useQuery({ queryKey: ['similar', id], queryFn: () => Listings.similar(id), enabled: Boolean(q.data) });
   const l = q.data;
+  const viewedId = l?.id;
+  useEffect(() => {
+    if (viewedId) track('listing_view', { id: viewedId });
+  }, [viewedId]);
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['listing', id] });
@@ -73,6 +82,7 @@ export default function ListingScreen() {
     mutationFn: () => Messaging.start({ listingId: id, body: message.trim() }),
     onSuccess: (res) => {
       setSheet(null);
+      track('contact', { id, via: 'message' });
       void qc.invalidateQueries({ queryKey: ['conversations'] });
       router.push(`/chat/${res.conversationId}`);
     },
@@ -218,6 +228,8 @@ export default function ListingScreen() {
 
           <InfoBox text={t('messages.safety')} icon="shield-alert-outline" />
 
+          <AdBanner placement="LISTING_BOTTOM" />
+
           {similar.data?.length ? (
             <View style={{ gap: 12 }}>
               <AppText variant="h2">{t('listing.similar')}</AppText>
@@ -242,7 +254,7 @@ export default function ListingScreen() {
       <View style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
         <IconButton icon="chevron-left" onPress={() => router.back()} accessibilityLabel={t('common.back')} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <IconButton icon="share-variant-outline" onPress={() => Share.share({ message: t('listing.shareMessage', { title: l.title, ref: l.reference }) })} accessibilityLabel={t('common.share')} />
+          <IconButton icon="share-variant-outline" onPress={() => { track('listing_share', { id: l.id }); void Share.share({ message: `${t('listing.shareMessage', { title: l.title, ref: l.reference })}${listingUrl(l.reference) ? `\n${listingUrl(l.reference)}` : ''}` }); }} accessibilityLabel={t('common.share')} />
           {!l.isOwner ? <FavoriteButton listingId={l.id} initial={l.isFavorite} size={44} /> : null}
         </View>
       </View>
@@ -279,6 +291,7 @@ export default function ListingScreen() {
                   requireAuth(async () => {
                     try {
                       setPhone(await Listings.revealPhone(l.id));
+                      track('contact', { id: l.id, via: 'phone' });
                       setSheet('phone');
                     } catch (e) {
                       toast.error(errorMessage(e, t('listing.phoneHidden')));
@@ -286,6 +299,26 @@ export default function ListingScreen() {
                   })
                 }
                 accessibilityLabel={t('listing.revealPhone')}
+              />
+            ) : null}
+            {l.contact.whatsappAvailable ? (
+              <IconButton
+                icon="whatsapp"
+                size={54}
+                color={colors.white}
+                bg="#25D366"
+                onPress={() =>
+                  requireAuth(async () => {
+                    try {
+                      const r = await Listings.revealPhone(l.id);
+                      track('contact', { id: l.id, via: 'whatsapp' });
+                      if (r.whatsappUrl) await Linking.openURL(r.whatsappUrl);
+                    } catch (e) {
+                      toast.error(errorMessage(e, t('listing.phoneHidden')));
+                    }
+                  })
+                }
+                accessibilityLabel={t('listing.whatsapp')}
               />
             ) : null}
             {l.contact.allowMessages ? (
@@ -392,37 +425,102 @@ function ApplySheet({ visible, onClose, listing }: { visible: boolean; onClose: 
 }
 
 function BoostSheet({ visible, onClose, listing }: { visible: boolean; onClose: () => void; listing: ListingDetail }) {
-  const { t, te } = useT();
+  const { t } = useT();
+  const qc = useQueryClient();
   const plans = useQuery({ queryKey: ['plans'], queryFn: Promotions.plans, enabled: visible });
-  const settings = usePublicSettings();
+  const config = useQuery({ queryKey: ['billing-config'], queryFn: Billing.config, enabled: visible, staleTime: 60_000 });
+  const ent = useQuery({ queryKey: ['entitlements'], queryFn: Billing.entitlements, enabled: visible });
   const [planId, setPlanId] = useState<string | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>('MOBILE_MONEY');
+  const [op, setOp] = useState<string | null>(null);
   const [ref, setRef] = useState('');
-  const methods = ((settings.data?.['payments.methods'] as PaymentMethod[] | undefined) ?? ['MOBILE_MONEY']).filter((m) => m !== 'CASH_ON_DELIVERY');
+  const [mode, setMode] = useState<PayMode>('online');
+  const [promo, setPromo] = useState<AppliedPromo | null>(null);
+  const [useCredit, setUseCredit] = useState(false);
+  const free = Boolean(config.data?.free.promotions);
+  const onlineAvailable = Boolean(config.data?.onlinePayment);
+  const online = onlineAvailable && mode === 'online';
+  const credits = ent.data?.boostCredits ?? 0;
+  const plan = (plans.data ?? []).find((p) => p.id === planId) ?? null;
+  const finalAmount = plan ? (promo ? promo.quote.finalAmount : plan.price.amount) : 0;
+  const operators = Object.entries(config.data?.paymentInstructions ?? {}).filter(([, v]) => v.number?.trim());
+  const chosen = operators.find(([n]) => n === (op ?? operators[0]?.[0]))?.[1];
+  const needsPayment = !free && !useCredit && finalAmount > 0;
   const m = useMutation({
-    mutationFn: () => Promotions.request(listing.id, planId!, method, ref || undefined),
-    onSuccess: () => {
+    mutationFn: () =>
+      Promotions.request(listing.id, planId!, 'MOBILE_MONEY', needsPayment && !online ? ref.trim() : undefined, {
+        online: needsPayment && online ? true : undefined,
+        promoCode: !useCredit && !free ? promo?.code : undefined,
+        useCredit: useCredit || undefined,
+      }),
+    onSuccess: (r) => {
       onClose();
-      toast.success(t('common.sendSuccess'));
+      setRef('');
+      setPromo(null);
+      setUseCredit(false);
+      void qc.invalidateQueries({ queryKey: ['entitlements'] });
+      if (r?.payment) {
+        track('payment_start', { purpose: 'PROMOTION' });
+        startPayment(r.payment);
+        return;
+      }
+      toast.success(free || useCredit || !needsPayment ? t('plans.boostActivated') : t('common.sendSuccess'));
+      void qc.invalidateQueries({ queryKey: ['listing', listing.id] });
+      void qc.invalidateQueries({ queryKey: ['featured'] });
     },
     onError: (e) => toast.error(errorMessage(e, t('common.unknownError'))),
   });
+  const cta = useCredit ? t('promo.useCredit') : free ? t('plans.boostFreeCta') : needsPayment && online ? `${t('pay.payNow')} · ${formatMoney({ amount: finalAmount, currency: plan?.price.currency ?? 'XOF' })}` : t('common.confirm');
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('listing.boostTitle')} footer={<Button label={t('common.confirm')} disabled={!planId} loading={m.isPending} onPress={() => m.mutate()} />}>
-      <AppText variant="body">{t('listing.boostBody')}</AppText>
+    <Sheet visible={visible} onClose={onClose} title={t('listing.boostTitle')} footer={<Button label={cta} icon={useCredit ? 'rocket-launch-outline' : free ? 'gift-outline' : online && needsPayment ? 'flash' : undefined} disabled={!planId || (needsPayment && !online && ref.trim().length < 4)} loading={m.isPending} onPress={() => m.mutate()} />}>
+      {free ? <InfoBox tone="success" icon="gift-outline" text={t('plans.boostFree')} /> : <AppText variant="body">{t('listing.boostBody')}</AppText>}
       {(plans.data ?? []).map((p) => (
         <PressableScale key={p.id} onPress={() => setPlanId(p.id)} scaleTo={0.98} style={[{ backgroundColor: colors.white, borderRadius: radius.lg, padding: 16, borderWidth: 2, borderColor: planId === p.id ? colors.primary : 'transparent', gap: 4 }, shadow.soft]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <AppText variant="title" style={{ flex: 1 }}>{p.name}</AppText>
-            <AppText variant="price" color={colors.primaryDark}>{formatMoney(p.displayPrice ?? p.price)}</AppText>
+            {free || useCredit ? <Pill label={useCredit ? t('promo.oneCredit') : t('plans.free')} color={colors.successDark} bg={colors.successSoft} icon="gift-outline" /> : <AppText variant="price" color={colors.primaryDark}>{formatMoney(p.displayPrice ?? p.price)}</AppText>}
           </View>
           {p.description ? <AppText variant="small">{p.description}</AppText> : null}
         </PressableScale>
       ))}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {methods.map((mm) => <Chip key={mm} label={te(`payment.${mm}`)} selected={method === mm} onPress={() => setMethod(mm)} />)}
-      </View>
-      <Input label={t('listing.paymentReference')} value={ref} onChangeText={setRef} />
+      {!free && credits > 0 ? (
+        <PressableScale onPress={() => setUseCredit((v) => !v)} scaleTo={0.98} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: useCredit ? colors.successSoft : colors.white, borderRadius: radius.lg, padding: 14 }, shadow.soft]}>
+          <MaterialCommunityIcons name="rocket-launch-outline" size={26} color={colors.successDark} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong">{t('promo.useCreditTitle')}</AppText>
+            <AppText variant="caption">{t('promo.creditsLeft', { n: credits })}</AppText>
+          </View>
+          <MaterialCommunityIcons name={useCredit ? 'checkbox-marked' : 'checkbox-blank-outline'} size={26} color={useCredit ? colors.successDark : colors.muted} />
+        </PressableScale>
+      ) : null}
+      {!free && !useCredit && plan ? <PromoField amount={plan.price.amount} currency={plan.price.currency} applied={promo} onChange={setPromo} /> : null}
+      {needsPayment ? (
+        <>
+          <PayModePicker mode={mode} onMode={setMode} onlineAvailable={onlineAvailable} />
+          {online ? (
+            <InfoBox icon="shield-lock-outline" text={t('pay.onlineNote')} />
+          ) : (
+            <>
+              {operators.length ? (
+                <>
+                  <AppText variant="smallStrong">{t('plans.sendTo')}</AppText>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {operators.map(([n]) => <Chip key={n} label={n} selected={(op ?? operators[0][0]) === n} onPress={() => setOp(n)} />)}
+                  </View>
+                  {chosen ? (
+                    <View style={[{ backgroundColor: colors.white, borderRadius: radius.lg, padding: 16, gap: 2 }, shadow.soft]}>
+                      <AppText variant="h1" selectable color={colors.inkStrong}>{chosen.number}</AppText>
+                      {chosen.holder ? <AppText variant="small">{chosen.holder}</AppText> : null}
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <InfoBox tone="warning" text={t('plans.noOperator')} />
+              )}
+              <Input label={t('listing.paymentReference')} value={ref} onChangeText={setRef} autoCapitalize="characters" />
+            </>
+          )}
+        </>
+      ) : null}
     </Sheet>
   );
 }

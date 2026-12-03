@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Conversation, ListingStatus, Message, MessageType, NotificationType, OfferStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { StatsService } from '../stats/stats.service';
 import { ModerationService } from '../moderation/moderation.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
@@ -37,6 +38,7 @@ export class MessagingService {
     private readonly realtime: RealtimeGateway,
     private readonly storage: StorageService,
     private readonly currencies: CurrenciesService,
+    private readonly stats: StatsService,
   ) {}
 
   // ---------------------------------------------------------------- conversations
@@ -73,7 +75,10 @@ export class MessagingService {
         });
     if (!conversation) {
       conversation = await this.prisma.conversation.create({ data: { listingId, buyerId: user.id, sellerId } });
-      if (listingId) await this.prisma.listing.update({ where: { id: listingId }, data: { contactCount: { increment: 1 } } });
+      if (listingId) {
+        await this.prisma.listing.update({ where: { id: listingId }, data: { contactCount: { increment: 1 } } });
+        this.stats.track(listingId, 'contacts');
+      }
     }
     const message = await this.post(user, conversation, MessageType.TEXT, { body: dto.body });
     return { conversationId: conversation.id, message };

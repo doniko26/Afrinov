@@ -17,6 +17,7 @@ import { SettingsService } from '../settings/settings.service';
 import { SmsService } from '../sms/sms.service';
 import { I18nService } from '../i18n/i18n.service';
 import { OrdersService } from '../orders/orders.service';
+import { BillingService } from '../billing/billing.service';
 import { E } from '../common/errors';
 import { hashToken, humanReference, randomDigits, safeEqual } from '../common/utils/crypto.util';
 import { normalizePhone } from '../common/utils/text.util';
@@ -57,6 +58,7 @@ export class DeliveriesService {
     private readonly sms: SmsService,
     private readonly i18n: I18nService,
     private readonly orders: OrdersService,
+    private readonly billing: BillingService,
     config: ConfigService,
   ) {
     this.pepper = config.get<string>('tokenPepper') ?? '';
@@ -234,6 +236,8 @@ export class DeliveriesService {
 
   async pickup(courierUser: AuthUser, id: string) {
     const d = await this.assigned(courierUser.id, id, DeliveryStatus.ASSIGNED);
+    // achat protégé : on ne remet pas le colis tant que l'argent n'est pas sécurisé
+    if (d.orderId) await this.orders.assertPickable(d.orderId);
     await this.prisma.deliveryRequest.update({ where: { id }, data: { status: DeliveryStatus.PICKED_UP, pickedUpAt: new Date() } });
     await this.event(id, DeliveryStatus.PICKED_UP, courierUser.id);
     if (d.orderId) await this.orders.onCourierPickedUp(d.orderId);
@@ -247,8 +251,10 @@ export class DeliveriesService {
     if (!d.confirmationCodeHash || !safeEqual(d.confirmationCodeHash, hashToken(code, this.pepper))) {
       throw E.badRequest('errors.delivery.invalidCode');
     }
+    // commission AFRINOV (0 pendant la période de gratuité)
+    const platformFee = await this.billing.deliveryCommission(Number(d.agreedFee ?? d.proposedFee ?? 0));
     await this.prisma.$transaction([
-      this.prisma.deliveryRequest.update({ where: { id }, data: { status: DeliveryStatus.DELIVERED, deliveredAt: new Date() } }),
+      this.prisma.deliveryRequest.update({ where: { id }, data: { status: DeliveryStatus.DELIVERED, deliveredAt: new Date(), platformFee: platformFee > 0 ? platformFee : null } }),
       this.prisma.courierProfile.update({ where: { id: d.courierId! }, data: { completedCount: { increment: 1 } } }),
     ]);
     await this.event(id, DeliveryStatus.DELIVERED, courierUser.id);

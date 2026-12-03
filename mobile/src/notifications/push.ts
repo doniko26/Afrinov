@@ -52,6 +52,8 @@ export interface PushData {
   savedSearchId?: string;
   reviewId?: string;
   applicationId?: string;
+  /** écran direct : referral | my-ads | plans | stats */
+  screen?: string;
 }
 
 /** Écran à ouvrir quand on touche une notification (push ou ligne de la liste). */
@@ -62,6 +64,10 @@ export function hrefFromData(data: PushData | undefined | null): Href | null {
   if (data.deliveryId) return `/delivery/${data.deliveryId}`;
   if (data.listingId) return `/listing/${data.listingId}`;
   if (data.savedSearchId) return '/saved-searches';
+  if (data.screen === 'referral') return '/referral';
+  if (data.screen === 'my-ads') return '/my-ads';
+  if (data.screen === 'plans') return '/plans';
+  if (data.screen === 'stats') return '/stats';
   return null;
 }
 

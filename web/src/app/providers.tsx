@@ -1,5 +1,6 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { InstallPrompt, PwaRegister } from '@/components/pwa';
 import { ToastHost } from '@/components/ui';
@@ -21,6 +22,9 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   const lang = useAuth((s) => s.lang);
   const hydrated = useHydrated();
+  // pages publiques (annonces partagées) : pas d'invitation à installer l'application d'administration
+  const pathname = usePathname();
+  const isPublic = /^\/(a|c|v)\//.test(pathname ?? '');
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -34,8 +38,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       {children}
       <ToastHost />
-      <PwaRegister />
-      <InstallPrompt />
+      {isPublic ? null : <PwaRegister />}
+      {isPublic ? null : <InstallPrompt />}
     </QueryClientProvider>
   );
 }

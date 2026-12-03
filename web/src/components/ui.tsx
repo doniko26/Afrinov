@@ -625,11 +625,11 @@ export function KV({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+export function Section({ title, children, action, icon }: { title: string; children: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-base font-extrabold text-ink-strong">{title}</h3>
+        <h3 className="flex items-center gap-2 text-base font-extrabold text-ink-strong">{icon ? <span className="text-primary">{icon}</span> : null}{title}</h3>
         {action}
       </div>
       {children}

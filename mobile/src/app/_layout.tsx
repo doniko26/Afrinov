@@ -6,7 +6,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, useFonts } from '@expo-google-fonts/nunito';
-import { ApiError, wakeApi } from '@/api/client';
+import { ApiError, setApiErrorReporter, wakeApi } from '@/api/client';
+import { track, trackError } from '@/analytics/track';
 import { MeApi } from '@/api/endpoints';
 import { deviceLang } from '@/i18n';
 import { useAuth } from '@/store/auth';
@@ -38,6 +39,17 @@ function AppEffects() {
   // réveille le serveur dès l'ouverture, pendant que l'utilisateur voit encore l'écran d'accueil
   useEffect(() => {
     wakeApi();
+    track('app_open');
+    setApiErrorReporter((message, props) => {
+      if (props?.path !== '/events') trackError(message, { source: 'api', ...props }); // jamais de boucle sur l'envoi des mesures
+    });
+    // erreurs JavaScript non rattrapées : on les mesure puis on laisse le comportement normal
+    const g = globalThis as { ErrorUtils?: { getGlobalHandler: () => (e: Error, fatal?: boolean) => void; setGlobalHandler: (h: (e: Error, fatal?: boolean) => void) => void } };
+    const previous = g.ErrorUtils?.getGlobalHandler();
+    g.ErrorUtils?.setGlobalHandler((error, fatal) => {
+      trackError(error?.message ?? 'js_error', { source: 'js', fatal: Boolean(fatal) });
+      previous?.(error, fatal);
+    });
   }, []);
 
   useEffect(() => {
@@ -111,6 +123,7 @@ export default function RootLayout() {
             <Stack.Screen name="auth" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="publish/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="review/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="payment/[id]" options={{ gestureEnabled: false }} />
           </Stack>
           <ToastHost />
         </QueryClientProvider>

@@ -160,8 +160,83 @@ export interface IdentityDoc {
   frontKey: string | null;
   backKey: string | null;
   selfieKey: string | null;
+  challengeCode: string | null;
+  checklist: Record<string, boolean> | null;
   createdAt: string;
   user: { id: string; displayName: string; email: string; firstName: string | null; lastName: string | null; countryCode: string | null };
+}
+
+export interface BusinessDoc {
+  id: string;
+  docType: string;
+  number: string | null;
+  status: Verification;
+  hasFile: boolean;
+  createdAt: string;
+  user: { id: string; displayName: string; email: string; firstName: string | null; lastName: string | null; countryCode: string | null; identityStatus: Verification; shop: { name: string; legalId: string | null } | null };
+}
+
+export type PlanKind = 'PRO' | 'RECRUITER' | 'BOOST_PACK';
+export interface SubscriptionPlanRow {
+  id: string;
+  key: string;
+  kind: PlanKind;
+  name: Localized;
+  description: Localized | null;
+  durationDays: number;
+  price: string | number;
+  currencyCode: string;
+  maxActiveListings: number | null;
+  includedBoosts: number;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface PaymentRow {
+  kind: 'PROMOTION' | 'SUBSCRIPTION';
+  id: string;
+  status: string;
+  amount: number;
+  currencyCode: string;
+  paymentMethod: string | null;
+  paymentReference: string | null;
+  createdAt: string;
+  endsAt: string | null;
+  planName: Localized;
+  planType: string;
+  user: { id: string; displayName: string; email: string };
+  listing: { id: string; title: string; reference: string } | null;
+}
+
+export interface RevenueSummary {
+  byCurrency: { currency: string; promotions: number; subscriptions: number; ads: number; deliveryCommission: number; escrow: number; total: number }[];
+  pendingPayments: number;
+  activeSubscriptions: number;
+  config: Record<string, unknown>;
+}
+
+export type AdPlacement = 'HOME_TOP' | 'SEARCH_TOP' | 'LISTING_BOTTOM' | 'FEED_INLINE';
+export type AdStatus = 'PENDING_PAYMENT' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED';
+export interface AdRow {
+  id: string;
+  title: string;
+  advertiser: string;
+  contact: string | null;
+  imageUrl: string;
+  targetUrl: string | null;
+  placement: AdPlacement;
+  countryCode: string | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  priceAmount: number | null;
+  currencyCode: string | null;
+  notes: string | null;
+  impressions: number;
+  clicks: number;
+  status: AdStatus;
+  rejectionReason: string | null;
+  owner?: { id: string; displayName: string; email: string } | null;
 }
 
 export interface AdminListing {
@@ -222,7 +297,7 @@ export interface AdminListingDetail {
   deliveryAvailable: boolean;
   badges: { featured: boolean; urgent: boolean };
   stats: { views: number; favorites: number; contacts?: number };
-  moderation: { rejectionReason: string | null; isFlagged: boolean; reportCount: number; openReports: number };
+  moderation: { rejectionReason: string | null; isFlagged: boolean; flagReasons?: string[]; reportCount: number; openReports: number };
   publishedAt: string | null;
   updatedAt: string | null;
   expiresAt: string | null;
@@ -433,4 +508,71 @@ export interface SettingRow {
   isPublic: boolean;
   updatedAt: string | null;
   isDefault: boolean;
+}
+
+export interface PayinRow {
+  id: string;
+  purpose: 'PROMOTION' | 'SUBSCRIPTION' | 'ORDER' | 'AD';
+  targetId: string;
+  transactionId: string;
+  amount: number;
+  currencyCode: string;
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED';
+  method: string | null;
+  failureReason: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  user: { id: string; displayName: string; email: string };
+}
+export interface PayinsPage extends Paginated<PayinRow> {
+  paidTotals: { currency: string; amount: number; count: number }[];
+  configured: boolean;
+}
+
+export type EscrowView = 'held' | 'payout' | 'refund' | 'dispute' | 'done';
+export interface EscrowOrder {
+  id: string;
+  reference: string;
+  status: string;
+  listing: { id: string; reference: string; title: string; thumbUrl: string | null };
+  buyer: { id: string; displayName: string };
+  seller: { id: string; displayName: string };
+  total: number;
+  currency: string;
+  escrow: { status: string | null; platformFee: number; sellerReceives: number; heldAt: string | null; releasedAt: string | null; payoutAt: string | null } | null;
+  buyerContact: string | null;
+  sellerContact: string | null;
+  payoutReference: string | null;
+  refundReference: string | null;
+  dates: { createdAt: string };
+}
+export interface EscrowPage extends Paginated<EscrowOrder> {
+  summary: {
+    held: { currency: string; amount: number; count: number }[];
+    toPayout: { currency: string; amount: number; fees: number; count: number }[];
+    toRefund: number;
+    disputes: number;
+  };
+}
+
+export interface PromoCodeRow {
+  id: string;
+  code: string;
+  kind: 'PERCENT' | 'FIXED' | 'BOOST_CREDITS';
+  value: number;
+  currencyCode: string | null;
+  maxUses: number | null;
+  usedCount: number;
+  perUserLimit: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+  note: string | null;
+}
+
+export interface FunnelData {
+  days: number;
+  kpis: { newUsers: number; newListings: number; orders: number; paidPayments: number };
+  funnel: { name: string; events: number; users: number }[];
+  errors: { source: string; message: string; path: string | null; count: number; lastAt: string; platform: string | null }[];
 }

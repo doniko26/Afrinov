@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Couriers, Deliveries } from '@/api/endpoints';
+import { Billing, Couriers, Deliveries } from '@/api/endpoints';
 import type { City, Country, VehicleType } from '@/api/types';
 import { ApiError, errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
@@ -23,6 +23,7 @@ export default function CourierSpace() {
   const me = useQuery({ queryKey: ['courier-me'], queryFn: Couriers.me, retry: false });
   const approved = me.data?.status === 'APPROVED';
   const [tab, setTab] = useState<'available' | 'mine'>('available');
+  const billing = useQuery({ queryKey: ['billing-config'], queryFn: Billing.config, staleTime: 60_000 });
   const available = useQuery({ queryKey: ['deliveries', 'available'], queryFn: Deliveries.available, enabled: approved && tab === 'available', refetchInterval: 30_000 });
   const mine = useQuery({ queryKey: ['deliveries', 'courier'], queryFn: () => Deliveries.list('courier'), enabled: approved && tab === 'mine' });
 
@@ -114,6 +115,7 @@ export default function CourierSpace() {
           <Toggle value={me.data.isAvailable} onChange={async (v) => { await Couriers.availability(v); void me.refetch(); }} />
         </View>
       </Card>
+      {(billing.data?.deliveryCommissionPct ?? 0) > 0 ? <InfoBox icon="percent-outline" text={t('plans.courierCommission', { pct: billing.data!.deliveryCommissionPct })} /> : null}
       <Segmented options={[{ value: 'available', label: t('courier.availableJobs') }, { value: 'mine', label: t('courier.myJobs') }]} value={tab} onChange={setTab} />
       {list.isLoading ? <Skeleton height={160} r={radius.lg} /> : null}
       {list.data && !list.data.items.length ? <EmptyState kind="delivery" title={t('courier.emptyJobs')} body={t('courier.emptyJobsBody')} /> : null}

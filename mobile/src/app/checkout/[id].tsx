@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Listings, Orders } from '@/api/endpoints';
+import { Billing, Listings, Orders } from '@/api/endpoints';
 import type { City, DeliveryMode, PaymentMethod } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { usePublicSettings } from '@/hooks/useCatalog';
@@ -13,7 +13,8 @@ import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { colors, radius } from '@/theme';
 import { formatMoney } from '@/utils/format';
-import { AppText, Button, Card, Chip, EmptyState, Header, IconButton, Input, ListRow, OptionList, Screen, Skeleton } from '@/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Header, IconButton, InfoBox, Input, ListRow, OptionList, Screen, Skeleton, Toggle } from '@/components/ui';
+import { track } from '@/analytics/track';
 import { LocationPicker } from '@/components/listing/LocationPicker';
 
 export default function Checkout() {
@@ -23,6 +24,7 @@ export default function Checkout() {
   const user = useAuth((s) => s.user);
   const settings = usePublicSettings();
   const listing = useQuery({ queryKey: ['listing', id], queryFn: () => Listings.detail(id) });
+  const billing = useQuery({ queryKey: ['billing-config'], queryFn: Billing.config, staleTime: 60_000 });
   const l = listing.data;
 
   const [qty, setQty] = useState(1);
@@ -36,6 +38,8 @@ export default function Checkout() {
   const [picker, setPicker] = useState(false);
   const [loading, setLoading] = useState(false);
   const [doneId, setDoneId] = useState<string | null>(null);
+  const [secured, setSecured] = useState(false);
+  const escrowOn = Boolean(billing.data?.escrow.enabled && billing.data.onlinePayment);
 
   const methods = (settings.data?.['payments.methods'] as PaymentMethod[] | undefined) ?? ['CASH_ON_DELIVERY', 'MOBILE_MONEY'];
   const providers = (settings.data?.['payments.mobileMoneyProviders'] as string[] | undefined) ?? [];
@@ -49,7 +53,7 @@ export default function Checkout() {
   if (doneId) {
     return (
       <Screen header={<Header />}>
-        <EmptyState kind="orders" title={t('checkout.successTitle')} body={t('checkout.successBody')} action={{ label: t('orders.title'), onPress: () => router.replace(`/orders/${doneId}`) }} />
+        <EmptyState kind="orders" title={t('checkout.successTitle')} body={secured && escrowOn ? t('escrow.successBody') : t('checkout.successBody')} action={{ label: t('orders.title'), onPress: () => router.replace(`/orders/${doneId}`) }} />
       </Screen>
     );
   }
@@ -66,7 +70,8 @@ export default function Checkout() {
       const order = await Orders.create({
         listingId: l.id,
         quantity: qty,
-        paymentMethod: method,
+        paymentMethod: secured && escrowOn ? 'MOBILE_MONEY' : method,
+        protected: secured && escrowOn ? true : undefined,
         deliveryMode: mode,
         deliveryCityId: needsAddress ? city?.id : undefined,
         deliveryNeighborhood: needsAddress ? neighborhood || undefined : undefined,
@@ -76,6 +81,7 @@ export default function Checkout() {
         offerMessageId: offerMessageId || undefined,
       });
       void qc.invalidateQueries({ queryKey: ['orders'] });
+      track('order_start', { protected: secured && escrowOn });
       setDoneId(order.id);
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
@@ -122,11 +128,28 @@ export default function Checkout() {
         </View>
       ) : null}
 
+      {escrowOn ? (
+        <Card animated={false} style={{ gap: 10, borderWidth: 2, borderColor: secured ? colors.successDark : 'transparent' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialCommunityIcons name="shield-lock-outline" size={26} color={colors.successDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="title">{t('escrow.optionTitle')}</AppText>
+              <AppText variant="caption">{t('escrow.optionBody')}</AppText>
+            </View>
+            <Toggle value={secured} onChange={setSecured} />
+          </View>
+          {secured ? <InfoBox tone="success" icon="check-decagram" text={t('escrow.howItWorks')} /> : null}
+        </Card>
+      ) : null}
+
       <AppText variant="title">{t('checkout.payment')}</AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {secured && escrowOn ? <InfoBox icon="cellphone-check" text={t('escrow.paidOnline')} /> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, display: secured && escrowOn ? 'none' : 'flex' }}>
         {methods.map((m) => <Chip key={m} label={te(`payment.${m}`)} selected={method === m} onPress={() => setMethod(m)} icon={m === 'MOBILE_MONEY' ? 'cellphone' : m === 'CASH_ON_DELIVERY' ? 'cash' : 'bank-outline'} />)}
       </View>
-      {method === 'MOBILE_MONEY' && providers.length ? (
+      {method === 'MOBILE_MONEY' && providers.length && !(secured && escrowOn) ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {providers.map((p) => (
             <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8 }}>

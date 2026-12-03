@@ -4,14 +4,14 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Auth, MeApi, Notifications } from '@/api/endpoints';
+import { Auth, Billing, MeApi, Notifications } from '@/api/endpoints';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { disconnectRealtime } from '@/realtime/socket';
 import { colors, radius } from '@/theme';
-import { AppText, Avatar, Button, Card, EmptyState, Header, InfoBox, ListRow, PressableScale, Screen, Stars } from '@/components/ui';
+import { AppText, Avatar, Button, Card, EmptyState, Header, InfoBox, ListRow, Pill, PressableScale, Screen, Stars } from '@/components/ui';
 import { unregisterPush } from '@/notifications/push';
 import { signOutGoogle } from '@/auth/google';
 
@@ -23,6 +23,11 @@ export default function AccountTab() {
   const stats = useQuery({ queryKey: ['me-stats'], queryFn: MeApi.stats, enabled: authed });
   const unread = useQuery({ queryKey: ['unread'], queryFn: Notifications.unread, enabled: authed });
   const pending = useQuery({ queryKey: ['pending-reviews'], queryFn: MeApi.pendingReviews, enabled: authed });
+  const ent = useQuery({ queryKey: ['entitlements'], queryFn: Billing.entitlements, enabled: authed });
+  const billing = useQuery({ queryKey: ['billing-config'], queryFn: Billing.config, enabled: authed, staleTime: 60_000 });
+  const adsOn = Boolean(billing.data?.adsSelfService.enabled);
+  const credits = ent.data?.boostCredits ?? 0;
+  const packsOn = billing.data ? !billing.data.free.promotions : false;
 
   if (!authed || !user) {
     return (
@@ -122,11 +127,33 @@ export default function AccountTab() {
         </Card>
       ) : null}
 
+      <Card padded={false} style={{ paddingHorizontal: 18 }} delay={70}>
+        <ListRow
+          icon="shield-check-outline"
+          iconBg={user.identityStatus === 'VERIFIED' ? colors.successSoft : colors.warningSoft}
+          iconColor={user.identityStatus === 'VERIFIED' ? colors.successDark : '#C98A12'}
+          title={t('verif.title')}
+          subtitle={t(`verif.state.${(['NONE', 'PENDING', 'VERIFIED', 'REJECTED'].includes(user.identityStatus) ? user.identityStatus : 'NONE') as 'NONE'}`)}
+          divider={user.accountType === 'PROFESSIONAL'}
+          onPress={() => router.push('/verification')}
+        />
+        {user.accountType === 'PROFESSIONAL' ? (
+          <ListRow icon="crown-outline" iconBg={colors.primarySoft} iconColor={colors.primaryDark} title={t('plans.title')} subtitle={t('plans.menuHint')} divider={false} right={ent.data?.pro.active || ent.data?.recruiter.active ? <Pill label={t('plans.active')} color={colors.successDark} bg={colors.successSoft} /> : undefined} onPress={() => router.push('/plans')} />
+        ) : null}
+      </Card>
+
       <Card padded={false} style={{ paddingHorizontal: 18 }} delay={90}>
         <ListRow icon="view-grid-outline" title={t('account.myListings')} onPress={() => router.push('/my-listings')} />
+        <ListRow icon="chart-line" iconBg={colors.warningSoft} iconColor="#C98A12" title={t('stats.title')} subtitle={t('stats.menuHint')} onPress={() => router.push('/stats')} />
         <ListRow icon="heart-outline" iconBg={colors.dangerSoft} iconColor={colors.dangerDark} title={t('account.favorites')} onPress={() => router.push('/favorites')} />
         <ListRow icon="bell-ring-outline" title={t('account.savedSearches')} onPress={() => router.push('/saved-searches')} />
         <ListRow icon="shopping-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('account.orders')} divider={false} onPress={() => router.push('/orders')} />
+      </Card>
+
+      <Card padded={false} style={{ paddingHorizontal: 18 }} delay={110}>
+        <ListRow icon="gift-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('referral.title')} subtitle={t('referral.menuHint')} divider={adsOn || packsOn} onPress={() => router.push('/referral')} />
+        {adsOn ? <ListRow icon="bullhorn-outline" iconBg={colors.dangerSoft} iconColor={colors.coral} title={t('myAds.title')} subtitle={t('myAds.menuHint')} divider={packsOn} onPress={() => router.push('/my-ads')} /> : null}
+        {packsOn ? <ListRow icon="rocket-launch-outline" title={t('plans.kind.BOOST_PACK')} subtitle={credits ? t('plans.creditsBalance', { n: credits }) : t('plans.packMenuHint')} divider={false} onPress={() => router.push({ pathname: '/plans', params: { kind: 'BOOST_PACK' } })} /> : null}
       </Card>
 
       <Card padded={false} style={{ paddingHorizontal: 18 }} delay={120}>

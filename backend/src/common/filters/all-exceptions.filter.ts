@@ -3,6 +3,7 @@ import { ThrottlerException } from '@nestjs/throttler';
 import { Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { I18nService } from '../../i18n/i18n.service';
+import { AnalyticsService } from '../../analytics/analytics.service';
 import { AppException } from '../errors';
 import { resolveLang } from '../utils/request-context';
 
@@ -10,7 +11,10 @@ import { resolveLang } from '../utils/request-context';
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Exceptions');
 
-  constructor(private readonly i18n: I18nService) {}
+  constructor(
+    private readonly i18n: I18nService,
+    private readonly analytics: AnalyticsService,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     if (host.getType() !== 'http') return; // les erreurs WebSocket sont gérées par la gateway
@@ -58,6 +62,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    }
+
+    if (status >= 500) {
+      const msg = exception instanceof Error ? exception.message : String(exception);
+      this.analytics.reportServerError({ message: msg, path: req.url, method: req.method, userId: (req as Request & { user?: { id?: string } }).user?.id });
     }
 
     res.status(status).json({

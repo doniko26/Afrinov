@@ -54,7 +54,7 @@ export default function Talents() {
           </View>
           {p.summary ? <AppText variant="small" numberOfLines={3} style={{ marginTop: 8 }}>{p.summary}</AppText> : null}
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-            {p.cvUrl ? <View style={{ flex: 1 }}><Button small variant="secondary" icon="file-pdf-box" label={t('talents.viewCv')} onPress={() => Linking.openURL(p.cvUrl!)} /></View> : null}
+            {p.cvUrl ? <View style={{ flex: 1 }}><Button small variant="secondary" icon="file-pdf-box" label={t('talents.viewCv')} onPress={() => Linking.openURL(p.cvUrl!)} /></View> : p.cvLocked ? <View style={{ flex: 1 }}><Button small variant="secondary" icon="lock-outline" label={t('plans.unlockCv')} onPress={() => router.push({ pathname: '/plans', params: { kind: 'RECRUITER' } })} /></View> : null}
             <View style={{ flex: 1 }}><Button small icon="message-text-outline" label={t('talents.contact')} onPress={() => contact(p.user.id)} /></View>
           </View>
         </Card>

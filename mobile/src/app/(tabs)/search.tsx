@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, ScrollView, TextInput, View } from 'react-
 import { useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { MeApi, Listings, SearchParams } from '@/api/endpoints';
 import type { AccountType, ItemCondition, ListingType } from '@/api/types';
 import { findCategory, useCategories, useCountries } from '@/hooks/useCatalog';
@@ -20,6 +20,9 @@ import { LocationPicker } from '@/components/listing/LocationPicker';
 import { AttributeField } from '@/components/listing/AttributeField';
 import { ListingCard } from '@/components/listing/ListingCard';
 import { parseAmount } from '@/utils/format';
+import { AdBanner } from '@/components/AdBanner';
+import { Ads } from '@/api/endpoints';
+import { track } from '@/analytics/track';
 
 type Sort = NonNullable<SearchParams['sort']>;
 
@@ -103,6 +106,25 @@ export default function Search() {
   const items = results.data?.pages.flatMap((p) => p.items) ?? [];
   const total = results.data?.pages[0]?.meta.total ?? 0;
 
+  // publicités « dans la liste » : une ligne sponsorisée toutes les 3 lignes de résultats (même clé de cache que la bannière)
+  const feedAds = useQuery({ queryKey: ['ads', 'FEED_INLINE', prefs.countryCode], queryFn: () => Ads.serve('FEED_INLINE', prefs.countryCode ?? undefined), staleTime: 5 * 60_000, retry: false });
+  const hasFeedAds = (feedAds.data?.length ?? 0) > 0;
+  const rows = useMemo(() => {
+    const out: ({ kind: 'pair'; key: string; items: typeof items; first: number } | { kind: 'ad'; key: string; slot: number })[] = [];
+    for (let i = 0; i < items.length; i += 2) {
+      out.push({ kind: 'pair', key: items[i].id, items: items.slice(i, i + 2), first: i });
+      const rowNo = i / 2 + 1;
+      if (hasFeedAds && rowNo % 3 === 0) out.push({ kind: 'ad', key: `ad-${rowNo}`, slot: rowNo / 3 - 1 });
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [results.data, hasFeedAds]);
+
+  // mesure : une recherche = une requête saisie (pas chaque page de résultats)
+  useEffect(() => {
+    if (submittedQ) track('search', { q: submittedQ.slice(0, 60) });
+  }, [submittedQ]);
+
   async function locateMe() {
     const pos = await currentPosition();
     if (!pos) return toast.error(t('common.unknownError'));
@@ -176,13 +198,20 @@ export default function Search() {
         <View style={{ padding: 16 }}><CardGridSkeleton count={6} /></View>
       ) : (
         <FlatList
-          data={items}
-          keyExtractor={(it) => it.id}
-          numColumns={2}
-          columnWrapperStyle={{ justifyContent: 'space-between' }}
+          data={rows}
+          keyExtractor={(r) => r.key}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, rowGap: 20 }}
-          ListHeaderComponent={<AppText variant="smallStrong" color={colors.inkSoft}>{t('common.results', { count: total })}</AppText>}
-          renderItem={({ item, index }) => <ListingCard item={item} index={index % 20} />}
+          ListHeaderComponent={<View style={{ gap: 12 }}><AdBanner placement="SEARCH_TOP" /><AppText variant="smallStrong" color={colors.inkSoft}>{t('common.results', { count: total })}</AppText></View>}
+          renderItem={({ item: row }) =>
+            row.kind === 'ad' ? (
+              <AdBanner placement="FEED_INLINE" startAt={row.slot} />
+            ) : (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                {row.items.map((it, k) => <ListingCard key={it.id} item={it} index={(row.first + k) % 20} />)}
+                {row.items.length === 1 ? <View style={{ width: '48%' }} /> : null}
+              </View>
+            )
+          }
           onEndReachedThreshold={0.4}
           onEndReached={() => results.hasNextPage && !results.isFetchingNextPage && results.fetchNextPage()}
           refreshing={results.isRefetching && !results.isFetchingNextPage}

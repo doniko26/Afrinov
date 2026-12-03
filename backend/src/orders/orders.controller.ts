@@ -4,7 +4,7 @@ import { CurrentUser, RequirePermissions } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
 import { OrdersService } from './orders.service';
-import { AcceptOrderDto, AdminOrdersDto, AdminOrderStatusDto, CreateOrderDto, ListOrdersDto, PaymentUpdateDto, ReasonDto } from './dto/orders.dto';
+import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, EscrowReferenceDto, AdminOrderStatusDto, CreateOrderDto, ListOrdersDto, PaymentUpdateDto, ReasonDto } from './dto/orders.dto';
 
 @ApiTags('Commandes')
 @ApiBearerAuth()
@@ -62,6 +62,12 @@ export class OrdersController {
     return this.orders.dispute(user, id, dto.reason);
   }
 
+  /** Achat protégé : l'acheteur paie en ligne ; AFRINOV garde les fonds jusqu'à la réception. */
+  @Post(':id/pay')
+  pay(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.payOnline(user, id);
+  }
+
   @Patch(':id/payment')
   payment(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: PaymentUpdateDto) {
     return this.orders.updatePayment(user, id, dto);
@@ -84,5 +90,30 @@ export class OrdersAdminController {
   @Patch(':id/status')
   status(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AdminOrderStatusDto) {
     return this.orders.adminSetStatus(user, id, dto.status, dto.note);
+  }
+}
+
+@ApiTags('Admin — Achats protégés')
+@ApiBearerAuth()
+@Controller('admin/escrow')
+export class EscrowAdminController {
+  constructor(private readonly orders: OrdersService) {}
+
+  @RequirePermissions(PERMISSIONS.ORDERS_VIEW_ALL)
+  @Get()
+  list(@Query() q: AdminEscrowDto) {
+    return this.orders.adminEscrow(q);
+  }
+
+  @RequirePermissions(PERMISSIONS.PROMOTIONS_MANAGE)
+  @Post(':id/payout')
+  payout(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: EscrowReferenceDto) {
+    return this.orders.adminPayout(user, id, dto.reference);
+  }
+
+  @RequirePermissions(PERMISSIONS.PROMOTIONS_MANAGE)
+  @Post(':id/refund')
+  refund(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: EscrowReferenceDto) {
+    return this.orders.adminRefund(user, id, dto.reference);
   }
 }

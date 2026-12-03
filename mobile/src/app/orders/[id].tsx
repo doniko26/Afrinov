@@ -9,6 +9,8 @@ import type { OrderStatus } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
+import { track } from '@/analytics/track';
+import { startPayment } from '@/utils/payment';
 import { colors, radius } from '@/theme';
 import { formatDate, formatMoney, parseAmount } from '@/utils/format';
 import { AppText, Avatar, Button, Card, Header, InfoBox, Input, ListRow, Pill, PressableScale, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
@@ -49,6 +51,17 @@ export default function OrderDetail() {
   const [fg, bg] = ORDER_TONE[o.status];
   const step = FLOW.indexOf(o.status);
   const deliveryActive = o.delivery.request && !['CANCELLED', 'FAILED'].includes(o.delivery.request.status);
+  const esc = o.escrow;
+  const fundsHeld = !esc || esc.status === 'HELD' || esc.status === 'RELEASED' || esc.status === 'PAID_OUT';
+  const payProtected = async () => {
+    try {
+      const r = await Orders.pay(o.id);
+      track('payment_start', { purpose: 'ORDER' });
+      startPayment(r.payment);
+    } catch (e) {
+      toast.error(errorMessage(e, t('common.unknownError')));
+    }
+  };
 
   const contact = async () => {
     try {
@@ -102,6 +115,27 @@ export default function OrderDetail() {
         {o.payment.reference ? <AppText variant="caption" style={{ marginTop: 6 }}>{t('orders.paymentReference')} : {o.payment.reference}</AppText> : null}
       </Card>
 
+      {esc ? (
+        <Card delay={60} style={{ gap: 10, backgroundColor: esc.status === 'REFUNDED' ? colors.warningSoft : colors.successSoft }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <MaterialCommunityIcons name={esc.status === 'REFUNDED' ? 'cash-refund' : esc.status ? 'shield-check' : 'shield-lock-outline'} size={30} color={esc.status === 'REFUNDED' ? colors.warning : colors.successDark} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="title">{t('escrow.badge')}</AppText>
+              <AppText variant="small">{esc.status ? t(`escrow.state.${esc.status}` as 'escrow.state.HELD') : t('escrow.state.NONE')}</AppText>
+            </View>
+          </View>
+          {seller && esc.sellerReceives !== null ? (
+            <View style={{ backgroundColor: colors.white, borderRadius: radius.md, padding: 12 }}>
+              <Row label={t('escrow.youReceive')} value={formatMoney({ amount: esc.sellerReceives, currency: o.currency })} strong />
+              {esc.platformFee ? <Row label={t('escrow.fee')} value={`- ${formatMoney({ amount: esc.platformFee, currency: o.currency })}`} /> : null}
+            </View>
+          ) : null}
+          {buyer && esc.status === 'HELD' ? <AppText variant="caption">{t('escrow.buyerHint')}</AppText> : null}
+          {buyer && esc.canPay ? <Button icon="shield-lock-outline" label={`${t('escrow.payNow')} · ${formatMoney({ amount: o.total ?? 0, currency: o.currency })}`} onPress={payProtected} /> : null}
+          {seller && o.status === 'ACCEPTED' && !fundsHeld ? <AppText variant="caption">{t('escrow.sellerWaiting')}</AppText> : null}
+        </Card>
+      ) : null}
+
       <Card delay={80}>
         <AppText variant="title">{te(`deliveryMode.${o.delivery.mode}`)}</AppText>
         <AppText variant="body" style={{ marginTop: 4 }}>
@@ -139,13 +173,13 @@ export default function OrderDetail() {
             <Button variant="danger" label={t('orders.reject')} onPress={() => { setReasonAction('reject'); setSheet('reason'); }} />
           </>
         ) : null}
-        {seller && o.status === 'ACCEPTED' && o.delivery.mode === 'COURIER' && !deliveryActive ? <Button variant="indigo" icon="moped" label={t('orders.findCourier')} onPress={() => setSheet('courier')} /> : null}
-        {seller && o.status === 'ACCEPTED' && o.delivery.mode === 'SELLER_DELIVERY' ? <Button variant="indigo" icon="truck-fast-outline" label={t('orders.ship')} onPress={() => run(() => Orders.ship(o.id))} /> : null}
+        {seller && o.status === 'ACCEPTED' && fundsHeld && o.delivery.mode === 'COURIER' && !deliveryActive ? <Button variant="indigo" icon="moped" label={t('orders.findCourier')} onPress={() => setSheet('courier')} /> : null}
+        {seller && o.status === 'ACCEPTED' && fundsHeld && o.delivery.mode === 'SELLER_DELIVERY' ? <Button variant="indigo" icon="truck-fast-outline" label={t('orders.ship')} onPress={() => run(() => Orders.ship(o.id))} /> : null}
         {seller && o.status === 'IN_DELIVERY' && o.delivery.mode === 'SELLER_DELIVERY' ? <Button icon="package-variant-closed-check" label={t('orders.delivered')} onPress={() => run(() => Orders.delivered(o.id))} /> : null}
-        {seller && o.payment.status !== 'PAID' && !['CANCELLED', 'REJECTED', 'PENDING'].includes(o.status) ? <Button variant="secondary" icon="cash-check" label={t('orders.confirmPayment')} onPress={() => run(() => Orders.payment(o.id, 'PAID'))} /> : null}
+        {seller && !esc && o.payment.status !== 'PAID' && !['CANCELLED', 'REJECTED', 'PENDING'].includes(o.status) ? <Button variant="secondary" icon="cash-check" label={t('orders.confirmPayment')} onPress={() => run(() => Orders.payment(o.id, 'PAID'))} /> : null}
 
-        {buyer && o.payment.method === 'MOBILE_MONEY' && o.payment.status === 'UNPAID' && o.status === 'ACCEPTED' ? <Button variant="secondary" icon="cellphone-check" label={t('orders.declarePayment')} onPress={() => setSheet('pay')} /> : null}
-        {buyer && (o.status === 'DELIVERED' || o.status === 'IN_DELIVERY' || (o.status === 'ACCEPTED' && o.delivery.mode === 'PICKUP')) ? <Button icon="check-decagram" label={t('orders.confirm')} onPress={() => run(() => Orders.confirm(o.id))} /> : null}
+        {buyer && !esc && o.payment.method === 'MOBILE_MONEY' && o.payment.status === 'UNPAID' && o.status === 'ACCEPTED' ? <Button variant="secondary" icon="cellphone-check" label={t('orders.declarePayment')} onPress={() => setSheet('pay')} /> : null}
+        {buyer && fundsHeld && (o.status === 'DELIVERED' || o.status === 'IN_DELIVERY' || (o.status === 'ACCEPTED' && o.delivery.mode === 'PICKUP')) ? <Button icon="check-decagram" label={t('orders.confirm')} onPress={() => run(() => Orders.confirm(o.id))} /> : null}
         {buyer && ['ACCEPTED', 'IN_DELIVERY', 'DELIVERED'].includes(o.status) ? <Button variant="ghost" label={t('orders.dispute')} onPress={() => { setReasonAction('dispute'); setSheet('reason'); }} /> : null}
         {(buyer && ['PENDING', 'ACCEPTED'].includes(o.status)) || (seller && o.status === 'ACCEPTED') ? (
           <Button variant="danger" label={t('orders.cancel')} onPress={() => { setReasonAction('cancel'); setSheet('reason'); }} />

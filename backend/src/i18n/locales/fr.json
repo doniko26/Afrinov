@@ -126,6 +126,73 @@
     "currency": {
       "notFound": "Devise introuvable",
       "rateMissing": "Taux de change manquant pour {code}"
+    },
+    "identity": {
+      "required": "Pour publier, vérifiez d'abord votre identité (pièce d'identité + selfie).",
+      "alreadyVerified": "Votre identité est déjà vérifiée.",
+      "alreadyPending": "Votre dossier est déjà en cours de vérification.",
+      "backRequired": "Ajoutez aussi le verso de la pièce d'identité.",
+      "selfieRequired": "Le selfie avec votre pièce d'identité est obligatoire.",
+      "invalidChallenge": "Le code du jour est invalide ou expiré : rouvrez l'écran de vérification.",
+      "checklistIncomplete": "Cochez tous les contrôles avant de valider.",
+      "reasonRequired": "Indiquez le motif du refus.",
+      "listingAwaiting": "Cette annonce attend la validation d'identité de son auteur."
+    },
+    "business": {
+      "documentsRequired": "Compte professionnel : envoyez au moins un document d'entreprise (RCCM, NIF…) pour publier.",
+      "professionalOnly": "Réservé aux comptes professionnels.",
+      "tooManyPending": "Trop de documents en attente de vérification."
+    },
+    "billing": {
+      "planNotFound": "Offre introuvable.",
+      "notFound": "Paiement introuvable.",
+      "professionalOnly": "Les abonnements sont réservés aux comptes professionnels.",
+      "alreadyPending": "Une demande pour cette offre est déjà en attente de validation.",
+      "referenceRequired": "Indiquez la référence de votre transaction Mobile Money.",
+      "recruiterRequired": "Pour publier une offre d'emploi, souscrivez à l'offre Recruteur.",
+      "trialUnavailable": "L'essai gratuit n'est pas proposé actuellement.",
+      "trialUsed": "Vous avez déjà profité de l'essai gratuit.",
+      "freeModeNoPack": "Les packs de mises en avant ne sont pas vendus pendant la période gratuite : toutes les mises en avant sont déjà gratuites."
+    },
+    "ads": {
+      "invalidDates": "La date de fin doit suivre la date de début.",
+      "notForSale": "Cet emplacement n'est pas en vente.",
+      "selfServiceOff": "L'achat de publicité n'est pas ouvert pour le moment.",
+      "tooLong": "Une campagne ne peut pas dépasser {max} jours.",
+      "tooManyPending": "Vous avez déjà plusieurs campagnes en attente."
+    },
+    "payment": {
+      "unavailable": "Le paiement en ligne n'est pas disponible pour le moment.",
+      "initFailed": "Impossible de lancer le paiement. Réessayez dans un instant.",
+      "currencyUnsupported": "Cette devise n'est pas acceptée pour le paiement en ligne.",
+      "notFound": "Paiement introuvable."
+    },
+    "promo": {
+      "invalid": "Code promo invalide.",
+      "expired": "Ce code promo a expiré ou n'est pas encore valable.",
+      "exhausted": "Ce code promo n'est plus disponible.",
+      "alreadyUsed": "Vous avez déjà utilisé ce code promo.",
+      "notApplicable": "Ce code ne s'applique pas à cet achat."
+    },
+    "referral": {
+      "disabled": "Le parrainage n'est pas activé.",
+      "alreadyApplied": "Vous avez déjà renseigné un code de parrainage.",
+      "invalidCode": "Code de parrainage invalide.",
+      "own": "Vous ne pouvez pas utiliser votre propre code."
+    },
+    "boost": {
+      "noCredits": "Vous n'avez plus de crédit de mise en avant."
+    },
+    "escrow": {
+      "unavailable": "L'achat protégé n'est pas disponible pour le moment.",
+      "notPaid": "L'acheteur n'a pas encore payé : attendez la confirmation du paiement avant de remettre l'article.",
+      "notProtected": "Cette commande n'est pas une commande protégée.",
+      "alreadyPaid": "Cette commande est déjà payée.",
+      "invalidState": "Action impossible dans l'état actuel de la commande.",
+      "managedByPlatform": "Le paiement de cette commande protégée est géré par AFRINOV."
+    },
+    "stats": {
+      "proRequired": "Les statistiques détaillées sont réservées aux comptes Pro."
     }
   },
   "notifications": {
@@ -181,6 +248,26 @@
       "disputed": {
         "title": "Litige ouvert",
         "body": "L'acheteur a signalé un problème sur la commande {ref}"
+      },
+      "escrowHeld": {
+        "title": "Paiement sécurisé",
+        "body": "Commande {ref} : l'acheteur a payé, AFRINOV garde les fonds. Vous pouvez remettre l'article."
+      },
+      "escrowPaid": {
+        "title": "Paiement reçu",
+        "body": "Votre paiement pour la commande {ref} est sécurisé jusqu'à la réception."
+      },
+      "escrowReleased": {
+        "title": "Fonds libérés",
+        "body": "Commande {ref} : {amount} {currency} vous seront reversés par AFRINOV."
+      },
+      "escrowPaidOut": {
+        "title": "Virement effectué",
+        "body": "Commande {ref} : {amount} {currency} ont été envoyés sur votre Mobile Money."
+      },
+      "escrowRefunded": {
+        "title": "Remboursement effectué",
+        "body": "Commande {ref} : {amount} {currency} vous ont été remboursés."
       }
     },
     "delivery": {
@@ -253,6 +340,14 @@
       "identityRejected": {
         "title": "Vérification refusée",
         "body": "Votre pièce d'identité a été refusée : {reason}"
+      },
+      "businessVerified": {
+        "title": "Entreprise vérifiée",
+        "body": "Votre document d'entreprise a été validé. Le badge « Entreprise vérifiée » est actif."
+      },
+      "businessRejected": {
+        "title": "Document d'entreprise refusé",
+        "body": "{reason}"
       }
     },
     "courier": {
@@ -285,6 +380,58 @@
       "newResults": {
         "title": "Nouvelles annonces",
         "body": "{count} nouvelle(s) annonce(s) pour « {name} »"
+      }
+    },
+    "billing": {
+      "subscriptionActivated": {
+        "title": "Abonnement activé",
+        "body": "Votre offre « {plan} » est active jusqu'au {date}"
+      },
+      "packActivated": {
+        "title": "Pack activé",
+        "body": "{credits} crédits de mise en avant ajoutés à votre compte"
+      }
+    },
+    "referral": {
+      "rewarded": {
+        "title": "Parrainage récompensé",
+        "body": "+{credits} crédits de mise en avant ajoutés à votre compte"
+      }
+    },
+    "ad": {
+      "paid": {
+        "title": "Paiement reçu",
+        "body": "Votre publicité « {title} » est en cours de vérification."
+      },
+      "approved": {
+        "title": "Publicité en ligne",
+        "body": "« {title} » est diffusée jusqu'au {date}."
+      },
+      "rejected": {
+        "title": "Publicité refusée",
+        "body": "« {title} » n'a pas été acceptée. {reason}"
+      }
+    },
+    "nudge": {
+      "expiring": {
+        "title": "Votre annonce expire bientôt",
+        "body": "« {listing} » se termine dans 2 jours. Renouvelez-la ou mettez-la en avant."
+      },
+      "noContact": {
+        "title": "Aucun contact pour l'instant",
+        "body": "« {listing} » a été vue {views} fois sans contact. Une mise en avant la remet en tête de liste."
+      },
+      "draft": {
+        "title": "Terminez votre annonce",
+        "body": "Votre brouillon « {listing} » n'attend plus que quelques détails pour être publié."
+      },
+      "trialEnding": {
+        "title": "Votre essai Pro se termine",
+        "body": "Gardez votre badge Pro et vos avantages : choisissez un abonnement avant la fin de l'essai."
+      },
+      "weekly": {
+        "title": "Votre semaine sur AFRINOV",
+        "body": "{views} vues et {contacts} contacts sur vos annonces ces 7 derniers jours."
       }
     }
   },

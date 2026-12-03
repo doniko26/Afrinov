@@ -242,6 +242,60 @@ enum PromotionStatus {
   CANCELLED
 }
 
+enum PlanKind {
+  PRO // Compte professionnel : boutique, plus d'annonces, badge « Pro »
+  RECRUITER // Recruteur : publier des offres d'emploi + accéder aux CV des talents
+  BOOST_PACK // Pack de crédits de mise en avant (achat unique)
+}
+
+enum SubscriptionStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum AdPlacement {
+  HOME_TOP // Haut de l'accueil
+  SEARCH_TOP // Haut des résultats de recherche
+  LISTING_BOTTOM // Bas d'une annonce
+  FEED_INLINE // Au milieu des résultats de recherche
+}
+
+enum AdStatus {
+  PENDING_PAYMENT // annonceur en libre-service : paiement attendu
+  PENDING_REVIEW // payée : le staff contrôle le visuel
+  ACTIVE
+  REJECTED
+}
+
+enum PaymentPurpose {
+  PROMOTION
+  SUBSCRIPTION
+  ORDER // achat protégé
+  AD
+}
+
+enum PayinStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+enum EscrowStatus {
+  HELD // argent encaissé par AFRINOV, en attente de la livraison
+  RELEASED // libéré : à reverser au vendeur
+  PAID_OUT // reversé au vendeur
+  REFUNDED // remboursé à l'acheteur
+}
+
+enum PromoKind {
+  PERCENT // réduction en %
+  FIXED // réduction fixe (dans la devise du code)
+  BOOST_CREDITS // offre des crédits de mise en avant
+}
+
 enum BannedTermAction {
   FLAG // passe l'annonce/le message en revue
   REJECT // refuse directement
@@ -253,7 +307,7 @@ enum BannedTermAction {
 
 model Currency {
   code      String   @id @db.VarChar(3) // ISO 4217 : XOF, GNF, NGN, GHS…
-  name      Json     // { fr, en, pt }
+  name      Json // { fr, en, pt }
   symbol    String
   decimals  Int      @default(0)
   isActive  Boolean  @default(true)
@@ -281,11 +335,11 @@ model ExchangeRate {
 model Country {
   code          String   @id @db.VarChar(2) // ISO 3166-1 alpha-2
   name          Json
-  dialCode      String   // +221
+  dialCode      String // +221
   flag          String?
   currencyCode  String   @db.VarChar(3)
   defaultLocale Locale   @default(fr)
-  phoneRegex    String?  // validation des numéros locaux
+  phoneRegex    String? // validation des numéros locaux
   isActive      Boolean  @default(true)
   sortOrder     Int      @default(0)
   createdAt     DateTime @default(now())
@@ -353,7 +407,7 @@ model User {
   googleId              String?            @unique
   firstName             String?
   lastName              String?
-  displayName           String             // pseudo public (comme Leboncoin)
+  displayName           String // pseudo public (comme Leboncoin)
   avatarUrl             String?
   bio                   String?            @db.VarChar(1000)
   jobTitle              String?            @db.VarChar(80)
@@ -370,6 +424,11 @@ model User {
   cityId                String?
   showPhone             Boolean            @default(false)
   identityStatus        VerificationStatus @default(NONE)
+  boostCredits          Int                @default(0) // crédits de mise en avant
+  referralCode          String?            @unique @db.VarChar(12)
+  referredById          String?
+  referralRewardedAt    DateTime?
+  trialUsedAt           DateTime?
   ratingAvg             Float              @default(0)
   ratingCount           Int                @default(0)
   failedLoginCount      Int                @default(0)
@@ -408,6 +467,13 @@ model User {
   professionalProfile ProfessionalProfile?
   jobApplications     JobApplication[]
   promotions          ListingPromotion[]
+  subscriptions       Subscription[]
+  businessDocuments   BusinessDocument[]
+  payins              Payin[]
+  promoRedemptions    PromoRedemption[]
+  adCampaigns         AdCampaign[]
+  referredBy          User?                @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals           User[]               @relation("Referral")
   blocking            UserBlock[]          @relation("Blocker")
   blockedBy           UserBlock[]          @relation("Blocked")
   auditLogs           AuditLog[]           @relation("AuditActor")
@@ -415,6 +481,7 @@ model User {
   @@index([status])
   @@index([countryCode, cityId])
   @@index([createdAt])
+  @@index([referredById])
 }
 
 model Role {
@@ -466,7 +533,7 @@ model Session {
   id         String    @id @default(cuid())
   userId     String
   tokenHash  String    @unique
-  family     String    // toutes les rotations d'une même connexion
+  family     String // toutes les rotations d'une même connexion
   userAgent  String?
   ip         String?
   expiresAt  DateTime
@@ -483,7 +550,7 @@ model Session {
 model OtpCode {
   id         String     @id @default(cuid())
   userId     String?
-  target     String     // email ou téléphone
+  target     String // email ou téléphone
   purpose    OtpPurpose
   codeHash   String
   attempts   Int        @default(0)
@@ -500,10 +567,30 @@ model OtpCode {
 model IdentityDocument {
   id              String             @id @default(cuid())
   userId          String
-  documentType    String             // ID_CARD, PASSPORT, DRIVER_LICENSE, CONSULAR_CARD…
+  documentType    String // ID_CARD, PASSPORT, DRIVER_LICENSE, CONSULAR_CARD…
   frontKey        String
   backKey         String?
   selfieKey       String?
+  status          VerificationStatus @default(PENDING)
+  rejectionReason String?
+  challengeCode   String? // code écrit à la main sur une feuille tenue avec la pièce (selfie)
+  checklist       Json? // contrôles du staff : visage, nom, validité, code
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+/// Documents d'entreprise (RCCM, NIF/NINEA/IFU, attestation fiscale…) — fichiers privés
+model BusinessDocument {
+  id              String             @id @default(cuid())
+  userId          String
+  docType         String // RCCM, TAX_ID, TRADE_LICENSE, ADDRESS_PROOF, OTHER
+  number          String?
+  fileKey         String
   status          VerificationStatus @default(PENDING)
   rejectionReason String?
   reviewedById    String?
@@ -513,6 +600,7 @@ model IdentityDocument {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status])
+  @@index([userId])
 }
 
 /// Boutique des comptes professionnels
@@ -524,7 +612,7 @@ model Shop {
   logoUrl     String?
   bannerUrl   String?
   description String?  @db.VarChar(2000)
-  legalId     String?  // RCCM, NINEA, IFU…
+  legalId     String? // RCCM, NINEA, IFU…
   website     String?
   address     String?
   isVerified  Boolean  @default(false)
@@ -554,10 +642,10 @@ model Category {
   id            String        @id @default(cuid())
   parentId      String?
   slug          String        @unique
-  name          Json          // { fr, en, pt }
+  name          Json // { fr, en, pt }
   description   Json?
-  icon          String?       // nom d'icône (lucide / material)
-  color         String?       // couleur de carte (hex)
+  icon          String? // nom d'icône (lucide / material)
+  color         String? // couleur de carte (hex)
   imageUrl      String?
   listingTypes  ListingType[] // types d'annonce autorisés
   minImages     Int           @default(0)
@@ -578,11 +666,11 @@ model Category {
 model CategoryAttribute {
   id           String        @id @default(cuid())
   categoryId   String
-  key          String        // ex : surface, rooms, mileage, cleared_customs
+  key          String // ex : surface, rooms, mileage, cleared_customs
   label        Json
   type         AttributeType
-  options      Json?         // [{ value, label: { fr, en, pt } }]
-  unit         String?       // m², km, cc…
+  options      Json? // [{ value, label: { fr, en, pt } }]
+  unit         String? // m², km, cc…
   min          Float?
   max          Float?
   isRequired   Boolean       @default(false)
@@ -619,8 +707,8 @@ model Listing {
   quantity          Int            @default(1)
   countryCode       String         @db.VarChar(2)
   cityId            String
-  neighborhood      String?        // quartier
-  landmark          String?        // point de repère ("derrière la mosquée…")
+  neighborhood      String? // quartier
+  landmark          String? // point de repère ("derrière la mosquée…")
   latitude          Float?
   longitude         Float?
   contactPhone      String?
@@ -628,6 +716,8 @@ model Listing {
   allowMessages     Boolean        @default(true)
   deliveryAvailable Boolean        @default(false)
   isFlagged         Boolean        @default(false) // détecté par les termes interdits
+  awaitingIdentity  Boolean        @default(false) // en attente de la validation d'identité du vendeur
+  flagReasons       String[]       @default([]) // motifs de signalement automatique
   viewCount         Int            @default(0)
   favoriteCount     Int            @default(0)
   contactCount      Int            @default(0)
@@ -660,6 +750,7 @@ model Listing {
   phoneReveals    PhoneReveal[]
   jobApplications JobApplication[]
   promotions      ListingPromotion[]
+  dailyStats      ListingDailyStat[]
 
   @@index([status, categoryId, bumpedAt])
   @@index([status, countryCode, cityId])
@@ -668,6 +759,8 @@ model Listing {
   @@index([latitude, longitude])
   @@index([featuredUntil])
   @@index([expiresAt])
+  @@index([status, publishedAt])
+  @@index([sellerId, createdAt])
 }
 
 model ListingImage {
@@ -679,7 +772,7 @@ model ListingImage {
   width      Int?
   height     Int?
   position   Int      @default(0)
-  roomLabel  String?  // pièce du logement : salon, chambre, cuisine, douche, cour…
+  roomLabel  String? // pièce du logement : salon, chambre, cuisine, douche, cour…
   caption    String?
   createdAt  DateTime @default(now())
 
@@ -796,7 +889,7 @@ model Order {
   listingId            String
   buyerId              String
   sellerId             String
-  offerMessageId       String?       // achat au prix d'une offre acceptée
+  offerMessageId       String? // achat au prix d'une offre acceptée
   quantity             Int           @default(1)
   unitPrice            Decimal       @db.Decimal(18, 2)
   deliveryFee          Decimal       @default(0) @db.Decimal(18, 2)
@@ -818,6 +911,15 @@ model Order {
   deliveredAt          DateTime?
   completedAt          DateTime?
   cancelledAt          DateTime?
+  // Achat protégé (séquestre)
+  isProtected          Boolean       @default(false)
+  escrowStatus         EscrowStatus?
+  platformFee          Decimal       @default(0) @db.Decimal(18, 2)
+  heldAt               DateTime?
+  releasedAt           DateTime?
+  payoutReference      String?
+  payoutAt             DateTime?
+  refundReference      String?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -827,9 +929,11 @@ model Order {
   deliveryCity City?            @relation("OrderDeliveryCity", fields: [deliveryCityId], references: [id])
   delivery     DeliveryRequest?
   reviews      Review[]
+  payins       Payin[]
 
   @@index([buyerId, status])
   @@index([sellerId, status])
+  @@index([isProtected, escrowStatus])
 }
 
 // -----------------------------------------------------------------------------
@@ -897,8 +1001,9 @@ model DeliveryRequest {
   packageSize          String         @default("MEDIUM") // SMALL, MEDIUM, LARGE, XL
   proposedFee          Decimal?       @db.Decimal(18, 2)
   agreedFee            Decimal?       @db.Decimal(18, 2)
+  platformFee          Decimal?       @db.Decimal(18, 2) // commission AFRINOV prélevée à la livraison
   currencyCode         String         @db.VarChar(3)
-  confirmationCodeHash String?        // code remis au destinataire
+  confirmationCodeHash String? // code remis au destinataire
   scheduledAt          DateTime?
   assignedAt           DateTime?
   pickedUpAt           DateTime?
@@ -947,11 +1052,11 @@ model Review {
   authorId   String
   targetId   String
   context    ReviewContext
-  sourceKey  String        // order:<id> | delivery:<id> | listing:<id>
+  sourceKey  String // order:<id> | delivery:<id> | listing:<id>
   orderId    String?
   deliveryId String?
   listingId  String?
-  rating     Int           // 1..5
+  rating     Int // 1..5
   comment    String?       @db.VarChar(1500)
   reply      String?       @db.VarChar(1500)
   repliedAt  DateTime?
@@ -1019,7 +1124,7 @@ model PushToken {
   id        String   @id @default(cuid())
   userId    String
   token     String   @unique
-  platform  String   // android, ios, web
+  platform  String // android, ios, web
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1033,14 +1138,14 @@ model PushToken {
 model ProfessionalProfile {
   id              String   @id @default(cuid())
   userId          String   @unique
-  headline        String   // "Électricien bâtiment", "Ingénieur génie civil"
+  headline        String // "Électricien bâtiment", "Ingénieur génie civil"
   summary         String?  @db.VarChar(3000)
   trades          String[] // métiers
   skills          String[]
   languages       String[]
   experienceYears Int      @default(0)
-  educationLevel  String?  // NONE, PRIMARY, SECONDARY, BAC, BAC_2, BAC_3, BAC_5, DOCTORATE, VOCATIONAL
-  availability    String?  // IMMEDIATE, ONE_WEEK, ONE_MONTH, NEGOTIABLE
+  educationLevel  String? // NONE, PRIMARY, SECONDARY, BAC, BAC_2, BAC_3, BAC_5, DOCTORATE, VOCATIONAL
+  availability    String? // IMMEDIATE, ONE_WEEK, ONE_MONTH, NEGOTIABLE
   expectedSalary  Decimal? @db.Decimal(18, 2)
   currencyCode    String?  @db.VarChar(3)
   cvUrl           String?
@@ -1131,6 +1236,7 @@ model ListingPromotion {
   currencyCode     String          @db.VarChar(3)
   paymentMethod    PaymentMethod
   paymentReference String?
+  paidWithCredit   Boolean         @default(false)
   startsAt         DateTime?
   endsAt           DateTime?
   validatedById    String?
@@ -1142,6 +1248,79 @@ model ListingPromotion {
   user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, endsAt])
+}
+
+/// Offres d'abonnement : compte Pro et Recruteur (prix et avantages gérés par l'admin)
+model SubscriptionPlan {
+  id                String   @id @default(cuid())
+  key               String   @unique
+  kind              PlanKind
+  name              Json
+  description       Json?
+  durationDays      Int
+  price             Decimal  @db.Decimal(18, 2)
+  currencyCode      String   @db.VarChar(3)
+  maxActiveListings Int? // plafond d'annonces actives accordé par l'offre (null = illimité)
+  includedBoosts    Int      @default(0) // crédits de mise en avant offerts à l'activation
+  isActive          Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  userId           String
+  planId           String
+  status           SubscriptionStatus @default(PENDING_PAYMENT)
+  amount           Decimal            @db.Decimal(18, 2)
+  currencyCode     String             @db.VarChar(3)
+  paymentMethod    PaymentMethod
+  paymentReference String?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  validatedById    String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status, endsAt])
+  @@index([status])
+}
+
+/// Bannières publicitaires vendues aux commerces et opérateurs (gérées par le staff)
+model AdCampaign {
+  id              String      @id @default(cuid())
+  title           String      @db.VarChar(120)
+  advertiser      String      @db.VarChar(120)
+  contact         String?     @db.VarChar(120)
+  imageUrl        String
+  imageKey        String?
+  targetUrl       String?
+  placement       AdPlacement @default(HOME_TOP)
+  countryCode     String?     @db.VarChar(2) // null = tous les pays
+  startsAt        DateTime
+  endsAt          DateTime
+  isActive        Boolean     @default(true)
+  priceAmount     Decimal?    @db.Decimal(18, 2) // montant facturé à l'annonceur (revenu)
+  currencyCode    String?     @db.VarChar(3)
+  notes           String?     @db.VarChar(500)
+  impressions     Int         @default(0)
+  clicks          Int         @default(0)
+  ownerId         String? // annonceur en libre-service
+  status          AdStatus    @default(ACTIVE)
+  rejectionReason String?     @db.VarChar(300)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  owner User? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([placement, isActive, status, startsAt, endsAt])
+  @@index([ownerId])
 }
 
 // -----------------------------------------------------------------------------
@@ -1160,7 +1339,7 @@ model AppSetting {
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?
-  action     String   // ex : user.suspend, listing.reject
+  action     String // ex : user.suspend, listing.reject
   entityType String
   entityId   String?
   metadata   Json?
@@ -1172,5 +1351,110 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+// -----------------------------------------------------------------------------
+//  PAIEMENTS EN LIGNE, CODES PROMO, STATISTIQUES, ANALYSE
+// -----------------------------------------------------------------------------
+
+/// Paiement en ligne (Mobile Money / carte) via un agrégateur (CinetPay)
+model Payin {
+  id            String         @id @default(cuid())
+  userId        String
+  purpose       PaymentPurpose
+  targetId      String // id de la promotion / souscription / commande / campagne
+  provider      String         @default("cinetpay") @db.VarChar(20)
+  transactionId String         @unique // identifiant envoyé à l'agrégateur
+  amount        Decimal        @db.Decimal(18, 2)
+  currencyCode  String         @db.VarChar(3)
+  status        PayinStatus    @default(PENDING)
+  paymentUrl    String?
+  method        String?        @db.VarChar(30) // OM, MOMO, WAVE, CARD…
+  failureReason String?        @db.VarChar(200)
+  paidAt        DateTime?
+  orderId       String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([purpose, targetId])
+  @@index([status, createdAt])
+}
+
+model PromoCode {
+  id           String    @id @default(cuid())
+  code         String    @unique @db.VarChar(30)
+  kind         PromoKind
+  value        Decimal   @db.Decimal(18, 2) // % / montant / nombre de crédits
+  currencyCode String?   @db.VarChar(3) // pour FIXED
+  maxUses      Int? // null = illimité
+  usedCount    Int       @default(0)
+  perUserLimit Int       @default(1)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  isActive     Boolean   @default(true)
+  note         String?   @db.VarChar(200)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  redemptions PromoRedemption[]
+}
+
+model PromoRedemption {
+  id        String   @id @default(cuid())
+  codeId    String
+  userId    String
+  purpose   String?  @db.VarChar(20)
+  discount  Decimal  @default(0) @db.Decimal(18, 2)
+  createdAt DateTime @default(now())
+
+  code PromoCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([codeId, userId])
+}
+
+/// Compteurs quotidiens par annonce (statistiques vendeur)
+model ListingDailyStat {
+  listingId    String
+  day          DateTime @db.Date
+  views        Int      @default(0)
+  contacts     Int      @default(0)
+  favorites    Int      @default(0)
+  phoneReveals Int      @default(0)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, day])
+  @@index([day])
+}
+
+/// Relances déjà envoyées (évite les doublons)
+model NudgeLog {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   @db.VarChar(40)
+  key       String   @db.VarChar(80)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, key])
+  @@index([createdAt])
+}
+
+/// Événements d'usage et erreurs (entonnoir, supervision)
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  name      String   @db.VarChar(60)
+  userId    String?
+  anonId    String?  @db.VarChar(64)
+  platform  String?  @db.VarChar(12)
+  props     Json?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
   @@index([createdAt])
 }

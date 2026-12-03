@@ -7,8 +7,11 @@ import { GeoService } from '../geo/geo.service';
 import { SettingsService } from '../settings/settings.service';
 import { StorageService } from '../storage/storage.service';
 import { ModerationService } from '../moderation/moderation.service';
+import { VerificationService } from '../verification/verification.service';
+import { BillingService } from '../billing/billing.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.service';
+import { StatsService } from '../stats/stats.service';
 import { E } from '../common/errors';
 import { humanReference } from '../common/utils/crypto.util';
 import { normalizePhone } from '../common/utils/text.util';
@@ -46,10 +49,13 @@ export class ListingsService {
     private readonly audit: AuditService,
     private readonly presenter: ListingPresenter,
     private readonly search: ListingsSearchService,
+    private readonly verification: VerificationService,
+    private readonly billing: BillingService,
+    private readonly stats: StatsService,
   ) {}
 
   // ================================================================ lecture
-  async detail(idOrRef: string, viewer: AuthUser | undefined, lang: Lang, currency?: string, viewerKey?: string) {
+  async detail(idOrRef: string, viewer: AuthUser | undefined, lang: Lang, currency?: string, viewerKey?: string, countViews = true) {
     const listing = await this.prisma.listing.findFirst({
       where: { OR: [{ id: idOrRef }, { reference: idOrRef.toUpperCase() }], deletedAt: null },
       include: LISTING_DETAIL_INCLUDE,
@@ -61,10 +67,21 @@ export class ListingsService {
     if (!publicStatuses.includes(listing.status) && !isOwner && !isStaff) throw E.notFound('errors.listing.notFound');
     if (listing.seller.status === 'BANNED' && !isStaff) throw E.notFound('errors.listing.notFound');
 
-    if (!isOwner && listing.status === ListingStatus.ACTIVE) await this.countView(listing.id, viewer?.id ?? viewerKey);
+    if (countViews && !isOwner && listing.status === ListingStatus.ACTIVE) await this.countView(listing.id, viewer?.id ?? viewerKey);
     const favoriteIds = await this.search.favoriteSet(viewer?.id, [listing.id]);
     const applications = await this.search.applicationMap(viewer?.id, [listing.id]);
     return this.presenter.detail(listing, { lang, currency, favoriteIds, applications, viewerId: viewer?.id, isStaff });
+  }
+
+  /** Plan du site : annonces en ligne (références + date de mise à jour) pour le référencement Google. */
+  async sitemap(limit = 5000) {
+    const rows = await this.prisma.listing.findMany({
+      where: { status: ListingStatus.ACTIVE, deletedAt: null, seller: { status: { not: 'BANNED' } } },
+      select: { reference: true, updatedAt: true },
+      orderBy: { bumpedAt: 'desc' },
+      take: Math.min(limit, 10000),
+    });
+    return rows.map((r) => ({ ref: r.reference, updatedAt: r.updatedAt }));
   }
 
   private async countView(listingId: string, key?: string): Promise<void> {
@@ -76,6 +93,7 @@ export class ListingsService {
     if (key && this.viewKeys.has(k)) return;
     this.viewKeys.add(k);
     await this.prisma.listing.update({ where: { id: listingId }, data: { viewCount: { increment: 1 } } }).catch(() => undefined);
+    this.stats.track(listingId, 'views');
   }
 
   async similar(id: string, lang: Lang, currency?: string, userId?: string) {
@@ -121,6 +139,7 @@ export class ListingsService {
 
   // ================================================================ écriture
   async create(user: AuthUser, dto: CreateListingDto, lang: Lang) {
+    await this.billing.assertCanPostJob(user, dto.type);
     const category = await this.categories.assertPublishable(dto.categoryId, dto.type);
     const city = await this.geo.getCity(dto.cityId);
     const country = await this.geo.getCountry(city.countryCode);
@@ -208,10 +227,13 @@ export class ListingsService {
     if (contentChanged && listing.status === ListingStatus.ACTIVE) {
       const res = await this.moderation.check(dto.title ?? listing.title, dto.description ?? listing.description);
       if (res.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, res.matches);
+      const extra = await this.moderation.autoFlags({ id, sellerId: listing.sellerId, title: dto.title ?? listing.title, description: dto.description ?? listing.description, categoryId });
       const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
-      if (res.action === 'FLAG' || pre) {
+      const flagged = res.action === 'FLAG' || extra.length > 0;
+      if (flagged || pre) {
         data.status = ListingStatus.PENDING_REVIEW;
-        data.isFlagged = res.action === 'FLAG';
+        data.isFlagged = flagged;
+        data.flagReasons = [...res.matches.map((m) => `term:${m}`), ...extra];
       }
     }
 
@@ -235,11 +257,16 @@ export class ListingsService {
       if (!u.phoneVerifiedAt) throw E.forbidden('errors.auth.phoneNotVerified');
     }
     await this.assertActiveQuota(user);
+    await this.billing.assertCanPostJob(user, listing.type);
+    // anti-arnaque : pièce d'identité + selfie obligatoires (annonce retenue tant que le staff n'a pas validé)
+    const { awaitingIdentity } = await this.verification.assertCanPublish(user);
 
     const res = await this.moderation.check(listing.title, listing.description);
     if (res.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, res.matches);
+    const extra = await this.moderation.autoFlags({ id, sellerId: listing.sellerId, title: listing.title, description: listing.description, categoryId: listing.categoryId });
+    const flagged = res.action === 'FLAG' || extra.length > 0;
     const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
-    const goesLive = !pre && res.action === 'NONE';
+    const goesLive = !pre && !flagged && !awaitingIdentity;
     const days = await this.settings.number('listing.durationDays');
     const now = new Date();
 
@@ -247,14 +274,16 @@ export class ListingsService {
       where: { id },
       data: {
         status: goesLive ? ListingStatus.ACTIVE : ListingStatus.PENDING_REVIEW,
-        isFlagged: res.action === 'FLAG',
+        isFlagged: flagged,
+        flagReasons: [...res.matches.map((m) => `term:${m}`), ...extra],
+        awaitingIdentity,
         rejectionReason: null,
         publishedAt: goesLive ? now : listing.publishedAt,
         bumpedAt: now,
         expiresAt: new Date(now.getTime() + days * 86_400_000),
       },
     });
-    return { id: updated.id, reference: updated.reference, status: updated.status, expiresAt: updated.expiresAt };
+    return { id: updated.id, reference: updated.reference, status: updated.status, expiresAt: updated.expiresAt, awaitingIdentity };
   }
 
   async markSold(user: AuthUser, id: string) {
@@ -374,6 +403,8 @@ export class ListingsService {
         this.prisma.phoneReveal.create({ data: { listingId: id, userId: user.id } }),
         this.prisma.listing.update({ where: { id }, data: { contactCount: { increment: 1 } } }),
       ]);
+      this.stats.track(id, 'contacts');
+      this.stats.track(id, 'phoneReveals');
     }
     const wa = listing.seller.whatsappNumber;
     return {
@@ -393,6 +424,7 @@ export class ListingsService {
         this.prisma.favorite.create({ data: { userId, listingId: id } }),
         this.prisma.listing.update({ where: { id }, data: { favoriteCount: { increment: 1 } } }),
       ]);
+      this.stats.track(id, 'favorites');
     }
     return { isFavorite: true };
   }
@@ -436,7 +468,7 @@ export class ListingsService {
     return {
       ...detail,
       isOwner: false,
-      moderation: { rejectionReason: listing.rejectionReason, isFlagged: listing.isFlagged, reportCount, openReports },
+      moderation: { rejectionReason: listing.rejectionReason, isFlagged: listing.isFlagged, flagReasons: listing.flagReasons, reportCount, openReports },
     };
   }
 
@@ -469,6 +501,7 @@ export class ListingsService {
     switch (action) {
       case 'approve':
       case 'restore': {
+        if (listing.awaitingIdentity) throw E.badRequest('errors.identity.listingAwaiting');
         const days = await this.settings.number('listing.durationDays');
         data = {
           status: ListingStatus.ACTIVE,
@@ -527,8 +560,7 @@ export class ListingsService {
   }
 
   private async assertActiveQuota(user: AuthUser) {
-    const key = user.accountType === AccountType.PROFESSIONAL ? 'listing.maxActiveProfessional' : 'listing.maxActivePersonal';
-    const max = await this.settings.number(key);
+    const max = await this.billing.activeQuota(user);
     const active = await this.prisma.listing.count({
       where: { sellerId: user.id, status: { in: [ListingStatus.ACTIVE, ListingStatus.PENDING_REVIEW] }, deletedAt: null },
     });

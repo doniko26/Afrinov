@@ -255,7 +255,7 @@ export class StorageService {
     for (const p of prefixes) {
       if (p.length > 1 && url.startsWith(p)) {
         // Cloudinary peut insérer un numéro de version (v1712345678/) devant la clé
-        return url.slice(p.length).replace(/^v\d+\//, '') || null;
+        return url.slice(p.length).replace(/^(?:[a-z]{1,3}_[\w.:-]+(?:,[a-z]{1,3}_[\w.:-]+)*)\//, '').replace(/^v\d+\//, '') || null;
       }
     }
     return null;
@@ -302,7 +302,9 @@ export class StorageService {
     if (this.driver === 's3') return `${this.s3PublicUrl}/${key}`;
     if (this.driver === 'cloudinary') {
       const { resource } = this.cloudinaryTarget(key);
-      return `${CLOUDINARY_CDN}/${this.cloudinary!.cloudName}/${resource}/upload/${key}`;
+      // f_auto,q_auto : Cloudinary sert le format le plus léger supporté (AVIF/WebP) — pages plus rapides sur réseau mobile
+      const optimize = resource === 'image' ? 'f_auto,q_auto/' : '';
+      return `${CLOUDINARY_CDN}/${this.cloudinary!.cloudName}/${resource}/upload/${optimize}${key}`;
     }
     return `${this.publicApiUrl}/uploads/${key}`;
   }

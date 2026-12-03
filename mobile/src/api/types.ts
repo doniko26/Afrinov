@@ -305,6 +305,8 @@ export interface Order {
   total: number | null;
   currency: string;
   payment: { method: PaymentMethod; status: PaymentStatus; reference: string | null };
+  /** Achat protégé : l'argent est gardé par AFRINOV jusqu'à la réception. */
+  escrow: { status: EscrowStatus | null; platformFee: number | null; sellerReceives: number | null; heldAt: string | null; releasedAt: string | null; payoutAt: string | null; canPay: boolean } | null;
   delivery: {
     mode: DeliveryMode;
     city: { id: string; name: string } | null;
@@ -422,6 +424,8 @@ export interface Talent {
   isOpenToWork: boolean;
   isPublic: boolean;
   cvUrl: string | null;
+  /** true : l'accès aux CV est réservé aux entreprises abonnées « Recruteur » */
+  cvLocked?: boolean;
 }
 
 export interface PromotionPlan {
@@ -440,4 +444,127 @@ export interface ApiErrorBody {
   code: string;
   message: string;
   details?: unknown;
+}
+
+export type VerificationState = 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type IdentityDocType = 'ID_CARD' | 'PASSPORT' | 'DRIVING_LICENSE' | 'RESIDENCE_PERMIT';
+export type BusinessDocType = 'RCCM' | 'TAX_ID' | 'TRADE_LICENSE' | 'ADDRESS_PROOF' | 'OTHER';
+
+export interface VerificationInfo {
+  required: boolean;
+  identity: {
+    status: VerificationState;
+    documentType: string | null;
+    rejectionReason: string | null;
+    submittedAt: string | null;
+    requireSelfie: boolean;
+    /** code à écrire sur une feuille pour le selfie (change chaque jour) */
+    challengeCode: string;
+  };
+  business: {
+    required: boolean;
+    documents: { id: string; docType: BusinessDocType; number: string | null; status: VerificationState; rejectionReason: string | null; createdAt: string }[];
+  };
+}
+
+export interface BillingConfig {
+  freeMode: boolean;
+  free: { promotions: boolean; proAccounts: boolean; recruiters: boolean; delivery: boolean; escrow: boolean; ads: boolean };
+  deliveryCommissionPct: number;
+  paymentInstructions: Record<string, { number: string; holder: string }>;
+  adsEnabled: boolean;
+  /** Paiement automatique (CinetPay) proposé ET configuré côté serveur. */
+  onlinePayment: boolean;
+  onlinePaymentConfigured: boolean;
+  escrow: { enabled: boolean; commissionPct: number };
+  trialDays: number;
+  referralCredits: number;
+  adsSelfService: { enabled: boolean; pricePerDay: Record<string, number>; currency: string; maxDays: number; free: boolean };
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  key: string;
+  kind: 'PRO' | 'RECRUITER' | 'BOOST_PACK';
+  name: string;
+  description: string | null;
+  durationDays: number;
+  maxActiveListings: number | null;
+  includedBoosts: number;
+  price: Money;
+  displayPrice: Money | null;
+}
+
+export interface Entitlements {
+  pro: { free: boolean; active: boolean; endsAt: string | null };
+  recruiter: { free: boolean; active: boolean; endsAt: string | null };
+  maxActiveListings: number;
+  boostCredits: number;
+  trial: { days: number; available: boolean };
+}
+
+export interface MySubscription {
+  id: string;
+  status: 'PENDING_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+  kind: 'PRO' | 'RECRUITER' | 'BOOST_PACK';
+  planName: string;
+  amount: Money;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+}
+
+export type AdPlacement = 'HOME_TOP' | 'SEARCH_TOP' | 'LISTING_BOTTOM' | 'FEED_INLINE';
+export interface AdBanner {
+  id: string;
+  title: string;
+  advertiser: string;
+  imageUrl: string;
+  hasLink: boolean;
+}
+
+export type EscrowStatus = 'HELD' | 'RELEASED' | 'PAID_OUT' | 'REFUNDED';
+
+/** Paiement en ligne initié (CinetPay). */
+export interface PaymentInit { id: string; paymentUrl: string; amount: number; currency: string }
+export type PayinStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED';
+export interface PaymentState {
+  id: string;
+  status: PayinStatus;
+  purpose: 'PROMOTION' | 'SUBSCRIPTION' | 'ORDER' | 'AD';
+  targetId: string;
+  amount: number;
+  currency: string;
+  paymentUrl: string | null;
+}
+
+export interface ReferralInfo { enabled: boolean; code: string | null; rewardCredits: number; invited: number; rewarded: number; boostCredits: number; alreadyReferred: boolean }
+export interface PromoQuote { code: string; discount: number; finalAmount: number; currency: string }
+
+export interface StatTotals { views: number; contacts: number; favorites: number; phoneReveals: number }
+export interface SellerStats {
+  detailed: boolean;
+  days: number;
+  activeListings: number;
+  lifetime: { views: number; favorites: number; contacts: number };
+  totals: StatTotals;
+  trend: { views: number | null; contacts: number | null; favorites: number | null };
+  conversionPct: number;
+  series: { day: string; views: number; contacts: number; favorites: number }[];
+  top: { id: string; title: string; views: number; contacts: number; favorites: number }[];
+}
+
+export type MyAdStatus = 'PENDING_PAYMENT' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED';
+export interface MyAd {
+  id: string;
+  title: string;
+  placement: AdPlacement;
+  status: MyAdStatus;
+  rejectionReason: string | null;
+  imageUrl: string;
+  startsAt: string;
+  endsAt: string;
+  impressions: number;
+  clicks: number;
+  price: { amount: number | null; currency: string | null } | null;
 }

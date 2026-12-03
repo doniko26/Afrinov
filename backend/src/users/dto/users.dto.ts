@@ -33,4 +33,10 @@ export class IdentityDto {
   @IsString()
   @MaxLength(30)
   documentType: string;
+
+  @ApiPropertyOptional({ description: 'Code du jour écrit sur la feuille tenue lors du selfie' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  challengeCode?: string;
 }

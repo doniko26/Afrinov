@@ -107,7 +107,7 @@ export class AdminUsersController {
   @RequirePermissions(PERMISSIONS.USERS_VERIFY_IDENTITY)
   @Post('identity/:docId/decision')
   identityDecision(@CurrentUser() user: AuthUser, @Param('docId') docId: string, @Body() dto: IdentityDecisionDto) {
-    return this.users.identityDecision(user, docId, dto.status, dto.reason);
+    return this.users.identityDecision(user, docId, dto.status, dto.reason, dto.checklist);
   }
 
   @RequirePermissions(PERMISSIONS.USERS_VIEW)

@@ -19,6 +19,7 @@ import { CategoryShortcuts } from '@/components/listing/CategoryShortcuts';
 import { CategoryPicker } from '@/components/listing/CategoryPicker';
 import { LocationPicker } from '@/components/listing/LocationPicker';
 import { ListingCard, ListingGrid } from '@/components/listing/ListingCard';
+import { AdBanner } from '@/components/AdBanner';
 
 export default function Home() {
   const { t } = useT();
@@ -87,6 +88,8 @@ export default function Home() {
             <Chip icon="map-marker-outline" label={country ? `${country.flag ?? ''} ${country.name}` : t('search.location')} selected={Boolean(country)} onPress={() => setLocOpen(true)} />
             <Chip icon="crosshairs-gps" label={t('home.aroundMe')} onPress={() => router.navigate({ pathname: '/search', params: { near: '1' } })} />
           </ScrollView>
+
+          <AdBanner placement="HOME_TOP" />
 
           {/* Raccourcis catégories */}
           <View style={{ gap: 10 }}>

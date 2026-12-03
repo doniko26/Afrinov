@@ -6,6 +6,11 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SavedSearchesService } from '../listings/saved-searches.service';
 import { OrdersService } from '../orders/orders.service';
 import { PromotionsService } from '../promotions/promotions.service';
+import { BillingService } from '../billing/billing.service';
+import { PaymentsService } from '../payments/payments.service';
+import { NudgesService } from '../nudges/nudges.service';
+import { StatsService } from '../stats/stats.service';
+import { AnalyticsService } from '../analytics/analytics.service';
 
 /**
  * Tâches planifiées. En déploiement multi-instances, n'activer le planificateur
@@ -22,6 +27,11 @@ export class SchedulerService {
     private readonly savedSearches: SavedSearchesService,
     private readonly orders: OrdersService,
     private readonly promotions: PromotionsService,
+    private readonly billing: BillingService,
+    private readonly payments: PaymentsService,
+    private readonly nudges: NudgesService,
+    private readonly stats: StatsService,
+    private readonly analytics: AnalyticsService,
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR)
@@ -47,6 +57,13 @@ export class SchedulerService {
   }
 
   @Cron(CronExpression.EVERY_HOUR)
+  async expireSubscriptions(): Promise<void> {
+    if (!this.enabled) return;
+    const n = await this.billing.expire();
+    if (n) this.logger.log(`${n} abonnement(s) expiré(s)`);
+  }
+
+  @Cron(CronExpression.EVERY_HOUR)
   async expirePromotions(): Promise<void> {
     if (!this.enabled) return;
     const n = await this.promotions.expire();
@@ -58,6 +75,30 @@ export class SchedulerService {
     if (!this.enabled) return;
     const n = await this.orders.autoComplete();
     if (n) this.logger.log(`${n} commande(s) clôturée(s) automatiquement`);
+  }
+
+  /** Paiements en ligne dont la notification s'est perdue : on relit leur état chez CinetPay. */
+  @Cron(CronExpression.EVERY_10_MINUTES)
+  async reconcilePayments(): Promise<void> {
+    if (!this.enabled) return;
+    const n = await this.payments.reconcile();
+    if (n) this.logger.log(`${n} paiement(s) en ligne régularisé(s)`);
+  }
+
+  /** Commandes protégées acceptées mais jamais payées : annulées, le stock est remis en vente. */
+  @Cron(CronExpression.EVERY_HOUR)
+  async cancelUnpaidProtected(): Promise<void> {
+    if (!this.enabled) return;
+    const n = await this.orders.cancelUnpaidProtected();
+    if (n) this.logger.log(`${n} commande(s) protégée(s) non payée(s) annulée(s)`);
+  }
+
+  /** Relances aux vendeurs : annonce qui expire, aucun contact, brouillon, fin d'essai, bilan du lundi. */
+  @Cron('30 9 * * *', { timeZone: 'Africa/Abidjan' })
+  async nudgeSellers(): Promise<void> {
+    if (!this.enabled) return;
+    const out = await this.nudges.run();
+    this.logger.log(`Relances envoyées : ${JSON.stringify(out)}`);
   }
 
   /** Alertes de recherches sauvegardées : chaque matin (heure GMT, Afrique de l'Ouest). */
@@ -76,6 +117,7 @@ export class SchedulerService {
       this.prisma.session.deleteMany({ where: { OR: [{ expiresAt: { lt: new Date() } }, { revokedAt: { lt: old } }] } }),
       this.prisma.otpCode.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } }),
     ]);
-    this.logger.log(`Nettoyage : ${sessions.count} session(s), ${otps.count} code(s)`);
+    const [events, nudges, stats] = await Promise.all([this.analytics.purge(), this.nudges.purge(), this.stats.purge()]);
+    this.logger.log(`Nettoyage : ${sessions.count} session(s), ${otps.count} code(s), ${events.count} événement(s), ${nudges.count} relance(s), ${stats.count} stat(s)`);
   }
 }

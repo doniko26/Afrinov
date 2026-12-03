@@ -242,10 +242,17 @@ export default function ListingDetailPage() {
             </div>
           </Card>
 
-          {mod.rejectionReason || mod.reportCount > 0 ? (
+          {mod.rejectionReason || mod.reportCount > 0 || (mod.flagReasons?.length ?? 0) > 0 ? (
             <Section title={t('listings.moderation')} icon={<ShieldAlert className="size-4" />} delay={60}>
               <div className="space-y-2">
                 {mod.rejectionReason ? <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-dark">{t('listings.rejection', { reason: mod.rejectionReason })}</div> : null}
+                {mod.flagReasons?.length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {mod.flagReasons.map((r) => (
+                      <Badge key={r} tone="warning">{r.startsWith('term:') ? t('listings.flag.term', { term: r.slice(5) }) : t(`listings.flag.${r}` as never)}</Badge>
+                    ))}
+                  </div>
+                ) : null}
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
                   <Flag className="size-4 text-warning" />
                   {mod.reportCount ? `${t('listings.reportsCount', { n: mod.reportCount })} · ${t('listings.openReports', { n: mod.openReports })}` : t('listings.noReports')}

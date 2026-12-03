@@ -126,6 +126,73 @@
     "currency": {
       "notFound": "Currency not found",
       "rateMissing": "Missing exchange rate for {code}"
+    },
+    "identity": {
+      "required": "To publish, verify your identity first (ID document + selfie).",
+      "alreadyVerified": "Your identity is already verified.",
+      "alreadyPending": "Your file is already being reviewed.",
+      "backRequired": "Please also add the back of the ID document.",
+      "selfieRequired": "A selfie holding your ID document is required.",
+      "invalidChallenge": "The daily code is invalid or expired: reopen the verification screen.",
+      "checklistIncomplete": "Tick every check before approving.",
+      "reasonRequired": "Please give the reason for the rejection.",
+      "listingAwaiting": "This listing is waiting for its author's identity validation."
+    },
+    "business": {
+      "documentsRequired": "Business account: send at least one company document (registration, tax ID…) to publish.",
+      "professionalOnly": "Business accounts only.",
+      "tooManyPending": "Too many documents awaiting review."
+    },
+    "billing": {
+      "planNotFound": "Plan not found.",
+      "notFound": "Payment not found.",
+      "professionalOnly": "Subscriptions are reserved for business accounts.",
+      "alreadyPending": "A request for this plan is already awaiting validation.",
+      "referenceRequired": "Enter your Mobile Money transaction reference.",
+      "recruiterRequired": "To publish a job offer, subscribe to the Recruiter plan.",
+      "trialUnavailable": "The free trial is not offered right now.",
+      "trialUsed": "You have already used the free trial.",
+      "freeModeNoPack": "Boost packs are not sold during the free period: all promotions are already free."
+    },
+    "ads": {
+      "invalidDates": "The end date must be after the start date.",
+      "notForSale": "This placement is not for sale.",
+      "selfServiceOff": "Buying advertising is not open right now.",
+      "tooLong": "A campaign cannot exceed {max} days.",
+      "tooManyPending": "You already have several campaigns pending."
+    },
+    "payment": {
+      "unavailable": "Online payment is not available right now.",
+      "initFailed": "Could not start the payment. Please try again shortly.",
+      "currencyUnsupported": "This currency is not accepted for online payment.",
+      "notFound": "Payment not found."
+    },
+    "promo": {
+      "invalid": "Invalid promo code.",
+      "expired": "This promo code has expired or is not valid yet.",
+      "exhausted": "This promo code is no longer available.",
+      "alreadyUsed": "You have already used this promo code.",
+      "notApplicable": "This code does not apply to this purchase."
+    },
+    "referral": {
+      "disabled": "Referral is not enabled.",
+      "alreadyApplied": "You have already entered a referral code.",
+      "invalidCode": "Invalid referral code.",
+      "own": "You cannot use your own code."
+    },
+    "boost": {
+      "noCredits": "You have no boost credits left."
+    },
+    "escrow": {
+      "unavailable": "Protected purchase is not available right now.",
+      "notPaid": "The buyer has not paid yet: wait for the payment confirmation before handing over the item.",
+      "notProtected": "This order is not a protected order.",
+      "alreadyPaid": "This order is already paid.",
+      "invalidState": "Action not possible in the current state of the order.",
+      "managedByPlatform": "Payment for this protected order is handled by AFRINOV."
+    },
+    "stats": {
+      "proRequired": "Detailed statistics are reserved for Pro accounts."
     }
   },
   "notifications": {
@@ -181,6 +248,26 @@
       "disputed": {
         "title": "Dispute opened",
         "body": "The buyer reported a problem with order {ref}"
+      },
+      "escrowHeld": {
+        "title": "Payment secured",
+        "body": "Order {ref}: the buyer has paid and AFRINOV holds the funds. You can hand over the item."
+      },
+      "escrowPaid": {
+        "title": "Payment received",
+        "body": "Your payment for order {ref} is secured until you receive the item."
+      },
+      "escrowReleased": {
+        "title": "Funds released",
+        "body": "Order {ref}: AFRINOV will pay you {amount} {currency}."
+      },
+      "escrowPaidOut": {
+        "title": "Transfer sent",
+        "body": "Order {ref}: {amount} {currency} were sent to your Mobile Money."
+      },
+      "escrowRefunded": {
+        "title": "Refund issued",
+        "body": "Order {ref}: {amount} {currency} were refunded to you."
       }
     },
     "delivery": {
@@ -253,6 +340,14 @@
       "identityRejected": {
         "title": "Verification rejected",
         "body": "Your ID document was rejected: {reason}"
+      },
+      "businessVerified": {
+        "title": "Business verified",
+        "body": "Your company document was approved. The “Verified business” badge is now active."
+      },
+      "businessRejected": {
+        "title": "Company document rejected",
+        "body": "{reason}"
       }
     },
     "courier": {
@@ -285,6 +380,58 @@
       "newResults": {
         "title": "New listings",
         "body": "{count} new listing(s) for \"{name}\""
+      }
+    },
+    "billing": {
+      "subscriptionActivated": {
+        "title": "Subscription active",
+        "body": "Your “{plan}” plan is active until {date}"
+      },
+      "packActivated": {
+        "title": "Pack activated",
+        "body": "{credits} boost credits added to your account"
+      }
+    },
+    "referral": {
+      "rewarded": {
+        "title": "Referral rewarded",
+        "body": "+{credits} boost credits added to your account"
+      }
+    },
+    "ad": {
+      "paid": {
+        "title": "Payment received",
+        "body": "Your ad “{title}” is being reviewed."
+      },
+      "approved": {
+        "title": "Ad is live",
+        "body": "“{title}” runs until {date}."
+      },
+      "rejected": {
+        "title": "Ad rejected",
+        "body": "“{title}” was not accepted. {reason}"
+      }
+    },
+    "nudge": {
+      "expiring": {
+        "title": "Your listing expires soon",
+        "body": "“{listing}” ends in 2 days. Renew it or boost it."
+      },
+      "noContact": {
+        "title": "No contact yet",
+        "body": "“{listing}” was viewed {views} times without any contact. A boost puts it back at the top."
+      },
+      "draft": {
+        "title": "Finish your listing",
+        "body": "Your draft “{listing}” only needs a few details to go live."
+      },
+      "trialEnding": {
+        "title": "Your Pro trial is ending",
+        "body": "Keep your Pro badge and perks: choose a plan before the trial ends."
+      },
+      "weekly": {
+        "title": "Your week on AFRINOV",
+        "body": "{views} views and {contacts} contacts on your listings in the last 7 days."
       }
     }
   },

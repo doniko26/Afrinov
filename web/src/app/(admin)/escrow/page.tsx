@@ -1,0 +1,105 @@
+'use client';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowDownToLine, Banknote, Hourglass, Phone, ShieldCheck, Undo2 } from 'lucide-react';
+import { useState } from 'react';
+import { Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination, ReasonDialog, Segmented, StatCard } from '@/components/ui';
+import { useT } from '@/i18n';
+import { api } from '@/lib/api';
+import { formatDate, formatMoney } from '@/lib/format';
+import { useAuth } from '@/lib/store';
+import type { EscrowOrder, EscrowPage, EscrowView } from '@/lib/types';
+
+const VIEWS: EscrowView[] = ['held', 'payout', 'refund', 'dispute', 'done'];
+
+export default function EscrowPage() {
+  const { t, lang } = useT();
+  const can = useAuth((s) => s.can);
+  const qc = useQueryClient();
+  const [view, setView] = useState<EscrowView>('payout');
+  const [page, setPage] = useState(1);
+  const [action, setAction] = useState<{ kind: 'payout' | 'refund'; order: EscrowOrder } | null>(null);
+  const list = useQuery({
+    queryKey: ['escrow', { view, page }],
+    queryFn: () => api<EscrowPage>('/admin/escrow', { query: { view, page, limit: 12 } }),
+    placeholderData: keepPreviousData,
+  });
+  const manage = can('promotions.manage');
+  const sum = list.data?.summary;
+  const money = (rows: { currency: string; amount: number }[]) => (rows.length ? rows.map((r) => formatMoney(r.amount, r.currency, lang)).join(' · ') : '—');
+
+  return (
+    <>
+      <PageHeader title={t('escrow.title')} subtitle={t('escrow.subtitle')} />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard icon={<ShieldCheck />} label={t('escrow.stat.held')} value={sum ? <span className="text-xl sm:text-2xl">{money(sum.held)}</span> : '…'} tone="info" />
+        <StatCard icon={<Banknote />} label={t('escrow.stat.toPayout')} value={sum ? <span className="text-xl sm:text-2xl">{money(sum.toPayout)}</span> : '…'} tone="success" hint={sum && sum.toPayout.length ? t('escrow.stat.fees', { amount: sum.toPayout.map((r) => formatMoney(r.fees, r.currency, lang)).join(' · ') }) : undefined} />
+        <StatCard icon={<Undo2 />} label={t('escrow.stat.toRefund')} value={sum?.toRefund ?? '…'} tone="warning" />
+        <StatCard icon={<AlertTriangle />} label={t('escrow.stat.disputes')} value={sum?.disputes ?? '…'} tone="danger" />
+      </div>
+      <div className="mb-4 overflow-x-auto pb-1">
+        <Segmented value={view} onChange={(v) => { setView(v as EscrowView); setPage(1); }} options={VIEWS.map((v) => ({ value: v, label: t(`escrow.view.${v}` as const) }))} />
+      </div>
+      {list.isError ? (
+        <ErrorState onRetry={() => list.refetch()} />
+      ) : !list.data ? (
+        <ListSkeleton />
+      ) : list.data.items.length === 0 ? (
+        <EmptyState icon={<Hourglass className="size-9" />} title={t('escrow.empty')} body={t('escrow.emptyBody')} />
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+            {list.data.items.map((o) => (
+              <Card key={o.id} className="anim-rise flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  {o.listing.thumbUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={o.listing.thumbUrl} alt="" className="size-14 shrink-0 rounded-2xl object-cover" />
+                  ) : (
+                    <div className="size-14 shrink-0 rounded-2xl bg-bg" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="truncate font-extrabold text-ink-strong">{o.listing.title}</div>
+                    <div className="text-xs text-ink-soft">#{o.reference} · {formatDate(o.dates.createdAt, lang, true)}</div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge tone="primary">{o.escrow?.status ?? '—'}</Badge>
+                  <Badge>{o.status}</Badge>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-2xl bg-bg px-2 py-2"><div className="text-sm font-extrabold text-ink-strong">{formatMoney(o.total, o.currency, lang)}</div><div className="text-[10px] font-bold uppercase text-ink-soft">{t('escrow.total')}</div></div>
+                  <div className="rounded-2xl bg-bg px-2 py-2"><div className="text-sm font-extrabold text-warning">{formatMoney(o.escrow?.platformFee ?? 0, o.currency, lang)}</div><div className="text-[10px] font-bold uppercase text-ink-soft">{t('escrow.fee')}</div></div>
+                  <div className="rounded-2xl bg-bg px-2 py-2"><div className="text-sm font-extrabold text-success">{formatMoney(o.escrow?.sellerReceives ?? 0, o.currency, lang)}</div><div className="text-[10px] font-bold uppercase text-ink-soft">{t('escrow.sellerGets')}</div></div>
+                </div>
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex items-center gap-2"><span className="w-20 shrink-0 text-xs font-bold uppercase text-ink-soft">{t('escrow.buyer')}</span><span className="truncate font-bold text-ink">{o.buyer.displayName}</span>{o.buyerContact ? <a href={`tel:${o.buyerContact}`} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-primary"><Phone className="size-3.5" />{o.buyerContact}</a> : null}</div>
+                  <div className="flex items-center gap-2"><span className="w-20 shrink-0 text-xs font-bold uppercase text-ink-soft">{t('escrow.seller')}</span><span className="truncate font-bold text-ink">{o.seller.displayName}</span>{o.sellerContact ? <a href={`tel:${o.sellerContact}`} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-primary"><Phone className="size-3.5" />{o.sellerContact}</a> : null}</div>
+                </div>
+                {o.payoutReference || o.refundReference ? <div className="rounded-2xl border border-dashed border-line-strong px-4 py-2 font-mono text-[12px] font-bold text-ink-strong">{o.payoutReference ?? o.refundReference}</div> : null}
+                {manage && (view === 'payout' || view === 'refund' || view === 'dispute') ? (
+                  <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+                    {view !== 'refund' ? <Button small icon={<ArrowDownToLine className="size-4" />} onClick={() => setAction({ kind: 'payout', order: o })}>{t('escrow.payout')}</Button> : null}
+                    {view !== 'payout' ? <Button small variant="secondary" icon={<Undo2 className="size-4" />} onClick={() => setAction({ kind: 'refund', order: o })}>{t('escrow.refund')}</Button> : null}
+                  </div>
+                ) : null}
+              </Card>
+            ))}
+          </div>
+          <Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} onPage={setPage} />
+        </div>
+      )}
+      {action ? (
+        <ReasonDialog
+          title={t(action.kind === 'payout' ? 'escrow.payout' : 'escrow.refund')}
+          body={t(action.kind === 'payout' ? 'escrow.payoutBody' : 'escrow.refundBody', { amount: formatMoney(action.kind === 'payout' ? action.order.escrow?.sellerReceives ?? 0 : action.order.total, action.order.currency, lang), name: action.kind === 'payout' ? action.order.seller.displayName : action.order.buyer.displayName })}
+          confirmLabel={t('common.confirm')}
+          tone="primary"
+          required={false}
+          label={t('escrow.reference')}
+          onSubmit={(reference) => api(`/admin/escrow/${action.order.id}/${action.kind}`, { method: 'POST', body: { reference: reference || undefined } }).then(() => { void qc.invalidateQueries({ queryKey: ['escrow'] }); })}
+          onClose={() => setAction(null)}
+        />
+      ) : null}
+    </>
+  );
+}
