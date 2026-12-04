@@ -1,13 +1,16 @@
 /** Dictionnaire source (français). Les autres langues doivent avoir exactement les mêmes clés. */
 export const fr = {
   // ---- général
-  'app.name': 'AFRINOV',
+  'app.name': 'Ardo',
   'app.admin': 'Administration',
   'common.save': 'Enregistrer',
   'common.cancel': 'Annuler',
   'common.confirm': 'Confirmer',
   'common.delete': 'Supprimer',
   'common.edit': 'Modifier',
+  'monet.readOnlyHint': 'Réglages verrouillés. Appuyez sur « Modifier » pour changer les interrupteurs et les montants.',
+  'monet.editingHint': 'Modification en cours : chaque interrupteur ou montant enregistré s’applique aussitôt.',
+  'monet.editFinish': 'Terminer',
   'common.add': 'Ajouter',
   'common.create': 'Créer',
   'common.close': 'Fermer',
@@ -95,7 +98,7 @@ export const fr = {
 
   // ---- connexion
   'login.title': 'Espace administrateur',
-  'login.subtitle': 'Connectez-vous pour gérer la plateforme AFRINOV.',
+  'login.subtitle': 'Connectez-vous pour gérer la plateforme Ardo.',
   'login.email': 'Adresse e-mail',
   'login.password': 'Mot de passe',
   'login.submit': 'Se connecter',
@@ -104,7 +107,7 @@ export const fr = {
   'login.hide': 'Masquer',
   'login.logout': 'Se déconnecter',
   'login.secure': 'Connexion sécurisée — toutes les actions sont journalisées.',
-  'pwa.installTitle': 'Installer AFRINOV Admin',
+  'pwa.installTitle': 'Installer Ardo Admin',
   'pwa.installBody': 'Ouvrez l’administration en un geste depuis votre écran d’accueil, en plein écran.',
   'pwa.install': 'Installer',
   'pwa.later': 'Plus tard',
@@ -601,6 +604,8 @@ export const fr = {
   'profile.accessBody': '{n} permission(s) accordée(s) par vos rôles. Seul un administrateur peut les modifier.',
   'profile.allAccess': 'Accès complet à la plateforme',
   'profile.unsaved': 'Non enregistré',
+  'profile.readOnlyHint': 'Vos informations sont verrouillées. Appuyez sur « Modifier » pour les changer.',
+  'profile.editing': 'Modification en cours',
   'profile.discard': 'Annuler',
   'profile.saved': 'Profil mis à jour',
   'profile.nameRequired': 'Le nom affiché doit comporter 2 à 40 caractères.',

@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "AFRINOV",
+    "name": "Ardo",
     "slug": "afrinov",
     "owner": "afrinov",
-    "scheme": "afrinov",
+    "scheme": "ardo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -41,14 +41,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "AFRINOV accède à vos photos pour illustrer vos annonces.",
-          "cameraPermission": "AFRINOV utilise l’appareil photo pour photographier vos articles et vos pièces."
+          "photosPermission": "Ardo accède à vos photos pour illustrer vos annonces.",
+          "cameraPermission": "Ardo utilise l’appareil photo pour photographier vos articles et vos pièces."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AFRINOV utilise votre position pour afficher les annonces autour de vous et le suivi des livraisons."
+          "locationWhenInUsePermission": "Ardo utilise votre position pour afficher les annonces autour de vous et le suivi des livraisons."
         }
       ]
     ],

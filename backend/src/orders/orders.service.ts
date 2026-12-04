@@ -61,7 +61,7 @@ export class OrdersService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    // paiement en ligne confirmé → l'argent est gardé par AFRINOV (séquestre)
+    // paiement en ligne confirmé → l'argent est gardé par Ardo (séquestre)
     this.payments.registerHandler(PaymentPurpose.ORDER, async (p) => {
       await this.onEscrowPaid(p.targetId, p.id);
     });
@@ -345,7 +345,7 @@ export class OrdersService implements OnModuleInit {
   }
 
   // ---------------------------------------------------------------- achat protégé (séquestre)
-  /** Commission AFRINOV sur le montant des articles (0 pendant la gratuité). */
+  /** Commission Ardo sur le montant des articles (0 pendant la gratuité). */
   private async escrowFee(itemsTotal: number): Promise<number> {
     if (await isFree(this.settings, 'escrow')) return 0;
     const pct = await this.settings.number('escrow.commissionPct');
@@ -381,7 +381,7 @@ export class OrdersService implements OnModuleInit {
       orderId: order.id,
       amount: toNumber(order.totalAmount)!,
       currencyCode: order.currencyCode,
-      description: `AFRINOV – commande ${order.reference}`,
+      description: `Ardo – commande ${order.reference}`,
     });
     await this.prisma.order.update({ where: { id }, data: { paymentStatus: PaymentStatus.PENDING } });
     return { payment };

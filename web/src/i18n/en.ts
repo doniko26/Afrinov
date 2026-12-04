@@ -1,12 +1,15 @@
 import type { TKey } from './fr';
 
 export const en: Record<TKey, string> = {
-  'app.name': 'AFRINOV',
+  'app.name': 'Ardo',
   'app.admin': 'Administration',
   'common.save': 'Save',
   'common.cancel': 'Cancel',
   'common.confirm': 'Confirm',
   'common.delete': 'Delete',
+  'monet.readOnlyHint': 'Settings are locked. Press “Edit” to change switches and amounts.',
+  'monet.editingHint': 'Editing: every switch or amount you save applies immediately.',
+  'monet.editFinish': 'Finish',
   'common.edit': 'Edit',
   'common.add': 'Add',
   'common.create': 'Create',
@@ -93,7 +96,7 @@ export const en: Record<TKey, string> = {
   'reviews.visibility': 'Visibility',
 
   'login.title': 'Administrator area',
-  'login.subtitle': 'Sign in to manage the AFRINOV platform.',
+  'login.subtitle': 'Sign in to manage the Ardo platform.',
   'login.email': 'E-mail address',
   'login.password': 'Password',
   'login.submit': 'Sign in',
@@ -102,7 +105,7 @@ export const en: Record<TKey, string> = {
   'login.hide': 'Hide',
   'login.logout': 'Sign out',
   'login.secure': 'Secure sign-in — every action is logged.',
-  'pwa.installTitle': 'Install AFRINOV Admin',
+  'pwa.installTitle': 'Install Ardo Admin',
   'pwa.installBody': 'Open the admin in one tap from your home screen, full screen.',
   'pwa.install': 'Install',
   'pwa.later': 'Later',
@@ -582,6 +585,8 @@ export const en: Record<TKey, string> = {
   'profile.accessBody': '{n} permission(s) granted by your roles. Only an administrator can change them.',
   'profile.allAccess': 'Full platform access',
   'profile.unsaved': 'Unsaved changes',
+  'profile.readOnlyHint': 'Your details are locked. Press “Edit” to change them.',
+  'profile.editing': 'Editing',
   'profile.discard': 'Discard',
   'profile.saved': 'Profile updated',
   'profile.nameRequired': 'The display name must be 2 to 40 characters.',

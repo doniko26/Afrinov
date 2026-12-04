@@ -1,4 +1,4 @@
-# Garde l'API AFRINOV éveillée sur l'offre gratuite de Render (elle s'endort après 15 min sans requête).
+# Garde l'API Ardo éveillée sur l'offre gratuite de Render (elle s'endort après 15 min sans requête).
 # Le ping vise /health/ping : il ne touche pas à la base Neon, qui peut donc se mettre en veille.
 name: keep-alive
 on:

@@ -160,7 +160,7 @@ export class DeliveriesService {
       include: DELIVERY_INCLUDE,
     });
 
-    // le code part chez le destinataire (notification si acheteur AFRINOV + SMS)
+    // le code part chez le destinataire (notification si acheteur Ardo + SMS)
     if (buyerId) {
       await this.notifications.notify({
         userId: buyerId,
@@ -251,7 +251,7 @@ export class DeliveriesService {
     if (!d.confirmationCodeHash || !safeEqual(d.confirmationCodeHash, hashToken(code, this.pepper))) {
       throw E.badRequest('errors.delivery.invalidCode');
     }
-    // commission AFRINOV (0 pendant la période de gratuité)
+    // commission Ardo (0 pendant la période de gratuité)
     const platformFee = await this.billing.deliveryCommission(Number(d.agreedFee ?? d.proposedFee ?? 0));
     await this.prisma.$transaction([
       this.prisma.deliveryRequest.update({ where: { id }, data: { status: DeliveryStatus.DELIVERED, deliveredAt: new Date(), platformFee: platformFee > 0 ? platformFee : null } }),

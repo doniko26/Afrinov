@@ -1,4 +1,4 @@
-# AFRINOV — API backend
+# ARDO — API backend
 
 Marketplace d'annonces pour l'Afrique de l'Ouest (dans l'esprit de Leboncoin) : immobilier, terrains, véhicules, motos, tricycles, emploi et CV, artisans, techniciens, ingénieurs, produits du quotidien, et mise en relation avec des livreurs externes.
 
@@ -143,7 +143,7 @@ Protections : un admin ne peut pas agir sur son propre compte ; seul un super-ad
 ## 6. Temps réel (Socket.IO)
 
 ```js
-const socket = io('https://api.afrinov.com/realtime', { auth: { token: accessToken } });
+const socket = io('https://votre-api.onrender.com/realtime', { auth: { token: accessToken } });
 socket.on('message:new', ...)          // nouveau message
 socket.on('message:updated', ...)      // offre acceptée / refusée
 socket.on('conversation:read', ...)    // accusé de lecture

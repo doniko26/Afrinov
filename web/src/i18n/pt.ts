@@ -1,12 +1,15 @@
 import type { TKey } from './fr';
 
 export const pt: Record<TKey, string> = {
-  'app.name': 'AFRINOV',
+  'app.name': 'Ardo',
   'app.admin': 'Administração',
   'common.save': 'Guardar',
   'common.cancel': 'Cancelar',
   'common.confirm': 'Confirmar',
   'common.delete': 'Eliminar',
+  'monet.readOnlyHint': 'Definições bloqueadas. Prima «Editar» para alterar interruptores e valores.',
+  'monet.editingHint': 'A editar: cada interruptor ou valor guardado aplica-se de imediato.',
+  'monet.editFinish': 'Concluir',
   'common.edit': 'Editar',
   'common.add': 'Adicionar',
   'common.create': 'Criar',
@@ -93,7 +96,7 @@ export const pt: Record<TKey, string> = {
   'reviews.visibility': 'Visibilidade',
 
   'login.title': 'Área de administração',
-  'login.subtitle': 'Inicie sessão para gerir a plataforma AFRINOV.',
+  'login.subtitle': 'Inicie sessão para gerir a plataforma Ardo.',
   'login.email': 'Endereço de e-mail',
   'login.password': 'Palavra-passe',
   'login.submit': 'Iniciar sessão',
@@ -102,7 +105,7 @@ export const pt: Record<TKey, string> = {
   'login.hide': 'Ocultar',
   'login.logout': 'Terminar sessão',
   'login.secure': 'Ligação segura — todas as ações ficam registadas.',
-  'pwa.installTitle': 'Instalar AFRINOV Admin',
+  'pwa.installTitle': 'Instalar Ardo Admin',
   'pwa.installBody': 'Abra a administração num toque a partir do ecrã inicial, em ecrã inteiro.',
   'pwa.install': 'Instalar',
   'pwa.later': 'Mais tarde',
@@ -582,6 +585,8 @@ export const pt: Record<TKey, string> = {
   'profile.accessBody': '{n} permissão(ões) concedida(s) pelas suas funções. Só um administrador as pode alterar.',
   'profile.allAccess': 'Acesso total à plataforma',
   'profile.unsaved': 'Por guardar',
+  'profile.readOnlyHint': 'Os seus dados estão bloqueados. Prima «Editar» para os alterar.',
+  'profile.editing': 'A editar',
   'profile.discard': 'Descartar',
   'profile.saved': 'Perfil atualizado',
   'profile.nameRequired': 'O nome apresentado deve ter 2 a 40 carateres.',

@@ -1,7 +1,7 @@
 import { Platform, TextStyle, ViewStyle } from 'react-native';
 
 /**
- * Design system AFRINOV — inspiré des écrans de référence :
+ * Design system ARDO — inspiré des écrans de référence :
  * bandeau indigo doux, textes bleu ardoise, boutons pilule verts,
  * cartes blanches très arrondies, illustrations pastel.
  */

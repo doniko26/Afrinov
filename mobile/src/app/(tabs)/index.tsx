@@ -64,7 +64,7 @@ export default function Home() {
             </PressableScale>
             <View style={{ flex: 1 }}>
               <AppText variant="h2" color={colors.white} numberOfLines={1} style={{ fontFamily: 'Nunito_800ExtraBold', textTransform: user ? 'uppercase' : 'none' }}>
-                {user ? user.displayName : 'AFRINOV'}
+                {user ? user.displayName : 'ARDO'}
               </AppText>
               <AppText variant="small" color="rgba(255,255,255,0.85)" numberOfLines={1}>
                 {user ? t('home.hello', { name: user.firstName ?? '' }).trim() : t('home.guest')}

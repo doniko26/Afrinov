@@ -26,7 +26,7 @@ function resolveGoogleServicesFile(): string | undefined {
   // Sur EAS, on prévient dans les logs du build plutôt que de produire une appli muette en silence.
   if (process.env.EAS_BUILD === 'true' && process.env.EAS_BUILD_PLATFORM === 'android') {
     console.warn(
-      '[afrinov] google-services.json introuvable : les notifications push Android ne fonctionneront pas. ' +
+      '[ardo] google-services.json introuvable : les notifications push Android ne fonctionneront pas. ' +
         'Créez la variable EAS GOOGLE_SERVICES_JSON (type fichier).',
     );
   }
@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: config.name ?? 'AFRINOV',
+    name: config.name ?? 'Ardo',
     slug: config.slug ?? 'afrinov',
     plugins,
     android: {

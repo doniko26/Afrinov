@@ -6,7 +6,7 @@ export const LOGO_ORANGE = '#F59A23';
 const SWOOSH = 'M206 766 C338 520 612 384 856 374 C668 458 520 606 364 802 C300 806 238 794 206 766 Z';
 
 /**
- * Logo AFRINOV : un « A » blanc traversé d'une courbe orange, sur losange bleu nuit.
+ * Logo ARDO : un « A » blanc traversé d'une courbe orange, sur losange bleu nuit.
  * `tile="none"` ne dessine que le A + la courbe (à poser sur un fond bleu nuit).
  */
 export function Logo({ size = 56, tile = 'diamond' }: { size?: number; tile?: 'diamond' | 'none' }) {
@@ -18,7 +18,7 @@ export function Logo({ size = 56, tile = 'diamond' }: { size?: number; tile?: 'd
     </>
   );
   return (
-    <Svg width={size} height={size} viewBox="0 0 1024 1024" accessibilityLabel="AFRINOV">
+    <Svg width={size} height={size} viewBox="0 0 1024 1024" accessibilityLabel="ARDO">
       {tile === 'diamond' ? (
         <>
           <G transform="rotate(45 512 512)">

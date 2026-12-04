@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BadgeDollarSign, Crown, Megaphone, Package, Pencil, PanelTop, Plus, Rocket, Save, ShieldCheck, Sparkles, Truck, Users2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { LocalizedInput, cleanLocalized } from '@/components/localized';
-import { Badge, Button, Card, cn, EmptyState, ErrorState, Field, InfoBox, Input, ListSkeleton, Modal, PageHeader, Section, Segmented, Select, StatCard, Switch } from '@/components/ui';
+import { Badge, Button, Card, cn, EmptyState, ErrorState, EditToggle, Field, InfoBox, Input, ListSkeleton, Modal, PageHeader, Section, Segmented, Select, StatCard, Switch } from '@/components/ui';
 import { useT } from '@/i18n';
 import type { TKey } from '@/i18n';
 import { api } from '@/lib/api';
@@ -43,7 +43,10 @@ export default function MonetizationPage() {
 function SettingsTab() {
   const { t, lang } = useT();
   const can = useAuth((s) => s.can);
-  const canEdit = can('settings.manage');
+  const canManage = can('settings.manage');
+  // champs fermés par défaut : interrupteurs, montants et numéros ne changent qu'après « Modifier »
+  const [editing, setEditing] = useState(false);
+  const canEdit = canManage && editing;
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<SettingRow[]>('/admin/settings') });
   const revenue = useQuery({ queryKey: ['billing-revenue'], queryFn: () => api<RevenueSummary>('/admin/billing/revenue') });
   const set = useAction((v: { key: string; value: unknown }) => ({ path: `/admin/settings/${encodeURIComponent(v.key)}`, method: 'PATCH', body: { value: v.value } }), { invalidate: [['settings'], ['billing-revenue']], success: 'settings.saved' });
@@ -60,6 +63,12 @@ function SettingsTab() {
 
   return (
     <div className="space-y-4">
+      {canManage ? (
+        <div className="anim-rise flex items-center justify-between gap-3 rounded-[22px] border border-line bg-white px-4 py-3 shadow-sm">
+          <span className="min-w-0 text-sm font-semibold text-ink-soft">{editing ? t('monet.editingHint') : t('monet.readOnlyHint')}</span>
+          <EditToggle editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} label={t('common.edit')} doneLabel={t('monet.editFinish')} icon={<Pencil className="size-4" />} />
+        </div>
+      ) : null}
       {/* Interrupteur principal */}
       <div className={cn('anim-rise relative overflow-hidden rounded-[28px] p-5 text-white shadow-pop sm:p-7', free ? 'bg-gradient-to-br from-[#4f7a1f] via-[#6f9a35] to-[#9bbd4f]' : 'bg-gradient-to-br from-[#12307a] via-[#1f4bb0] to-[#3b82f6]')}>
         <span className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-white/10 blur-2xl" />

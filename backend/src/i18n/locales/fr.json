@@ -189,7 +189,7 @@
       "notProtected": "Cette commande n'est pas une commande protégée.",
       "alreadyPaid": "Cette commande est déjà payée.",
       "invalidState": "Action impossible dans l'état actuel de la commande.",
-      "managedByPlatform": "Le paiement de cette commande protégée est géré par AFRINOV."
+      "managedByPlatform": "Le paiement de cette commande protégée est géré par Ardo."
     },
     "stats": {
       "proRequired": "Les statistiques détaillées sont réservées aux comptes Pro."
@@ -251,7 +251,7 @@
       },
       "escrowHeld": {
         "title": "Paiement sécurisé",
-        "body": "Commande {ref} : l'acheteur a payé, AFRINOV garde les fonds. Vous pouvez remettre l'article."
+        "body": "Commande {ref} : l'acheteur a payé, Ardo garde les fonds. Vous pouvez remettre l'article."
       },
       "escrowPaid": {
         "title": "Paiement reçu",
@@ -259,7 +259,7 @@
       },
       "escrowReleased": {
         "title": "Fonds libérés",
-        "body": "Commande {ref} : {amount} {currency} vous seront reversés par AFRINOV."
+        "body": "Commande {ref} : {amount} {currency} vous seront reversés par Ardo."
       },
       "escrowPaidOut": {
         "title": "Virement effectué",
@@ -430,28 +430,28 @@
         "body": "Gardez votre badge Pro et vos avantages : choisissez un abonnement avant la fin de l'essai."
       },
       "weekly": {
-        "title": "Votre semaine sur AFRINOV",
+        "title": "Votre semaine sur Ardo",
         "body": "{views} vues et {contacts} contacts sur vos annonces ces 7 derniers jours."
       }
     }
   },
   "mail": {
     "verifyEmail": {
-      "subject": "Votre code de confirmation AFRINOV",
+      "subject": "Votre code de confirmation Ardo",
       "body": "Votre code de confirmation est {code}. Il expire dans {minutes} minutes."
     },
     "resetPassword": {
       "subject": "Réinitialisation de votre mot de passe",
       "body": "Votre code de réinitialisation est {code}. Il expire dans {minutes} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail."
     },
-    "footer": "L'équipe AFRINOV — ne communiquez jamais ce code.",
+    "footer": "L'équipe Ardo — ne communiquez jamais ce code.",
     "notice": {
       "hello": "Bonjour {name},",
       "tagline": "La marketplace de l'Afrique de l'Ouest",
       "cta": "Ouvrir dans l'application",
-      "ctaHint": "Le bouton ne s'ouvre pas ? Lancez simplement l'application AFRINOV.",
-      "footer": "Vous recevez cet e-mail car les notifications par e-mail sont activées sur votre compte AFRINOV. Vous pouvez les gérer à tout moment dans les paramètres de l'application.",
-      "security": "AFRINOV ne vous demandera jamais votre mot de passe ni un code par e-mail ou par téléphone.",
+      "ctaHint": "Le bouton ne s'ouvre pas ? Lancez simplement l'application Ardo.",
+      "footer": "Vous recevez cet e-mail car les notifications par e-mail sont activées sur votre compte Ardo. Vous pouvez les gérer à tout moment dans les paramètres de l'application.",
+      "security": "Ardo ne vous demandera jamais votre mot de passe ni un code par e-mail ou par téléphone.",
       "codeHint": "Saisissez ce code dans l'application pour continuer.",
       "tips": {
         "JOB_APPLICATION": "Ouvrez votre annonce pour consulter son profil, son CV et sa lettre de motivation. Un retour rapide (présélection ou message) augmente fortement vos chances de recruter le bon candidat : les meilleurs profils sont souvent contactés par plusieurs recruteurs.",
@@ -469,7 +469,7 @@
     }
   },
   "sms": {
-    "verifyPhone": "AFRINOV : votre code est {code}"
+    "verifyPhone": "Ardo : votre code est {code}"
   },
   "enums": {
     "ApplicationStatus": {

@@ -1,50 +1,62 @@
-AFRINOV - Revenus & performance (lot complet)
-=============================================
+ARDO — RENOMMAGE COMPLET (AFRINOV → ARDO)
+==========================================
 
-CE QUE CONTIENT CE LOT
- 1. Paiement automatique Mobile Money / carte (CinetPay) pour : mises en avant, abonnements, packs de boosts, achats protégés, publicités.
- 2. Pages web publiques partageables (/a/<réf>, /c/<catégorie>, /v/<pays>/<ville>) avec aperçu WhatsApp/Facebook, sitemap.xml et robots.txt.
- 3. Relances automatiques (annonce qui expire, sans contact, brouillon oublié, fin d'essai, résumé hebdo du lundi).
- 4. Statistiques vendeur (Pro = détail 30 jours + meilleures annonces).
- 5. Achat protégé (séquestre) avec commission, reversement / remboursement suivis dans l'admin.
- 6. Essai Pro gratuit (14 jours, réglable, une seule fois par compte).
- 7. Codes promo (pourcentage, montant fixe, boosts offerts).
- 8. Parrainage (le parrain ET le filleul gagnent des boosts quand le filleul fait vérifier son identité).
- 9. Packs de boosts + boosts inclus dans les abonnements.
-10. Publicités en libre-service (le vendeur achète une bannière ; un employé la valide).
-11. Publicités « dans la liste » (une ligne sponsorisée toutes les 3 lignes de résultats).
-12. Bouton WhatsApp direct sur les annonces.
-13. Images allégées (f_auto,q_auto Cloudinary), index base de données.
-14. Mesure d'usage anonyme (entonnoir publication, recherches, erreurs) + page Admin > Analytics ; alerte optionnelle par webhook.
-15. Modération automatique : téléphone / e-mail dans le texte, doublons, texte copié -> annonce signalée pour contrôle.
-    (Pas d'analyse des PHOTOS : aucune lecture de texte dans les images.)
+Le logo (losange bleu nuit, « A » blanc, courbe orange) est conservé tel quel.
+Le « A » de ARDO correspond d'ailleurs à celui du logo.
 
-DÉPLOIEMENT (dans cet ordre)
- A) BACKEND (Render)
-    - Variables à ajouter (voir backend/.env.example) :
-        CINETPAY_API_KEY, CINETPAY_SITE_ID   (compte marchand CinetPay : cinetpay.com)
-        PUBLIC_SITE_URL                      (ex. https://afrinov.vercel.app)
-        ERROR_WEBHOOK_URL                    (facultatif : Slack/Discord/Teams pour être alerté des erreurs 5xx)
-    - Redéployer : la migration 20261203200000_growth_payments_escrow s'applique toute seule (prisma migrate deploy).
-    - Sans les clés CinetPay, l'appli reste 100 % fonctionnelle en paiement manuel (le paiement en ligne est simplement masqué).
- B) WEB (Vercel)
-    - Ajouter NEXT_PUBLIC_SITE_URL (même valeur que PUBLIC_SITE_URL), puis redéployer.
-    - Nouveaux menus : Achats protégés, Codes promo, Analytics & erreurs ; onglet « En ligne (auto) » dans Paiements à valider ;
-      validation des publicités (Valider / Refuser) ; réglages étendus dans Monétisation.
-    - Les rôles existants ne reçoivent PAS de nouvelles permissions : tout passe par les permissions déjà présentes
-      (promotions.manage, orders.view_all, dashboard.view).
- C) MOBILE (EAS)
-    - Ajouter EXPO_PUBLIC_SITE_URL (voir mobile/.env.example), puis nouveau build EAS.
-    - Nouveaux écrans : paiement (suivi automatique), statistiques, parrainage & codes promo, mes publicités, packs de boosts, essai Pro.
+Comment appliquer : copiez les dossiers backend/ mobile/ web/ (et .github/) par-dessus votre projet.
+Aucune migration Prisma, aucune nouvelle dépendance.
 
-À SAVOIR / LIMITES
- - CinetPay n'a PAS pu être testé en conditions réelles depuis ici : faites un premier paiement test de petit montant.
-   L'état d'un paiement est toujours revérifié auprès de CinetPay (jamais cru sur la seule notification).
- - Achat protégé : l'argent est encaissé par CinetPay ; le reversement au vendeur et les remboursements se font
-   MANUELLEMENT depuis Admin > Achats protégés (vous envoyez le Mobile Money puis cliquez sur « Reverser » avec la référence).
- - Un code promo est consommé à la création de la demande de paiement (pas de restitution si le paiement échoue).
- - Pas de Sentry : les erreurs (serveur + appli) remontent dans Admin > Analytics, et par webhook si ERROR_WEBHOOK_URL est défini.
- - Les liens https des annonces s'ouvrent dans le navigateur ; l'ouverture directe dans l'appli demande une configuration
-   de liens universels (assetlinks / apple-app-site-association) non incluse.
- - Tout reste GRATUIT par défaut : Admin > Monétisation (Mode gratuit) pilote chaque fonction (y compris achat protégé et publicités).
- - Correction au passage : les statistiques vendeur sont servies sur /me/insights (et non /me/stats qui existait déjà).
+1) CE QUI A CHANGÉ
+------------------
+Mobile
+- Nom affiché de l'application : « Ardo » (app.json, app.config.ts) + textes des permissions (photos, caméra, position).
+- NOUVEAU schéma de lien profond : ardo://  (avant : afrinov://). Ex. ardo://payment/<id>.
+- Tous les textes FR / EN / PT (accueil, partage, escrow, livreurs, parrainage, etc.), écran Réglages, illustrations, canal de notifications Android « ARDO ».
+Backend
+- E-mails (en-tête ARDO, pied de page, objets), SMS de vérification, notifications, résumé hebdomadaire (FR/EN/PT).
+- Ponts « ouvrir dans l'application » (open.controller.ts et payments.controller.ts) : ils ouvrent maintenant ardo://.
+- Réglage plateforme « platform.name », descriptions de paiements CinetPay (« Ardo – commande … »), message WhatsApp, Swagger, alertes d'erreur.
+Web (admin + pages publiques)
+- Titre, manifest PWA, SEO / OpenGraph, page de connexion, menu, page hors connexion, textes légaux (FR/EN/PT), bouton « Contacter le vendeur dans Ardo ».
+- Service worker passé en version « ardo-admin-v2 » : le cache de l'ancienne version est purgé automatiquement.
+Docs : README et .env.example.
+
+2) CE QUI A ÉTÉ GARDÉ VOLONTAIREMENT (pour ne rien casser)
+-----------------------------------------------------------
+- mobile/app.json : slug, owner, bundleIdentifier / package (com.afrinov.app) et projectId EAS.
+  Les changer crée une AUTRE application pour EAS / Google Play / App Store. Tant que vous n'avez pas publié sur les stores,
+  vous pouvez les changer (voir section 3, point 6). Après publication, c'est définitif.
+- Clés de stockage locales (afrinov.session, afrinov.prefs, afrinov.anon, afrinov.pushToken, afrinov.admin) : les renommer
+  déconnecterait tous les utilisateurs.
+- JWT issuer « afrinov » : le changer invaliderait tous les jetons actifs.
+- Noms internes : Postgres / docker-compose, noms de paquets npm, e-mail anonymisé @deleted.afrinov.
+- URL techniques actuelles : afrinov-api.onrender.com (Render, workflow keep-alive, app.json) et afrinov-phi.vercel.app (Vercel).
+  Elles continuent de fonctionner tant que vous ne renommez pas les services.
+- Adresses e-mail par défaut (admin@afrinov.com, no-reply@afrinov.com, support@afrinov.com) : changer ADMIN_EMAIL créerait un
+  second compte admin au prochain seed. Remplacez-les par votre vraie adresse via les variables d'environnement.
+
+3) À FAIRE À L'EXTÉRIEUR (dans l'ordre conseillé)
+-------------------------------------------------
+1. Vérifier le nom : « Ardo » est aussi une marque belge de légumes surgelés (information issue de mes connaissances, non vérifiée par recherche).
+   Vérifiez INPI / OAPI (classes logiciels et services en ligne 9, 35, 42), le Play Store, l'App Store et la disponibilité des domaines
+   (ardo.app, ardo.africa, getardo.com, ardo-market.com, etc.).
+2. Domaine : achetez-le, puis ajoutez-le dans Vercel (Settings → Domains) et mettez à jour les variables ci-dessous.
+3. Render : variables PUBLIC_SITE_URL (nouveau domaine web), MAIL_FROM (ex. "ARDO <no-reply@votre-domaine>"), ADMIN_DISPLAY_NAME.
+   Vous pouvez aussi renommer le service ; dans ce cas, mettez à jour l'URL dans .github/workflows/keep-alive.yml,
+   mobile/app.json (extra.apiUrl) et EXPO_PUBLIC_API_URL / NEXT_PUBLIC_API_URL.
+4. Vercel : NEXT_PUBLIC_SITE_URL = nouveau domaine ; renommer le projet si souhaité.
+5. EAS / Expo : EXPO_PUBLIC_SITE_URL, EXPO_PUBLIC_LEGAL_URL = nouveau domaine. Nouveau build natif OBLIGATOIRE
+   (le schéma ardo:// et le nom de l'application sont natifs : une mise à jour OTA ne suffit pas).
+6. Avant la première publication sur les stores seulement : changer bundleIdentifier / package (ex. com.ardo.app),
+   slug et owner dans mobile/app.json, puis refaire `eas init`. Adaptez aussi les clients OAuth Google / Firebase (google-services.json)
+   à ce nouvel identifiant.
+7. Anciens liens e-mail déjà envoyés avec afrinov:// : ils ne s'ouvriront plus dans la nouvelle version de l'application
+   (l'ancienne continue de les gérer).
+8. Réglage « platform.name » déjà en base : le seed ne l'écrase pas. Mettez « ARDO » (et l'e-mail de support) dans l'admin web → Paramètres.
+9. Réseaux sociaux, WhatsApp Business, CinetPay (nom du site marchand) : à renommer.
+
+4) VÉRIFICATIONS FAITES
+-----------------------
+- tsc backend, mobile et web : 0 erreur ; next build : OK.
+- Plus aucune occurrence de « afrinov:// » dans le code ; seules les valeurs internes listées en section 2 restent.

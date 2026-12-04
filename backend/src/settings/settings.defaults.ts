@@ -10,7 +10,7 @@ export interface SettingDefinition {
 }
 
 export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
-  'platform.name': { value: 'AFRINOV', description: 'Nom de la plateforme', isPublic: true },
+  'platform.name': { value: 'ARDO', description: 'Nom de la plateforme', isPublic: true },
   'platform.supportEmail': { value: 'support@afrinov.com', description: 'E-mail du support', isPublic: true },
   'platform.supportWhatsapp': { value: '', description: 'Numéro WhatsApp du support', isPublic: true },
   'platform.defaultLocale': { value: 'fr', description: 'Langue par défaut', isPublic: true },
@@ -47,7 +47,7 @@ export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
   'monetization.free.proAccounts': { value: false, description: 'Compte Pro gratuit même hors mode gratuit global', isPublic: true },
   'monetization.free.recruiters': { value: false, description: 'Offres d\'emploi et accès aux talents gratuits même hors mode gratuit global', isPublic: true },
   'monetization.free.delivery': { value: false, description: 'Aucune commission sur les livraisons même hors mode gratuit global', isPublic: true },
-  'monetization.deliveryCommissionPct': { value: 10, description: 'Commission AFRINOV sur chaque livraison (% du tarif convenu), appliquée hors gratuité', isPublic: true },
+  'monetization.deliveryCommissionPct': { value: 10, description: 'Commission Ardo sur chaque livraison (% du tarif convenu), appliquée hors gratuité', isPublic: true },
   'monetization.freeProMaxActive': { value: 10, description: "Annonces actives max d'un compte professionnel sans abonnement Pro (hors gratuité)", isPublic: true },
   'monetization.paymentInstructions': {
     value: { 'Orange Money': { number: '', holder: '' }, Wave: { number: '', holder: '' }, 'MTN MoMo': { number: '', holder: '' }, 'Moov Money': { number: '', holder: '' } },
@@ -60,8 +60,8 @@ export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
   'monetization.trialDays': { value: 14, description: "Durée de l'essai Pro offert (jours, une seule fois par compte professionnel ; 0 = désactivé)", isPublic: true },
   'referral.rewardCredits': { value: 2, description: 'Crédits de mise en avant offerts au parrain ET au filleul quand le filleul est vérifié (0 = parrainage désactivé)', isPublic: true },
   'payments.auto.enabled': { value: true, description: "Autoriser le paiement en ligne automatique (Mobile Money / carte). Nécessite CINETPAY_API_KEY et CINETPAY_SITE_ID côté serveur", isPublic: true },
-  'escrow.enabled': { value: true, description: 'Proposer « Achat protégé » : AFRINOV garde le paiement jusqu\'à la réception', isPublic: true },
-  'escrow.commissionPct': { value: 5, description: "Commission AFRINOV sur un achat protégé (% du montant des articles), hors gratuité", isPublic: true },
+  'escrow.enabled': { value: true, description: 'Proposer « Achat protégé » : Ardo garde le paiement jusqu\'à la réception', isPublic: true },
+  'escrow.commissionPct': { value: 5, description: "Commission Ardo sur un achat protégé (% du montant des articles), hors gratuité", isPublic: true },
   'escrow.payWithinHours': { value: 48, description: "Délai pour payer une commande protégée acceptée, passé ce délai elle est annulée", isPublic: true },
   'ads.selfService.enabled': { value: true, description: 'Les annonceurs peuvent acheter une bannière eux-mêmes depuis l\'application', isPublic: true },
   'ads.currency': { value: 'XOF', description: 'Devise de facturation des publicités', isPublic: true },

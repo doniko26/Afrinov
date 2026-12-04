@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 /**
- * L'administration est une application 100 % côté client (SPA) qui parle à l'API AFRINOV.
+ * L'administration est une application 100 % côté client (SPA) qui parle à l'API Ardo.
  * Pour un hébergement statique (Nginx, S3, Netlify…), décommentez `output: 'export'`.
  */
 const nextConfig: NextConfig = {

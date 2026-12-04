@@ -189,7 +189,7 @@
       "notProtected": "This order is not a protected order.",
       "alreadyPaid": "This order is already paid.",
       "invalidState": "Action not possible in the current state of the order.",
-      "managedByPlatform": "Payment for this protected order is handled by AFRINOV."
+      "managedByPlatform": "Payment for this protected order is handled by Ardo."
     },
     "stats": {
       "proRequired": "Detailed statistics are reserved for Pro accounts."
@@ -251,7 +251,7 @@
       },
       "escrowHeld": {
         "title": "Payment secured",
-        "body": "Order {ref}: the buyer has paid and AFRINOV holds the funds. You can hand over the item."
+        "body": "Order {ref}: the buyer has paid and Ardo holds the funds. You can hand over the item."
       },
       "escrowPaid": {
         "title": "Payment received",
@@ -259,7 +259,7 @@
       },
       "escrowReleased": {
         "title": "Funds released",
-        "body": "Order {ref}: AFRINOV will pay you {amount} {currency}."
+        "body": "Order {ref}: Ardo will pay you {amount} {currency}."
       },
       "escrowPaidOut": {
         "title": "Transfer sent",
@@ -430,28 +430,28 @@
         "body": "Keep your Pro badge and perks: choose a plan before the trial ends."
       },
       "weekly": {
-        "title": "Your week on AFRINOV",
+        "title": "Your week on Ardo",
         "body": "{views} views and {contacts} contacts on your listings in the last 7 days."
       }
     }
   },
   "mail": {
     "verifyEmail": {
-      "subject": "Your AFRINOV confirmation code",
+      "subject": "Your Ardo confirmation code",
       "body": "Your confirmation code is {code}. It expires in {minutes} minutes."
     },
     "resetPassword": {
       "subject": "Reset your password",
       "body": "Your reset code is {code}. It expires in {minutes} minutes. If you did not request this, ignore this email."
     },
-    "footer": "The AFRINOV team — never share this code.",
+    "footer": "The Ardo team — never share this code.",
     "notice": {
       "hello": "Hello {name},",
       "tagline": "The West African marketplace",
       "cta": "Open in the app",
-      "ctaHint": "The button doesn't open? Just launch the AFRINOV app.",
-      "footer": "You are receiving this email because email notifications are enabled on your AFRINOV account. You can manage them at any time in the app settings.",
-      "security": "AFRINOV will never ask for your password or a code by email or phone.",
+      "ctaHint": "The button doesn't open? Just launch the Ardo app.",
+      "footer": "You are receiving this email because email notifications are enabled on your Ardo account. You can manage them at any time in the app settings.",
+      "security": "Ardo will never ask for your password or a code by email or phone.",
       "codeHint": "Enter this code in the app to continue.",
       "tips": {
         "JOB_APPLICATION": "Open your listing to review their profile, CV and cover letter. A quick reply (shortlist or message) greatly improves your chances of hiring the right candidate: the best profiles are often contacted by several recruiters.",
@@ -469,7 +469,7 @@
     }
   },
   "sms": {
-    "verifyPhone": "AFRINOV: your code is {code}"
+    "verifyPhone": "Ardo: your code is {code}"
   },
   "enums": {
     "ApplicationStatus": {

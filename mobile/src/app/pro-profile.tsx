@@ -9,7 +9,7 @@ import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
-import { Button, Card, Header, InfoBox, Input, ListRow, Screen, Toggle } from '@/components/ui';
+import { Button, Card, EditBar, Header, InfoBox, Input, ListRow, Screen, Toggle } from '@/components/ui';
 import { LocationPicker } from '@/components/listing/LocationPicker';
 
 const split = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
@@ -29,10 +29,11 @@ export default function ProProfile() {
   const [picker, setPicker] = useState(false);
   const [saving, setSaving] = useState(false);
   const exists = Boolean(q.data);
+  // champs fermés par défaut ; ouverts d'office seulement s'il n'y a encore aucun profil à créer
+  const [edit, setEdit] = useState(false);
+  const editing = edit || (!exists && !q.isLoading);
 
-  useEffect(() => {
-    const p = q.data;
-    if (!p) return;
+  const fill = (p: NonNullable<typeof q.data>) => {
     setHeadline(p.headline);
     setSummary(p.summary ?? '');
     setTrades(p.trades.join(', '));
@@ -40,8 +41,18 @@ export default function ProProfile() {
     setYears(String(p.experienceYears));
     setOpen(p.isOpenToWork);
     setIsPublic(p.isPublic);
-    if (p.city) setCity({ id: p.city.id, name: p.city.name });
+    setCity(p.city ? { id: p.city.id, name: p.city.name } : null);
+  };
+
+  useEffect(() => {
+    if (q.data) fill(q.data);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.data]);
+
+  const cancel = () => {
+    if (q.data) fill(q.data);
+    setEdit(false);
+  };
 
   const save = async () => {
     if (headline.trim().length < 3) return toast.error(t('publish.fillRequired'));
@@ -49,7 +60,8 @@ export default function ProProfile() {
     try {
       await Jobs.saveProfile({ headline: headline.trim(), summary: summary.trim() || undefined, trades: split(trades), skills: split(skills), experienceYears: Number(years) || 0, cityId: city?.id, isOpenToWork: open, isPublic });
       toast.success(t('common.saved'));
-      void q.refetch();
+      await q.refetch();
+      setEdit(false);
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
     } finally {
@@ -71,17 +83,17 @@ export default function ProProfile() {
   };
 
   return (
-    <Screen keyboard header={<Header back title={t('proProfile.title')} />} footer={<Button label={t('common.save')} loading={saving} onPress={save} />}>
+    <Screen keyboard header={<Header back title={t('proProfile.title')} />} footer={<EditBar editing={editing} saving={saving} onEdit={() => setEdit(true)} onCancel={cancel} onSave={save} />}>
       <InfoBox text={t('proProfile.intro')} icon="account-hard-hat-outline" />
-      <Input label={t('proProfile.headline')} required placeholder={t('proProfile.headlinePlaceholder')} value={headline} onChangeText={setHeadline} />
-      <Input label={t('proProfile.summary')} multiline value={summary} onChangeText={setSummary} />
-      <Input label={t('proProfile.trades')} value={trades} onChangeText={setTrades} placeholder="electrician, plumber" />
-      <Input label={t('proProfile.skills')} value={skills} onChangeText={setSkills} placeholder="AutoCAD, Solaire, Câblage" />
-      <Input label={t('proProfile.experienceYears')} keyboardType="number-pad" value={years} onChangeText={setYears} />
+      <Input locked={!editing} label={t('proProfile.headline')} required placeholder={t('proProfile.headlinePlaceholder')} value={headline} onChangeText={setHeadline} />
+      <Input locked={!editing} label={t('proProfile.summary')} multiline value={summary} onChangeText={setSummary} />
+      <Input locked={!editing} label={t('proProfile.trades')} value={trades} onChangeText={setTrades} placeholder="electrician, plumber" />
+      <Input locked={!editing} label={t('proProfile.skills')} value={skills} onChangeText={setSkills} placeholder="AutoCAD, Solaire, Câblage" />
+      <Input locked={!editing} label={t('proProfile.experienceYears')} keyboardType="number-pad" value={years} onChangeText={setYears} />
       <Card padded={false} style={{ paddingHorizontal: 16 }} animated={false}>
-        <ListRow icon="map-marker-outline" title={city?.name ?? t('proProfile.city')} onPress={() => setPicker(true)} />
-        <ListRow title={t('proProfile.openToWork')} chevron={false} right={<Toggle value={open} onChange={setOpen} />} />
-        <ListRow title={t('proProfile.public')} chevron={false} divider={false} right={<Toggle value={isPublic} onChange={setIsPublic} />} />
+        <ListRow icon="map-marker-outline" title={city?.name ?? t('proProfile.city')} onPress={editing ? () => setPicker(true) : undefined} />
+        <ListRow title={t('proProfile.openToWork')} chevron={false} right={<Toggle value={open} onChange={setOpen} disabled={!editing} />} />
+        <ListRow title={t('proProfile.public')} chevron={false} divider={false} right={<Toggle value={isPublic} onChange={setIsPublic} disabled={!editing} />} />
       </Card>
       <View style={{ gap: 8 }}>
         <Button variant="secondary" icon="file-upload-outline" label={q.data?.cvUrl ? t('proProfile.cvUploaded') : t('proProfile.uploadCv')} disabled={!exists} onPress={uploadCv} />

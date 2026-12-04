@@ -198,7 +198,7 @@ const del: Record<Lang, LegalDoc> = {
     title: 'Supprimer mon compte et mes données',
     intro: `Vous pouvez supprimer votre compte ${app} et vos données personnelles à tout moment.`,
     sections: [
-      { h: 'Depuis l’application (recommandé)', ul: ['Ouvrez l’application AFRINOV.', 'Allez dans Réglages.', 'Touchez « Supprimer mon compte » puis confirmez.'] },
+      { h: 'Depuis l’application (recommandé)', ul: ['Ouvrez l’application Ardo.', 'Allez dans Réglages.', 'Touchez « Supprimer mon compte » puis confirmez.'] },
       { h: 'Par e-mail', p: [`Envoyez une demande depuis l’adresse de votre compte à ${email} avec l’objet « Suppression de compte ». Nous traitons la demande sous 30 jours.`] },
       { h: 'Ce qui est supprimé', ul: [
         'Vos informations personnelles (nom, e-mail, téléphone, photo) sont anonymisées.',
@@ -212,7 +212,7 @@ const del: Record<Lang, LegalDoc> = {
     title: 'Delete my account and data',
     intro: `You can delete your ${app} account and personal data at any time.`,
     sections: [
-      { h: 'From the app (recommended)', ul: ['Open the AFRINOV app.', 'Go to Settings.', 'Tap “Delete my account” and confirm.'] },
+      { h: 'From the app (recommended)', ul: ['Open the Ardo app.', 'Go to Settings.', 'Tap “Delete my account” and confirm.'] },
       { h: 'By email', p: [`Send a request from your account email to ${email} with the subject “Account deletion”. We process requests within 30 days.`] },
       { h: 'What is deleted', ul: [
         'Your personal information (name, email, phone, picture) is anonymised.',
@@ -226,7 +226,7 @@ const del: Record<Lang, LegalDoc> = {
     title: 'Eliminar a minha conta e dados',
     intro: `Pode eliminar a sua conta ${app} e os seus dados pessoais a qualquer momento.`,
     sections: [
-      { h: 'Na aplicação (recomendado)', ul: ['Abra a aplicação AFRINOV.', 'Vá a Definições.', 'Toque em «Eliminar a minha conta» e confirme.'] },
+      { h: 'Na aplicação (recomendado)', ul: ['Abra a aplicação Ardo.', 'Vá a Definições.', 'Toque em «Eliminar a minha conta» e confirme.'] },
       { h: 'Por e-mail', p: [`Envie um pedido a partir do e-mail da sua conta para ${email} com o assunto «Eliminação de conta». Tratamos os pedidos em 30 dias.`] },
       { h: 'O que é eliminado', ul: [
         'As suas informações pessoais (nome, e-mail, telefone, foto) são anonimizadas.',

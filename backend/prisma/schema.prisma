@@ -1,5 +1,5 @@
 // =============================================================================
-//  AFRINOV — Marketplace d'annonces pour l'Afrique de l'Ouest
+//  ARDO — Marketplace d'annonces pour l'Afrique de l'Ouest
 //  Schéma Prisma (PostgreSQL)
 //  - Multi-langue : les libellés métier (catégories, attributs, pays, plans…)
 //    sont stockés en JSON { "fr": "...", "en": "...", "pt": "..." }
@@ -284,7 +284,7 @@ enum PayinStatus {
 }
 
 enum EscrowStatus {
-  HELD // argent encaissé par AFRINOV, en attente de la livraison
+  HELD // argent encaissé par Ardo, en attente de la livraison
   RELEASED // libéré : à reverser au vendeur
   PAID_OUT // reversé au vendeur
   REFUNDED // remboursé à l'acheteur
@@ -1001,7 +1001,7 @@ model DeliveryRequest {
   packageSize          String         @default("MEDIUM") // SMALL, MEDIUM, LARGE, XL
   proposedFee          Decimal?       @db.Decimal(18, 2)
   agreedFee            Decimal?       @db.Decimal(18, 2)
-  platformFee          Decimal?       @db.Decimal(18, 2) // commission AFRINOV prélevée à la livraison
+  platformFee          Decimal?       @db.Decimal(18, 2) // commission Ardo prélevée à la livraison
   currencyCode         String         @db.VarChar(3)
   confirmationCodeHash String? // code remis au destinataire
   scheduledAt          DateTime?

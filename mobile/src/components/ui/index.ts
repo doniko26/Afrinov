@@ -18,3 +18,4 @@ export * from './Sheet';
 export * from './ToastHost';
 export * from './EmptyState';
 export * from './Logo';
+export * from './EditBar';

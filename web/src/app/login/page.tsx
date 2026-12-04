@@ -57,7 +57,7 @@ export default function LoginPage() {
       <div className="anim-rise relative w-full max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">
           <Logo size={92} className="mb-3 drop-shadow-lg" />
-          <h1 className="text-3xl font-extrabold tracking-wide text-[#17306B]">AFRINOV</h1>
+          <h1 className="text-3xl font-extrabold tracking-wide text-[#17306B]">ARDO</h1>
           <p className="mt-1 text-sm font-semibold text-ink-soft">{t('login.subtitle')}</p>
         </div>
 

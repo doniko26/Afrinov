@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -6,13 +6,15 @@ import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Auth, MeApi } from '@/api/endpoints';
+import type { City, Country } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { colors, radius, shadow } from '@/theme';
 import type { IconName } from '@/utils/icons';
-import { AppText, Avatar, Button, Card, Header, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
+import { AppText, Avatar, Button, Card, EditBar, Header, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
+import { LocationPicker } from '@/components/listing/LocationPicker';
 
 /** Bannière dégradée avec bulles décoratives (SVG : aucune dépendance native en plus). */
 function Banner() {
@@ -63,34 +65,45 @@ function ProgressBar({ value }: { value: number }) {
   );
 }
 
+/** Valeurs du formulaire à partir du compte (sert au départ, à l'annulation et après enregistrement). */
+function buildForm(u: NonNullable<ReturnType<typeof useAuth.getState>['user']>) {
+  return {
+    displayName: u.displayName,
+    firstName: u.firstName ?? '',
+    lastName: u.lastName ?? '',
+    bio: u.bio ?? '',
+    whatsappNumber: u.whatsappNumber ?? '',
+    addressLine: u.addressLine ?? '',
+    neighborhood: u.neighborhood ?? '',
+    postalCode: u.postalCode ?? '',
+    cityId: u.cityId ?? '',
+    showPhone: u.showPhone,
+  };
+}
+
 export default function ProfileEdit() {
   const { t } = useT();
   const user = useAuth((s) => s.user)!;
-  const initial = useMemo(
-    () => ({
-      displayName: user.displayName,
-      firstName: user.firstName ?? '',
-      lastName: user.lastName ?? '',
-      bio: user.bio ?? '',
-      whatsappNumber: user.whatsappNumber ?? '',
-      addressLine: user.addressLine ?? '',
-      neighborhood: user.neighborhood ?? '',
-      postalCode: user.postalCode ?? '',
-      showPhone: user.showPhone,
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const [initial, setInitial] = useState(() => buildForm(user));
+  // champs fermés par défaut : on ne saisit qu'après avoir appuyé sur « Modifier »
+  const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [phoneSheet, setPhoneSheet] = useState(false);
+  const [cityPicker, setCityPicker] = useState(false);
+  const [cityLabel, setCityLabel] = useState<{ name: string; country?: string } | null>(user.city ? { name: user.city.name } : null);
   const [phone, setPhone] = useState(user.phone ?? '');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => form[k] !== initial[k]);
+  const cancel = () => {
+    setForm(initial);
+    setCityLabel(user.city ? { name: user.city.name } : null);
+    setEditing(false);
+  };
   const nameOk = form.displayName.trim().length >= 2;
 
   // jauge de complétion : encourage à renseigner les infos qui rassurent les acheteurs
@@ -102,6 +115,7 @@ export default function ProfileEdit() {
     Boolean(form.whatsappNumber.trim()),
     user.phoneVerified,
     Boolean(form.addressLine.trim()),
+    Boolean(form.cityId),
     Boolean(form.neighborhood.trim() || form.postalCode.trim()),
   ];
   const ratio = checks.filter(Boolean).length / checks.length;
@@ -147,11 +161,17 @@ export default function ProfileEdit() {
         addressLine: form.addressLine.trim(),
         neighborhood: form.neighborhood.trim(),
         postalCode: form.postalCode.trim(),
+        // la ville porte aussi le pays côté serveur
+        ...(form.cityId ? { cityId: form.cityId } : {}),
         showPhone: form.showPhone,
       });
       useAuth.getState().setUser(me);
+      const next = buildForm(me);
+      setInitial(next);
+      setForm(next);
+      setCityLabel(me.city ? { name: me.city.name } : null);
+      setEditing(false);
       toast.success(t('common.saved'));
-      router.back();
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
     } finally {
@@ -163,15 +183,16 @@ export default function ProfileEdit() {
     <Screen
       keyboard
       header={<Header back title={t('profile.title')} />}
-      footer={<Button label={t('common.save')} loading={saving} disabled={!dirty || !nameOk} onPress={save} />}
+      footer={<EditBar editing={editing} saving={saving} canSave={dirty && nameOk} onEdit={() => setEditing(true)} onCancel={cancel} onSave={save} />}
     >
       {/* carte d'en-tête : bannière, avatar, jauge */}
       <Animated.View entering={FadeInDown.springify().damping(18)} style={[{ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden' }, shadow.card]}>
         <Banner />
         <View style={{ alignItems: 'center', marginTop: -52, paddingHorizontal: 18, paddingBottom: 20, gap: 4 }}>
           <Animated.View style={popStyle}>
-            <PressableScale onPress={changeAvatar} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
+            <PressableScale onPress={editing ? changeAvatar : undefined} disabled={!editing} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
               <Avatar name={user.displayName} url={user.avatarUrl} size={104} />
+              {editing || uploading ? (
               <View
                 style={[
                   { position: 'absolute', right: 0, bottom: 2, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white },
@@ -180,6 +201,7 @@ export default function ProfileEdit() {
               >
                 {uploading ? <ActivityIndicator size="small" color={colors.white} /> : <MaterialCommunityIcons name="camera" size={18} color={colors.white} />}
               </View>
+              ) : null}
             </PressableScale>
           </Animated.View>
           <AppText variant="h2" style={{ marginTop: 8 }} numberOfLines={1}>{form.displayName.trim() || user.displayName}</AppText>
@@ -197,18 +219,18 @@ export default function ProfileEdit() {
       </Animated.View>
 
       <Section icon="account-outline" title={t('profile.identity')} delay={80}>
-        <Input label={t('profile.displayName')} value={form.displayName} onChangeText={set('displayName')} maxLength={40} icon="at" error={nameOk ? undefined : t('profile.nameShort')} />
+        <Input locked={!editing} label={t('profile.displayName')} value={form.displayName} onChangeText={set('displayName')} maxLength={40} icon="at" error={nameOk ? undefined : t('profile.nameShort')} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Input label={t('profile.firstName')} value={form.firstName} onChangeText={set('firstName')} /></View>
-          <View style={{ flex: 1 }}><Input label={t('profile.lastName')} value={form.lastName} onChangeText={set('lastName')} /></View>
+          <View style={{ flex: 1 }}><Input locked={!editing} label={t('profile.firstName')} value={form.firstName} onChangeText={set('firstName')} /></View>
+          <View style={{ flex: 1 }}><Input locked={!editing} label={t('profile.lastName')} value={form.lastName} onChangeText={set('lastName')} /></View>
         </View>
-        <Input label={t('profile.bio')} multiline value={form.bio} onChangeText={set('bio')} maxLength={1000} hint={t('profile.bioCount', { n: form.bio.length })} />
+        <Input locked={!editing} label={t('profile.bio')} multiline value={form.bio} onChangeText={set('bio')} maxLength={1000} hint={t('profile.bioCount', { n: form.bio.length })} />
       </Section>
 
       <Section icon="phone-outline" title={t('profile.contact')} delay={140}>
-        <Input label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
+        <Input locked={!editing} label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
         <View style={{ marginHorizontal: -4 }}>
-          <ListRow title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} />} />
+          <ListRow title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} disabled={!editing} />} />
           <ListRow
             icon={user.phoneVerified ? 'phone-check' : 'phone-alert-outline'}
             iconColor={user.phoneVerified ? colors.successDark : colors.warning}
@@ -222,12 +244,34 @@ export default function ProfileEdit() {
       </Section>
 
       <Section icon="map-marker-outline" title={t('profile.address')} delay={200}>
-        <Input label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="home-outline" />
+        <Input locked={!editing} label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="home-outline" />
+        <View style={{ marginHorizontal: -4 }}>
+          <ListRow
+            icon="city-variant-outline"
+            title={cityLabel?.name ?? t('profile.chooseCity')}
+            subtitle={cityLabel ? (cityLabel.country ?? t('profile.city')) : t('profile.cityHint')}
+            divider={false}
+            onPress={editing ? () => setCityPicker(true) : undefined}
+          />
+        </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 2 }}><Input label={t('profile.neighborhood')} value={form.neighborhood} onChangeText={set('neighborhood')} maxLength={120} /></View>
-          <View style={{ flex: 1 }}><Input label={t('profile.postalCode')} value={form.postalCode} onChangeText={set('postalCode')} maxLength={20} autoCapitalize="characters" /></View>
+          <View style={{ flex: 2 }}><Input locked={!editing} label={t('profile.neighborhood')} value={form.neighborhood} onChangeText={set('neighborhood')} maxLength={120} /></View>
+          <View style={{ flex: 1 }}><Input locked={!editing} label={t('profile.postalCode')} value={form.postalCode} onChangeText={set('postalCode')} maxLength={20} autoCapitalize="characters" /></View>
         </View>
       </Section>
+
+      <LocationPicker
+        visible={cityPicker}
+        onClose={() => setCityPicker(false)}
+        countryCode={user.countryCode}
+        onSelect={(country: Country, city: City | null) => {
+          if (city) {
+            setForm((f) => ({ ...f, cityId: city.id }));
+            setCityLabel({ name: city.name, country: `${country.flag ?? ''} ${country.name}`.trim() });
+          }
+          setCityPicker(false);
+        }}
+      />
 
       <Sheet visible={phoneSheet} onClose={() => setPhoneSheet(false)} title={t('profile.verifyPhone')}>
         <Input label={t('profile.phone')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} editable={!codeSent} />

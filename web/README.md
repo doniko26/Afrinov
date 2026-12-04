@@ -1,6 +1,6 @@
-# AFRINOV — Administration web (Next.js)
+# ARDO — Administration web (Next.js)
 
-Interface d'administration de la marketplace AFRINOV : modération, utilisateurs, catalogue, paramètres. Même charte graphique que l'application mobile, **100 % responsive** (menu en tiroir + barre du bas sur téléphone, barre latérale sur ordinateur), disponible en **français, anglais et portugais**.
+Interface d'administration de la marketplace Ardo : modération, utilisateurs, catalogue, paramètres. Même charte graphique que l'application mobile, **100 % responsive** (menu en tiroir + barre du bas sur téléphone, barre latérale sur ordinateur), disponible en **français, anglais et portugais**.
 
 ## Démarrage
 

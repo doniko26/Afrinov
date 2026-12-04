@@ -167,7 +167,7 @@ export class AdsService implements OnModuleInit {
       },
     });
     if (unpaid && dto.online) {
-      const payment = await this.payments.initiate({ userId: user.id, purpose: PaymentPurpose.AD, targetId: ad.id, amount, currencyCode: quote.currency, description: `AFRINOV – publicité « ${ad.title} »` });
+      const payment = await this.payments.initiate({ userId: user.id, purpose: PaymentPurpose.AD, targetId: ad.id, amount, currencyCode: quote.currency, description: `ARDO – publicité « ${ad.title} »` });
       return { id: ad.id, status: ad.status, amount, currency: quote.currency, payment };
     }
     return { id: ad.id, status: ad.status, amount, currency: quote.currency, payment: null };

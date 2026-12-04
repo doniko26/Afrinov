@@ -13,7 +13,7 @@ export function PublicShell({ lang, children }: { lang: Lang; children: ReactNod
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5">
             <Logo size={36} />
-            <span className="hidden text-lg font-extrabold tracking-[0.18em] text-navy sm:block">AFRINOV</span>
+            <span className="hidden text-lg font-extrabold tracking-[0.18em] text-navy sm:block">ARDO</span>
           </Link>
           <a href={openInApp('search')} className="rounded-full bg-navy px-4 py-2 text-sm font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-95">
             {pt(lang, 'openApp')}
@@ -23,7 +23,7 @@ export function PublicShell({ lang, children }: { lang: Lang; children: ReactNod
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
       <footer className="border-t border-line bg-white py-6 text-center text-xs text-ink-soft">
         <div className="mx-auto max-w-6xl px-4">
-          <div className="font-bold tracking-[0.18em] text-navy">AFRINOV</div>
+          <div className="font-bold tracking-[0.18em] text-navy">ARDO</div>
           <p className="mt-1">{pt(lang, 'tagline')}</p>
           <p className="mt-3 flex justify-center gap-4">
             <Link href="/terms" className="hover:text-primary-dark">Conditions</Link>

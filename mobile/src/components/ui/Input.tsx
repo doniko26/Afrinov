@@ -14,13 +14,15 @@ interface Props extends Omit<TextInputProps, 'ref'> {
   icon?: IconName;
   suffix?: ReactNode;
   required?: boolean;
+  /** champ fermé : affichage seul, aucun clavier tant que l'utilisateur n'a pas appuyé sur « Modifier » */
+  locked?: boolean;
 }
 
 /** Champ pilule arrondi (style écran de connexion) avec libellé, aide et erreur. */
-export function Input({ label, hint, error, icon, suffix, secureTextEntry, required, multiline, style, inputRef, ...rest }: Props) {
+export function Input({ label, hint, error, icon, suffix, secureTextEntry, required, multiline, style, inputRef, locked, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(Boolean(secureTextEntry));
-  const border = error ? colors.danger : focused ? colors.primary : colors.borderStrong;
+  const border = error ? colors.danger : locked ? colors.border : focused ? colors.primary : colors.borderStrong;
   return (
     <View style={{ gap: 6 }}>
       {label ? (
@@ -36,7 +38,7 @@ export function Input({ label, hint, error, icon, suffix, secureTextEntry, requi
           borderWidth: 1.5,
           borderColor: border,
           borderRadius: multiline ? radius.md : radius.pill,
-          backgroundColor: colors.white,
+          backgroundColor: locked ? colors.bg : colors.white,
           paddingHorizontal: 18,
           minHeight: multiline ? 120 : 56,
           gap: 10,
@@ -45,7 +47,12 @@ export function Input({ label, hint, error, icon, suffix, secureTextEntry, requi
         {icon ? <MaterialCommunityIcons name={icon} size={22} color={focused ? colors.primary : colors.muted} style={{ marginTop: multiline ? 16 : 0 }} /> : null}
         <TextInput
           ref={inputRef}
+          {...rest}
           placeholderTextColor={colors.muted}
+          editable={locked ? false : rest.editable}
+          focusable={locked ? false : undefined}
+          pointerEvents={locked ? 'none' : undefined}
+          placeholder={locked && !rest.value ? '—' : rest.placeholder}
           secureTextEntry={hidden}
           multiline={multiline}
           onFocus={(e) => {
@@ -60,7 +67,6 @@ export function Input({ label, hint, error, icon, suffix, secureTextEntry, requi
             { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: colors.inkStrong, paddingVertical: multiline ? 14 : 0, textAlignVertical: multiline ? 'top' : 'center', minHeight: multiline ? 110 : undefined },
             style,
           ]}
-          {...rest}
         />
         {suffix}
         {secureTextEntry ? (

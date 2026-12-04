@@ -36,18 +36,18 @@ export class PaymentsController {
   @Get('return')
   async back(@Query('tx') tx: string | undefined, @Res() res: Response) {
     const found = /^[A-Z0-9]{8,40}$/.test(tx ?? '') ? await this.payments.verifyByTransaction(tx!) : null;
-    const target = found ? `afrinov://payment/${found.id}` : 'afrinov://notifications';
+    const target = found ? `ardo://payment/${found.id}` : 'ardo://notifications';
     const ok = found?.status === 'PAID';
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AFRINOV</title><meta http-equiv="refresh" content="1;url=${target}"></head>
+<title>ARDO</title><meta http-equiv="refresh" content="1;url=${target}"></head>
 <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#EEF2F8;font-family:Segoe UI,Roboto,Arial,sans-serif;text-align:center">
 <div style="max-width:340px;padding:32px;background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(23,48,107,.12)">
 <div style="font-size:44px">${ok ? '✅' : '⏳'}</div>
 <div style="font-size:22px;font-weight:800;color:#17306B;margin:8px 0">${ok ? 'Paiement confirmé' : 'Paiement en cours de vérification'}</div>
-<p style="color:#374151;line-height:1.6">Retour vers l'application AFRINOV…</p>
-<a href="${target}" style="display:inline-block;padding:13px 24px;background:#17306B;color:#fff;border-radius:12px;text-decoration:none;font-weight:700">Ouvrir AFRINOV</a></div>
+<p style="color:#374151;line-height:1.6">Retour vers l'application Ardo…</p>
+<a href="${target}" style="display:inline-block;padding:13px 24px;background:#17306B;color:#fff;border-radius:12px;text-decoration:none;font-weight:700">Ouvrir Ardo</a></div>
 <script>setTimeout(function(){location.href=${JSON.stringify(target)}},50)</script></body></html>`);
   }
 

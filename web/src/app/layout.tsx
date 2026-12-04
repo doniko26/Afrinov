@@ -8,11 +8,11 @@ import type { ReactNode } from 'react';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'AFRINOV — Administration',
-  description: 'Espace d’administration de la plateforme AFRINOV',
+  title: 'ARDO — Administration',
+  description: 'Espace d’administration de la plateforme Ardo',
   robots: { index: false, follow: false },
-  applicationName: 'AFRINOV Admin',
-  appleWebApp: { capable: true, title: 'AFRINOV Admin', statusBarStyle: 'default' },
+  applicationName: 'ARDO Admin',
+  appleWebApp: { capable: true, title: 'ARDO Admin', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
   formatDetection: { telephone: false },
 };

@@ -76,7 +76,7 @@ export default function Settings() {
       <Card animated={false}>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Logo size={64} />
-          <AppText variant="h2">AFRINOV</AppText>
+          <AppText variant="h2">ARDO</AppText>
           <AppText variant="caption">{t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</AppText>
         </View>
       </Card>

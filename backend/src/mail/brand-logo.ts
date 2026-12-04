@@ -4,7 +4,7 @@ const NAVY = '#17306B';
 const ORANGE = '#F59A23';
 const SWOOSH = 'M206 766 C338 520 612 384 856 374 C668 458 520 606 364 802 C300 806 238 794 206 766 Z';
 
-/** Logo AFRINOV (losange bleu nuit, « A » blanc, courbe orange) — même dessin que l'application. */
+/** Logo ARDO (losange bleu nuit, « A » blanc, courbe orange) — même dessin que l'application. */
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <g transform="rotate(45 512 512)"><rect x="140" y="140" width="744" height="744" rx="210" fill="${NAVY}"/></g>
 <g transform="translate(512 520) scale(.78) translate(-512 -512)">

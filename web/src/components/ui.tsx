@@ -113,11 +113,32 @@ export function Field({ label, hint, children, className }: { label?: string; hi
 }
 
 const CONTROL =
-  'w-full rounded-2xl border border-line-strong bg-white px-4 text-[15px] text-ink-strong outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:bg-bg disabled:text-muted';
+  'w-full rounded-2xl border border-line-strong bg-white px-4 text-[15px] text-ink-strong outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:cursor-default disabled:bg-bg disabled:text-ink';
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...rest} className={cn(CONTROL, 'h-11', className)} />;
 }
+/**
+ * Champs fermés par défaut : tant que `locked` est vrai, tous les champs, listes et interrupteurs
+ * qu'il contient sont en lecture seule (le navigateur ne rend plus rien modifiable).
+ */
+export function LockFields({ locked, children, className }: { locked: boolean; children: ReactNode; className?: string }) {
+  return (
+    <fieldset disabled={locked} className={cn('m-0 block min-w-0 border-0 p-0', className)}>
+      {children}
+    </fieldset>
+  );
+}
+
+/** Bouton « Modifier » / paire « Annuler + Enregistrer » partagés par les écrans à champs fermés. */
+export function EditToggle({ editing, onEdit, onDone, label, doneLabel, icon }: { editing: boolean; onEdit: () => void; onDone: () => void; label: string; doneLabel: string; icon?: ReactNode }) {
+  return editing ? (
+    <Button small variant="secondary" onClick={onDone}>{doneLabel}</Button>
+  ) : (
+    <Button small variant="indigo" icon={icon} onClick={onEdit}>{label}</Button>
+  );
+}
+
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea {...rest} className={cn(CONTROL, 'min-h-24 py-3', className)} />;
 }
@@ -137,7 +158,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="group inline-flex items-center gap-3 text-left disabled:opacity-50"
+      className="group inline-flex items-center gap-3 text-left disabled:cursor-default disabled:opacity-70"
     >
       <span className={cn('relative h-7 w-12 shrink-0 rounded-full transition', checked ? 'bg-[#7a9e3a]' : 'bg-segment')}>
         <span className={cn('absolute top-0.5 size-6 rounded-full bg-white shadow transition-all', checked ? 'left-[22px]' : 'left-0.5')} />

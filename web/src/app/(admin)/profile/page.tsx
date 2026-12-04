@@ -1,6 +1,7 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Pencil,
   Activity,
   BadgeCheck,
   Briefcase,
@@ -23,7 +24,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Avatar, Badge, Button, Card, cn, Field, Input, Segmented, Select, Skeleton, Textarea } from '@/components/ui';
+import { Avatar, Badge, Button, Card, cn, Field, Input, LockFields, Segmented, Select, Skeleton, Textarea } from '@/components/ui';
 import { LANGS, useT } from '@/i18n';
 import { api, errorText } from '@/lib/api';
 import { formatDate, relativeTime } from '@/lib/format';
@@ -69,7 +70,7 @@ function toForm(me: Me): Form {
 /** Navigateur + système à partir du user-agent (sans dépendance). */
 function parseUA(ua: string | null): { label: string; mobile: boolean } | null {
   if (!ua) return null;
-  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Expo|ReactNative/i.test(ua) ? 'AFRINOV' : null;
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Expo|ReactNative/i.test(ua) ? 'ARDO' : null;
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iOS/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : null;
   const label = [browser, os].filter(Boolean).join(' · ');
   return { label: label || ua.slice(0, 40), mobile: /Android|iPhone|iPad|Mobile/.test(ua) };
@@ -225,6 +226,8 @@ function ProfileTab({ me }: { me: Me }) {
   const baseline = useMemo(() => toForm(me), [me]);
   const [form, setForm] = useState<Form>(baseline);
   useEffect(() => setForm(baseline), [baseline]);
+  // champs fermés par défaut : on ne saisit qu'après avoir appuyé sur « Modifier »
+  const [editing, setEditing] = useState(false);
 
   const countries = useQuery({ queryKey: ['geo', 'countries'], queryFn: () => api<GeoCountry[]>('/geo/countries', { auth: false }), staleTime: 3_600_000 });
   const cities = useQuery({
@@ -246,6 +249,7 @@ function ProfileTab({ me }: { me: Me }) {
     },
     onSuccess: (updated) => {
       toast.success(t('profile.saved'));
+      setEditing(false);
       const current = useAuth.getState().user;
       if (current) setUser({ ...current, displayName: updated.displayName, avatarUrl: updated.avatarUrl, locale: updated.locale });
       if (updated.locale !== useAuth.getState().lang) setLang(updated.locale);
@@ -257,6 +261,13 @@ function ProfileTab({ me }: { me: Me }) {
 
   return (
     <>
+      {!editing ? (
+        <div className="anim-rise flex items-center justify-between gap-3 rounded-[22px] border border-line bg-white px-4 py-3 shadow-sm">
+          <span className="min-w-0 text-sm font-semibold text-ink-soft">{t('profile.readOnlyHint')}</span>
+          <Button small variant="indigo" icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>{t('common.edit')}</Button>
+        </div>
+      ) : null}
+      <LockFields locked={!editing} className="space-y-3 sm:space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
         <SectionCard icon={UserCircle2} title={t('profile.identity')} delay={60}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -338,13 +349,14 @@ function ProfileTab({ me }: { me: Me }) {
           </Field>
         </div>
       </SectionCard>
+      </LockFields>
 
-      {/* barre d'enregistrement : n'apparaît que s'il y a des modifications */}
-      {dirty ? (
+      {/* barre d'enregistrement : visible tant qu'on est en modification */}
+      {editing ? (
         <div className="anim-pop fixed inset-x-3 bottom-[calc(78px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl items-center gap-2 rounded-[22px] border border-line bg-white/95 p-2.5 pl-4 shadow-pop backdrop-blur lg:bottom-6">
-          <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink-strong">{t('profile.unsaved')}</span>
-          <Button variant="ghost" small onClick={() => setForm(baseline)} disabled={save.isPending}>{t('profile.discard')}</Button>
-          <Button small loading={save.isPending} disabled={!nameOk} icon={<Check className="size-4" />} onClick={() => save.mutate()}>{t('common.save')}</Button>
+          <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink-strong">{dirty ? t('profile.unsaved') : t('profile.editing')}</span>
+          <Button variant="ghost" small onClick={() => { setForm(baseline); setEditing(false); }} disabled={save.isPending}>{t('profile.discard')}</Button>
+          <Button small loading={save.isPending} disabled={!nameOk || !dirty} icon={<Check className="size-4" />} onClick={() => save.mutate()}>{t('common.save')}</Button>
         </div>
       ) : null}
     </>

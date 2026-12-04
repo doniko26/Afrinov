@@ -1,5 +1,5 @@
 /**
- * Seed AFRINOV — idempotent (peut être relancé sans dupliquer ni écraser les réglages de l'admin).
+ * Seed Ardo — idempotent (peut être relancé sans dupliquer ni écraser les réglages de l'admin).
  *   npx prisma db seed
  */
 import { AttributeType, ListingType, Locale, Prisma, PrismaClient, PromotionType, UserStatus } from '@prisma/client';
@@ -137,7 +137,7 @@ async function seedAdmin() {
     create: {
       email,
       passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
-      displayName: process.env.ADMIN_DISPLAY_NAME ?? 'Admin AFRINOV',
+      displayName: process.env.ADMIN_DISPLAY_NAME ?? 'Admin Ardo',
       status: UserStatus.ACTIVE,
       emailVerifiedAt: new Date(),
       countryCode: 'GN',
@@ -178,7 +178,7 @@ async function seedTrust() {
 }
 
 async function main() {
-  console.log('🌱 Seed AFRINOV…');
+  console.log('🌱 Seed Ardo…');
   await seedCurrencies();
   await seedGeo();
   await seedRbac();
