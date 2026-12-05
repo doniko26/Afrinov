@@ -17,6 +17,7 @@ import { humanReference } from '../common/utils/crypto.util';
 import { normalizePhone } from '../common/utils/text.util';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
 import type { AuthUser, Lang } from '../common/types';
+import { canModerateListings } from './listing.permissions';
 import { LISTING_CARD_INCLUDE, LISTING_DETAIL_INCLUDE, ListingPresenter } from './listing.presenter';
 import { ListingsSearchService } from './listings-search.service';
 import { CreateListingDto, MyListingsDto, ReorderImagesDto, UpdateImageDto, UpdateListingDto } from './dto/listings.dto';
@@ -70,7 +71,7 @@ export class ListingsService {
     if (countViews && !isOwner && listing.status === ListingStatus.ACTIVE) await this.countView(listing.id, viewer?.id ?? viewerKey);
     const favoriteIds = await this.search.favoriteSet(viewer?.id, [listing.id]);
     const applications = await this.search.applicationMap(viewer?.id, [listing.id]);
-    return this.presenter.detail(listing, { lang, currency, favoriteIds, applications, viewerId: viewer?.id, isStaff });
+    return this.presenter.detail(listing, { lang, currency, favoriteIds, applications, viewerId: viewer?.id, isStaff, canModerate: Boolean(viewer && canModerateListings(viewer)) });
   }
 
   /** Plan du site : annonces en ligne (références + date de mise à jour) pour le référencement Google. */
@@ -365,12 +366,26 @@ export class ListingsService {
     return this.prisma.listingImage.update({ where: { id: imageId }, data: dto });
   }
 
+  /** Suppression d'une photo : par l'auteur de l'annonce, ou par la modération (photo déplacée) — journalisée. */
   async removeImage(user: AuthUser, id: string, imageId: string) {
-    await this.owned(user.id, id);
+    const listing = await this.prisma.listing.findFirst({ where: { id, deletedAt: null }, select: { sellerId: true } });
+    if (!listing) throw E.notFound('errors.listing.notFound');
+    const isOwner = listing.sellerId === user.id;
+    if (!isOwner && !canModerateListings(user)) throw E.forbidden();
+
     const img = await this.prisma.listingImage.findFirst({ where: { id: imageId, listingId: id } });
     if (!img) throw E.notFound();
     await this.prisma.listingImage.delete({ where: { id: imageId } });
     await this.storage.deleteImage(img.storageKey);
+    if (!isOwner) {
+      await this.audit.log({
+        actorId: user.id,
+        action: 'listing.image.delete',
+        entityType: 'Listing',
+        entityId: id,
+        metadata: { imageId, sellerId: listing.sellerId, storageKey: img.storageKey },
+      });
+    }
     return { success: true };
   }
 

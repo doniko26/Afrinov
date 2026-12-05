@@ -65,6 +65,7 @@ export default function ListingDetailPage() {
   const [zoom, setZoom] = useState(false);
   const [reason, setReason] = useState<'reject' | 'suspend' | null>(null);
   const [del, setDel] = useState(false);
+  const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
 
   const q = useQuery({
@@ -152,30 +153,43 @@ export default function ListingDetailPage() {
         {/* ------------------------------------------------ colonne gauche : photos + description */}
         <div className="min-w-0 space-y-3 lg:space-y-5">
           <Card className="overflow-hidden !p-0" delay={0}>
-            <button
-              type="button"
-              disabled={!current}
-              onClick={() => setZoom(true)}
-              className="group relative block aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-primary-soft to-blob sm:aspect-[16/9]"
-              aria-label={t('listings.gallery')}
-            >
-              {current ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={current.id} src={assetUrl(current.url)} alt={l.title} className="anim-pop size-full object-cover transition duration-500 group-hover:scale-[1.04]" />
-              ) : (
-                <div className="flex size-full flex-col items-center justify-center gap-2 text-muted">
-                  <ImageIcon className="size-12" />
-                  <span className="text-sm font-bold">{t('listings.noPhoto')}</span>
+            <div className="relative">
+              <button
+                type="button"
+                disabled={!current}
+                onClick={() => setZoom(true)}
+                className="group relative block aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-primary-soft to-blob sm:aspect-[16/9]"
+                aria-label={t('listings.gallery')}
+              >
+                {current ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={current.id} src={assetUrl(current.url)} alt={l.title} className="anim-pop size-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+                ) : (
+                  <div className="flex size-full flex-col items-center justify-center gap-2 text-muted">
+                    <ImageIcon className="size-12" />
+                    <span className="text-sm font-bold">{t('listings.noPhoto')}</span>
+                  </div>
+                )}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent" />
+                <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+                  <StatusBadge group="ListingStatus" value={l.status} />
+                  {l.badges.featured ? <Badge tone="warning"><Star className="size-3.5" />Premium</Badge> : null}
+                  {l.badges.urgent ? <Badge tone="danger"><Zap className="size-3.5" />Urgent</Badge> : null}
                 </div>
-              )}
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent" />
-              <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-                <StatusBadge group="ListingStatus" value={l.status} />
-                {l.badges.featured ? <Badge tone="warning"><Star className="size-3.5" />Premium</Badge> : null}
-                {l.badges.urgent ? <Badge tone="danger"><Zap className="size-3.5" />Urgent</Badge> : null}
-              </div>
-              {images.length ? <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">{active + 1} / {images.length}</span> : null}
-            </button>
+                {images.length ? <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">{Math.min(active, images.length - 1) + 1} / {images.length}</span> : null}
+              </button>
+              {current && canModerate ? (
+                <button
+                  type="button"
+                  onClick={() => setPhotoToDelete(current.id)}
+                  className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full bg-white text-danger-dark shadow-card transition active:scale-95 hover:shadow-card-hover"
+                  aria-label={t('listings.deletePhoto')}
+                  title={t('listings.deletePhoto')}
+                >
+                  <Trash2 className="size-5" />
+                </button>
+              ) : null}
+            </div>
             {images.length > 1 ? (
               <div className="flex gap-2 overflow-x-auto p-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {images.map((im, i) => (
@@ -354,6 +368,21 @@ export default function ListingDetailPage() {
           confirmLabel={reason === 'reject' ? t('listings.reject') : t('listings.suspend')}
           onSubmit={(r) => run(reason, { reason: r })}
           onClose={() => setReason(null)}
+        />
+      ) : null}
+      {photoToDelete ? (
+        <ConfirmDialog
+          title={t('listings.deletePhoto')}
+          body={`${l.title} — ${t('listings.deletePhotoConfirm')}`}
+          confirmLabel={t('common.delete')}
+          onConfirm={async () => {
+            // l.id et non le paramètre d'URL, qui peut être la référence de l'annonce
+            await api(`/listings/${l.id}/images/${photoToDelete}`, { method: 'DELETE' });
+            toast.success(t('listings.photoDeleted'));
+            setActive((i) => Math.max(0, Math.min(i, l.images.length - 2)));
+            refresh();
+          }}
+          onClose={() => setPhotoToDelete(null)}
         />
       ) : null}
       {del ? (

@@ -262,17 +262,30 @@ export default function PublishWizard() {
     ]);
   };
 
-  const removePhoto = async (p: Photo) => {
+  const removePhoto = (p: Photo) => {
     const serverId = p.existing?.id ?? p.uploadedId;
     const lid = editId ?? createdId.current;
-    if (serverId && lid) {
-      try {
-        await Listings.removeImage(lid, serverId);
-      } catch (e) {
-        return toast.error(errorMessage(e, t('common.unknownError')));
-      }
-    }
-    setPhotos((list) => list.filter((x) => x.key !== p.key));
+    const drop = () => setPhotos((list) => list.filter((x) => x.key !== p.key));
+    // photo pas encore envoyée : retrait immédiat
+    if (!serverId || !lid) return drop();
+    // photo déjà en ligne : suppression définitive, donc confirmation
+    Alert.alert(t('listing.deletePhoto'), t('listing.deletePhotoConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await Listings.removeImage(lid, serverId);
+          } catch (e) {
+            return toast.error(errorMessage(e, t('common.unknownError')));
+          }
+          drop();
+          void qc.invalidateQueries({ queryKey: ['listing'] });
+          void qc.invalidateQueries({ queryKey: ['my-listings'] });
+        },
+      },
+    ]);
   };
 
   const submit = async () => {
@@ -516,9 +529,12 @@ export default function PublishWizard() {
                         <AppText variant="tiny" color={colors.white}>{t('publish.cover')}</AppText>
                       </View>
                     ) : null}
-                    <PressableScale onPress={() => removePhoto(p)} style={{ position: 'absolute', top: 6, right: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-                      <MaterialCommunityIcons name="close" size={18} color={colors.dangerDark} />
-                    </PressableScale>
+                    {/* la position se met sur ce View : PressableScale n'applique son style qu'à son contenu */}
+                    <View style={{ position: 'absolute', top: 6, right: 6 }}>
+                      <PressableScale onPress={() => removePhoto(p)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('listing.deletePhoto')} style={[{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }, shadow.soft]}>
+                        <MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.dangerDark} />
+                      </PressableScale>
+                    </View>
                   </View>
                   {isHousing && roomLabels.length && !p.existing ? (
                     <PressableScale onPress={() => { setRoomFor(p.key); setPicker('room'); }} style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 4 }}>

@@ -2,15 +2,13 @@ import sharp from 'sharp';
 
 const NAVY = '#17306B';
 const ORANGE = '#F59A23';
-const SWOOSH = 'M206 766 C338 520 612 384 856 374 C668 458 520 606 364 802 C300 806 238 794 206 766 Z';
 
-/** Logo ARDO (losange bleu nuit, « A » blanc, courbe orange) — même dessin que l'application. */
+/** Logo ARDOLAND « Horizon » — même dessin que l'application. */
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<g transform="rotate(45 512 512)"><rect x="140" y="140" width="744" height="744" rx="210" fill="${NAVY}"/></g>
-<g transform="translate(512 520) scale(.78) translate(-512 -512)">
-<path d="M366 650 L512 238 L706 792" fill="none" stroke="#FFFFFF" stroke-width="140" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="${SWOOSH}" fill="${NAVY}" stroke="${NAVY}" stroke-width="52" stroke-linejoin="round"/>
-<path d="${SWOOSH}" fill="${ORANGE}"/></g></svg>`;
+<rect width="1024" height="1024" rx="230" fill="${NAVY}"/>
+<path d="M330 640 L512 240 L694 640" fill="none" stroke="#FFFFFF" stroke-width="124" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="512" cy="580" r="64" fill="${ORANGE}"/>
+<path d="M190 812 C350 700 674 700 834 812" fill="none" stroke="${ORANGE}" stroke-width="84" stroke-linecap="round"/></svg>`;
 
 let cached: Promise<Buffer | null> | null = null;
 

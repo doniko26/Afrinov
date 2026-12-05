@@ -55,7 +55,7 @@ export const pt: Dictionary = {
     seller: 'Vendedor', memberSince: 'Membro desde {date}', reviews: '{count} avaliações', message: 'Escrever ao vendedor', revealPhone: 'Ver o número',
     whatsapp: 'WhatsApp', call: 'Ligar', buy: 'Comprar', makeOffer: 'Fazer uma oferta', similar: 'Anúncios semelhantes', reference: 'Ref. {ref}',
     views: '{n} visualizações', shareMessage: '{title} — veja na Ardo (ref. {ref})', ownerActions: 'Gerir o meu anúncio', markSold: 'Marcar como vendido',
-    renew: 'Voltar a publicar', archive: 'Arquivar', deleteConfirm: 'Eliminar definitivamente este anúncio?', phoneHidden: 'O vendedor prefere ser contactado por mensagem',
+    renew: 'Voltar a publicar', archive: 'Arquivar', deletePhoto: 'Eliminar a foto', deletePhotoConfirm: 'Esta foto será eliminada definitivamente do anúncio.', photoDeleted: 'Foto eliminada', deleteConfirm: 'Eliminar definitivamente este anúncio?', phoneHidden: 'O vendedor prefere ser contactado por mensagem',
     deliveryAvailable: 'Entrega possível', quantity: 'Quantidade disponível: {n}', online: 'Online', lastSeen: 'Visto {when}', apply: 'Candidatar-me',
     applyDone: 'Candidatura enviada ✅', coverLetter: 'Mensagem ao recrutador', notFound: 'Este anúncio já não existe', soldOut: 'Vendido',
     rejectionReason: 'Motivo: {reason}', viewProfile: 'Ver perfil', promote: 'Impulsionar o anúncio', boostTitle: 'Destacar',

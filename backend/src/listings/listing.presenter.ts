@@ -147,7 +147,7 @@ export class ListingPresenter {
     };
   }
 
-  async detail(l: ListingDetailRow, ctx: PresentContext & { viewerId?: string; isStaff?: boolean }) {
+  async detail(l: ListingDetailRow, ctx: PresentContext & { viewerId?: string; isStaff?: boolean; canModerate?: boolean }) {
     await this.currencies.warm();
     const now = new Date();
     const isOwner = ctx.viewerId === l.sellerId;
@@ -210,6 +210,7 @@ export class ListingPresenter {
       },
       stats: { views: l.viewCount, favorites: l.favoriteCount, contacts: isOwner ? l.contactCount : undefined },
       isOwner,
+      canDeleteImages: isOwner || Boolean(ctx.canModerate),
       isFavorite: ctx.favoriteIds?.has(l.id) ?? false,
       myApplication: ctx.applications?.get(l.id) ?? null,
       moderation: isOwner || ctx.isStaff ? { rejectionReason: l.rejectionReason, isFlagged: l.isFlagged, flagReasons: ctx.isStaff ? l.flagReasons : undefined } : undefined,

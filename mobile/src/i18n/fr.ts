@@ -53,7 +53,7 @@ export const fr = {
     seller: 'Vendeur', memberSince: 'Membre depuis {date}', reviews: '{count} avis', message: 'Écrire au vendeur', revealPhone: 'Voir le numéro',
     whatsapp: 'WhatsApp', call: 'Appeler', buy: 'Acheter', makeOffer: 'Faire une offre', similar: 'Annonces similaires', reference: 'Réf. {ref}',
     views: '{n} vues', shareMessage: '{title} — à voir sur Ardo (réf. {ref})', ownerActions: 'Gérer mon annonce', markSold: 'Marquer comme vendue',
-    renew: 'Remettre en ligne', archive: 'Archiver', deleteConfirm: 'Supprimer définitivement cette annonce ?', phoneHidden: 'Le vendeur préfère être contacté par message',
+    renew: 'Remettre en ligne', archive: 'Archiver', deletePhoto: 'Supprimer la photo', deletePhotoConfirm: 'Cette photo sera définitivement supprimée de l’annonce.', photoDeleted: 'Photo supprimée', deleteConfirm: 'Supprimer définitivement cette annonce ?', phoneHidden: 'Le vendeur préfère être contacté par message',
     deliveryAvailable: 'Livraison possible', quantity: 'Quantité disponible : {n}', online: 'En ligne', lastSeen: 'Vu {when}', apply: 'Postuler',
     applyDone: 'Candidature envoyée ✅', coverLetter: 'Message au recruteur', notFound: 'Cette annonce n’existe plus', soldOut: 'Vendu',
     rejectionReason: 'Motif : {reason}', viewProfile: 'Voir le profil', promote: 'Booster mon annonce', boostTitle: 'Mettre en avant',

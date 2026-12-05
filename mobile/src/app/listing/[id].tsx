@@ -6,7 +6,7 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Billing, Listings, Messaging, Promotions, Reports } from '@/api/endpoints';
-import type { ListingDetail, PaymentMethod, ReportReason } from '@/api/types';
+import type { ListingDetail, ListingImage, PaymentMethod, ReportReason } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { usePublicSettings } from '@/hooks/useCatalog';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
@@ -78,6 +78,26 @@ export default function ListingScreen() {
       },
     ]);
 
+  const deletePhoto = (img: ListingImage) =>
+    Alert.alert(t('listing.deletePhoto'), t('listing.deletePhotoConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            // identifiant réel : l'écran peut avoir été ouvert avec la référence de l'annonce
+            await Listings.removeImage(q.data!.id, img.id);
+            toast.success(t('listing.photoDeleted'));
+            invalidateListLists(qc, id);
+            void qc.invalidateQueries({ queryKey: ['my-listings'] });
+          } catch (e) {
+            toast.error(errorMessage(e, t('common.unknownError')));
+          }
+        },
+      },
+    ]);
+
   const startChat = useMutation({
     mutationFn: () => Messaging.start({ listingId: id, body: message.trim() }),
     onSuccess: (res) => {
@@ -134,8 +154,8 @@ export default function ListingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
-        <Gallery images={l.images} fallbackColor={l.category.color ?? pastelFor(l.category.slug)} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: (l.isOwner ? 200 : 140) + insets.bottom }}>
+        <Gallery images={l.images} fallbackColor={l.category.color ?? pastelFor(l.category.slug)} onDelete={l.canDeleteImages ? deletePhoto : undefined} />
 
         <Animated.View entering={FadeInUp.springify().damping(18)} style={{ marginTop: -26, backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, gap: 16 }}>
           <View style={{ gap: 8 }}>
@@ -260,11 +280,12 @@ export default function ListingScreen() {
       </View>
 
       {/* Barre d'actions */}
-      <Animated.View entering={FadeInDown.delay(200).springify()} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.white, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, flexDirection: 'row', gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24 }, shadow.card]}>
+      <Animated.View entering={FadeInDown.delay(200).springify()} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.white, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, flexDirection: 'row', flexWrap: l.isOwner ? 'wrap' : 'nowrap', gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24 }, shadow.card]}>
         {l.isOwner ? (
           <>
-            <View style={{ flex: 1 }}><Button variant="secondary" icon="pencil-outline" label={t('common.edit')} onPress={() => router.push({ pathname: '/publish/new', params: { id: l.id } })} /></View>
-            <View style={{ flex: 1 }}><Button variant="indigo" icon="cog-outline" label={t('listing.ownerActions')} onPress={() => setSheet('manage')} /></View>
+            {/* largeur selon le libellé ; si les deux ne tiennent pas côte à côte (petit écran, grande police), ils passent l'un sous l'autre */}
+            <View style={{ flexGrow: 1 }}><Button small style={{ height: 50, paddingHorizontal: 14 }} variant="secondary" icon="pencil-outline" label={t('common.edit')} onPress={() => router.push({ pathname: '/publish/new', params: { id: l.id } })} /></View>
+            <View style={{ flexGrow: 1 }}><Button small style={{ height: 50, paddingHorizontal: 14 }} variant="indigo" icon="cog-outline" label={t('listing.ownerActions')} onPress={() => setSheet('manage')} /></View>
           </>
         ) : isJob ? (
           l.myApplication ? (

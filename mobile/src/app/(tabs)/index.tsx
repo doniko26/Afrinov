@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
-import { Listings } from '@/api/endpoints';
+import { Listings, Notifications } from '@/api/endpoints';
 import type { CategoryNode } from '@/api/types';
 import { useCategories, useCountries } from '@/hooks/useCatalog';
 import { useT } from '@/i18n';
@@ -25,6 +25,8 @@ export default function Home() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
   const user = useAuth((s) => s.user);
+  // même requête que la barre d'onglets : le compteur de la cloche reste identique à celui du menu
+  const unread = useQuery({ queryKey: ['unread'], queryFn: Notifications.unread, enabled: Boolean(user) });
   const countryCode = usePrefs((s) => s.countryCode);
   const countries = useCountries();
   const categories = useCategories();
@@ -70,7 +72,14 @@ export default function Home() {
                 {user ? t('home.hello', { name: user.firstName ?? '' }).trim() : t('home.guest')}
               </AppText>
             </View>
-            <IconButton icon="bell-outline" color={colors.white} bg="rgba(255,255,255,0.18)" onPress={() => router.push(user ? '/notifications' : '/auth')} />
+            <IconButton
+              icon="bell-outline"
+              color={colors.white}
+              bg="rgba(255,255,255,0.18)"
+              badge={user ? unread.data?.notifications : undefined}
+              accessibilityLabel={t('account.notifications')}
+              onPress={() => router.push(user ? '/notifications' : '/auth')}
+            />
           </View>
         </View>
 

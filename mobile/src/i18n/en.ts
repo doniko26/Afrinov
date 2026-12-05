@@ -55,7 +55,7 @@ export const en: Dictionary = {
     seller: 'Seller', memberSince: 'Member since {date}', reviews: '{count} reviews', message: 'Message the seller', revealPhone: 'Show number',
     whatsapp: 'WhatsApp', call: 'Call', buy: 'Buy', makeOffer: 'Make an offer', similar: 'Similar listings', reference: 'Ref. {ref}',
     views: '{n} views', shareMessage: '{title} — see it on Ardo (ref. {ref})', ownerActions: 'Manage my listing', markSold: 'Mark as sold',
-    renew: 'Put back online', archive: 'Archive', deleteConfirm: 'Permanently delete this listing?', phoneHidden: 'The seller prefers to be contacted by message',
+    renew: 'Put back online', archive: 'Archive', deletePhoto: 'Delete photo', deletePhotoConfirm: 'This photo will be permanently removed from the listing.', photoDeleted: 'Photo deleted', deleteConfirm: 'Permanently delete this listing?', phoneHidden: 'The seller prefers to be contacted by message',
     deliveryAvailable: 'Delivery available', quantity: 'Available quantity: {n}', online: 'Online', lastSeen: 'Seen {when}', apply: 'Apply',
     applyDone: 'Application sent ✅', coverLetter: 'Message to the recruiter', notFound: 'This listing no longer exists', soldOut: 'Sold',
     rejectionReason: 'Reason: {reason}', viewProfile: 'View profile', promote: 'Boost my listing', boostTitle: 'Promote',

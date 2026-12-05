@@ -243,6 +243,7 @@ export interface ListingDetail {
   badges: { featured: boolean; urgent: boolean };
   stats: { views: number; favorites: number; contacts?: number };
   isOwner: boolean;
+  canDeleteImages?: boolean;
   isFavorite: boolean;
   myApplication?: MyApplication | null;
   moderation?: { rejectionReason: string | null; isFlagged: boolean };

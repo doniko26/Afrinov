@@ -80,7 +80,9 @@ export function IconButton({
       haptic
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, bg !== 'transparent' ? shadow.soft : null]}
+      style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' },
+      // pas d'ombre sur un fond translucide : Android la dessine à travers le bouton (octogone visible)
+      bg !== 'transparent' && !bg.startsWith('rgba') ? shadow.soft : null]}
     >
       <MaterialCommunityIcons name={icon} size={size * 0.5} color={color} />
       {badge ? (
