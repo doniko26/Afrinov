@@ -18,7 +18,7 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   offerMessageId?: string;
-  @ApiPropertyOptional({ description: 'Achat protégé : Ardo garde le paiement jusqu\'à la réception' }) @IsOptional() @IsBoolean() protected?: boolean;
+  @ApiPropertyOptional({ description: 'Achat protégé : Ardoland garde le paiement jusqu\'à la réception' }) @IsOptional() @IsBoolean() protected?: boolean;
 }
 
 export class AcceptOrderDto {

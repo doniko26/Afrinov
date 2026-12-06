@@ -42,7 +42,7 @@ async function bootstrap(): Promise<void> {
 
   if (config.get<boolean>('swaggerEnabled')) {
     const doc = new DocumentBuilder()
-      .setTitle('ARDO API')
+      .setTitle('ARDOLAND API')
       .setDescription(
         "Marketplace d'annonces pour l'Afrique de l'Ouest — immobilier, véhicules, emploi, services, livraison. " +
           'En-têtes : x-lang (fr|en|pt), x-currency (XOF, GNF, NGN…).',
@@ -58,7 +58,7 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
   const port = config.get<number>('port') ?? 4000;
   await app.listen(port, '0.0.0.0');
-  logger.log(`ARDO API prête sur http://localhost:${port}/${config.get<string>('apiPrefix')}`);
+  logger.log(`ARDOLAND API prête sur http://localhost:${port}/${config.get<string>('apiPrefix')}`);
   if (config.get<boolean>('swaggerEnabled')) logger.log(`Documentation : http://localhost:${port}/docs`);
 }
 

@@ -22,7 +22,7 @@ export default function PublishTab() {
     <Screen header={<Header title={t('tabs.publish')} />}>
       <EmptyState
         kind="publish"
-        label="ARDO"
+        label="ARDOLAND"
         title={t('publish.heroTitle')}
         body={t('publish.heroBody')}
         secondary={{ label: t('account.myListings'), onPress: () => requireAuth(() => router.push('/my-listings')) }}

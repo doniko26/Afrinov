@@ -3,12 +3,13 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { CurrentUser, ReqLang, RequirePermissions } from '../common/decorators';
-import { PaginationDto, paginate, skipTake } from '../common/dto/pagination.dto';
+import { paginate, skipTake } from '../common/dto/pagination.dto';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser, Lang } from '../common/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
+import { VerificationQueueDto } from '../verification/verification.dto';
 import { AdminUsersService } from './admin-users.service';
 import { DashboardService } from './dashboard.service';
 import { RolesService } from './roles.service';
@@ -91,8 +92,8 @@ export class AdminUsersController {
 
   @RequirePermissions(PERMISSIONS.USERS_VIEW, PERMISSIONS.USERS_VERIFY_IDENTITY)
   @Get('identity/queue')
-  identityQueue(@Query() q: PaginationDto) {
-    return this.users.identityQueue(q.page, q.limit);
+  identityQueue(@Query() q: VerificationQueueDto) {
+    return this.users.identityQueue(q.page, q.limit, q.status);
   }
 
   @RequirePermissions(PERMISSIONS.USERS_VERIFY_IDENTITY)

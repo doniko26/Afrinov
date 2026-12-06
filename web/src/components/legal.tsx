@@ -1,6 +1,8 @@
 'use client';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { LangMenu } from '@/components/header-tools';
 import { Logo } from '@/components/logo';
 import { LEGAL } from '@/lib/legal-config';
@@ -34,13 +36,22 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
   const doc = LEGAL_DOCS[kind][l];
   const L = LEGAL_LABELS[l];
 
+  // Page publique : aucun lien vers l'administration. « Retour » ne fait que revenir à la page précédente.
+  const router = useRouter();
+  const [canGoBack, setCanGoBack] = useState(false);
+  useEffect(() => setCanGoBack(window.history.length > 1), []);
+
   return (
     <div className="min-h-dvh bg-bg px-4 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
       <div className="mx-auto w-full max-w-3xl">
         <header className="flex items-center justify-between gap-3 py-3">
-          <Link href="/login" className="flex items-center gap-2 text-sm font-bold text-ink-soft hover:text-primary">
-            <ArrowLeft className="size-4" /> {L.back}
-          </Link>
+          {canGoBack ? (
+            <button type="button" onClick={() => router.back()} className="flex items-center gap-2 text-sm font-bold text-ink-soft hover:text-primary">
+              <ArrowLeft className="size-4" /> {L.back}
+            </button>
+          ) : (
+            <span />
+          )}
           <div className="flex items-center gap-2">
             {hydrated ? <LangMenu /> : null}
             <Logo size={36} />

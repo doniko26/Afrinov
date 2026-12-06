@@ -159,7 +159,7 @@ export const Orders = {
     deliveryNeighborhood?: string; deliveryLandmark?: string; deliveryPhone?: string; buyerNote?: string; offerMessageId?: string;
     protected?: boolean;
   }) => api<Order>('/orders', { body }),
-  /** Achat protégé : lance le paiement en ligne (l'argent reste chez Ardo jusqu'à la réception). */
+  /** Achat protégé : lance le paiement en ligne (l'argent reste chez Ardoland jusqu'à la réception). */
   pay: (id: string) => api<{ payment: PaymentInit }>(`/orders/${id}/pay`, { body: {} }),
   list: (role?: 'buyer' | 'seller', status?: OrderStatus, page = 1) => api<Paginated<Order>>('/orders', { query: { role, status, page, limit: 30 } }),
   one: (id: string) => api<Order>(`/orders/${id}`),

@@ -26,7 +26,7 @@ function Brand() {
     <div className="flex items-center gap-2.5">
       <Logo size={44} />
       <div className="leading-tight">
-        <div className="text-lg font-extrabold tracking-wide text-[#17306B]">ARDO</div>
+        <div className="text-lg font-extrabold tracking-wide text-[#17306B]">ARDOLAND</div>
         <div className="text-[11px] font-bold uppercase tracking-widest text-[#E08700]">Admin</div>
       </div>
     </div>
@@ -80,10 +80,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const groups = useVisibleNav();
   const [drawer, setDrawer] = useState(false);
 
-  // garde d'accès : il faut une session
+  // garde d'accès : il faut une session ET au moins un droit d'administration
+  const staff = !!user?.permissions?.length;
   useEffect(() => {
-    if (hydrated && !tokens) router.replace('/login');
-  }, [hydrated, tokens, router]);
+    if (!hydrated) return;
+    if (tokens && !staff) logout();
+    else if (!tokens) router.replace('/login');
+  }, [hydrated, tokens, staff, logout, router]);
 
   // rafraîchit les droits à chaque ouverture (un rôle a pu être modifié entre-temps)
   useEffect(() => {
@@ -101,7 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => setDrawer(false), [pathname]);
 
-  if (!hydrated || !tokens || !user) {
+  if (!hydrated || !tokens || !user || !staff) {
     return (
       <div className="flex min-h-dvh items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-3">
@@ -153,10 +156,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         {/* barre supérieure : logo (mobile) · titre · langue · notifications */}
         <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-line bg-white/90 px-3 py-2 backdrop-blur sm:px-6 lg:px-8">
-          <Link href="/dashboard" aria-label="ARDO" className="anim-pop shrink-0 transition active:scale-90 lg:hidden">
+          <Link href="/dashboard" aria-label="ARDOLAND" className="anim-pop shrink-0 transition active:scale-90 lg:hidden">
             <Logo size={40} className="drop-shadow-md" />
           </Link>
-          <div className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink-strong lg:text-xl">{current ? t(current.label) : 'ARDO'}</div>
+          <div className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink-strong lg:text-xl">{current ? t(current.label) : 'ARDOLAND'}</div>
           <div className="flex shrink-0 items-center gap-1.5">
             <LangMenu />
             <NotificationBell />

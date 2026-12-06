@@ -23,11 +23,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { cc, city } = await params;
   const lang = pickLang((await searchParams).lang);
   const data = await load(cc, city, lang, 1);
-  if (!data) return { title: 'ARDO', robots: { index: false } };
-  const title = `${pt(lang, 'allIn')} ${pt(lang, 'in')} ${data.city.name} | ARDO`;
+  if (!data) return { title: 'ARDOLAND', robots: { index: false } };
+  const title = `${pt(lang, 'allIn')} ${pt(lang, 'in')} ${data.city.name} | ARDOLAND`;
   const description = `${data.list.meta.total} ${pt(lang, 'allIn').toLowerCase()} ${pt(lang, 'in')} ${data.city.name}. ${pt(lang, 'tagline')}.`;
   const url = SITE_URL ? `${SITE_URL}/v/${cc}/${city}` : undefined;
-  return { title, description, robots: { index: true, follow: true }, alternates: url ? { canonical: url } : undefined, openGraph: { title, description, url, siteName: 'ARDO', type: 'website' } };
+  return { title, description, robots: { index: true, follow: true }, alternates: url ? { canonical: url } : undefined, openGraph: { title, description, url, siteName: 'ARDOLAND', type: 'website' } };
 }
 
 export default async function CityPage({ params, searchParams }: Props) {

@@ -16,15 +16,17 @@ interface Props extends Omit<TextInputProps, 'ref'> {
   required?: boolean;
   /** champ fermé : affichage seul, aucun clavier tant que l'utilisateur n'a pas appuyé sur « Modifier » */
   locked?: boolean;
+  /** version resserrée (profil, formulaires longs) */
+  compact?: boolean;
 }
 
 /** Champ pilule arrondi (style écran de connexion) avec libellé, aide et erreur. */
-export function Input({ label, hint, error, icon, suffix, secureTextEntry, required, multiline, style, inputRef, locked, ...rest }: Props) {
+export function Input({ label, hint, error, icon, suffix, secureTextEntry, required, multiline, style, inputRef, locked, compact, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(Boolean(secureTextEntry));
   const border = error ? colors.danger : locked ? colors.border : focused ? colors.primary : colors.borderStrong;
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: compact ? 4 : 6 }}>
       {label ? (
         <AppText variant="smallStrong">
           {label}
@@ -40,11 +42,11 @@ export function Input({ label, hint, error, icon, suffix, secureTextEntry, requi
           borderRadius: multiline ? radius.md : radius.pill,
           backgroundColor: locked ? colors.bg : colors.white,
           paddingHorizontal: 18,
-          minHeight: multiline ? 120 : 56,
+          minHeight: multiline ? (compact ? 84 : 120) : compact ? 48 : 56,
           gap: 10,
         }}
       >
-        {icon ? <MaterialCommunityIcons name={icon} size={22} color={focused ? colors.primary : colors.muted} style={{ marginTop: multiline ? 16 : 0 }} /> : null}
+        {icon ? <MaterialCommunityIcons name={icon} size={22} color={focused ? colors.primary : colors.muted} style={{ marginTop: multiline ? (compact ? 12 : 16) : 0 }} /> : null}
         <TextInput
           ref={inputRef}
           {...rest}
@@ -64,7 +66,7 @@ export function Input({ label, hint, error, icon, suffix, secureTextEntry, requi
             rest.onBlur?.(e);
           }}
           style={[
-            { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: colors.inkStrong, paddingVertical: multiline ? 14 : 0, textAlignVertical: multiline ? 'top' : 'center', minHeight: multiline ? 110 : undefined },
+            { flex: 1, fontFamily: fonts.regular, fontSize: compact ? 16 : 17, color: colors.inkStrong, paddingVertical: multiline ? (compact ? 10 : 14) : 0, textAlignVertical: multiline ? 'top' : 'center', minHeight: multiline ? (compact ? 74 : 110) : undefined },
             style,
           ]}
         />

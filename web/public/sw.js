@@ -1,8 +1,8 @@
-/* ARDO Admin — service worker.
+/* ARDOLAND Admin — service worker.
  * - Coquille de l'application (JS/CSS/icônes) : servie depuis le cache → ouverture instantanée.
- * - Pages : réseau d'abord ; hors connexion → page « offline » aux couleurs d'Ardo.
+ * - Pages : réseau d'abord ; hors connexion → page « offline » aux couleurs d'Ardoland.
  * - JAMAIS de cache pour l'API ni pour les données : tout ce qui n'est pas de la même origine passe tel quel. */
-const VERSION = 'ardo-admin-v3';
+const VERSION = 'ardo-admin-v4';
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png'];
 

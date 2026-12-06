@@ -55,7 +55,7 @@ export class AnalyticsService {
     if (Date.now() - last < 5 * 60_000) return;
     this.alerted.set(key, Date.now());
     if (this.alerted.size > 500) this.alerted.clear();
-    const text = `🚨 ARDO — erreur serveur\n${info.method} ${info.path}\n${info.message.slice(0, 400)}`;
+    const text = `🚨 ARDOLAND — erreur serveur\n${info.method} ${info.path}\n${info.message.slice(0, 400)}`;
     void fetch(this.webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, content: text }) }).catch(() => undefined);
   }
 

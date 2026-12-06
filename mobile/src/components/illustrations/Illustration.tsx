@@ -53,7 +53,7 @@ function Center({ kind, label }: { kind: IllustrationKind; label?: string }) {
           <Rect x={104} y={62} width={96} height={118} rx={12} fill={colors.lavender} transform="rotate(-12 152 121)" />
           <Rect x={110} y={56} width={96} height={118} rx={12} fill="#A6ABF8" transform="rotate(-6 158 115)" />
           <Rect x={116} y={50} width={96} height={118} rx={12} fill={colors.primary} />
-          <SvgText x={128} y={78} fill={colors.white} fontSize={15} fontFamily="Nunito_800ExtraBold">{label ?? 'ARDO'}</SvgText>
+          <SvgText x={128} y={78} fill={colors.white} fontSize={11} fontFamily="Nunito_800ExtraBold">{label ?? 'ARDOLAND'}</SvgText>
           <Rect x={128} y={88} width={56} height={6} rx={3} fill={colors.white} opacity={0.85} />
           <Rect x={128} y={100} width={40} height={6} rx={3} fill={colors.white} opacity={0.6} />
           <Rect x={150} y={118} width={78} height={44} rx={10} fill={colors.yellow} />

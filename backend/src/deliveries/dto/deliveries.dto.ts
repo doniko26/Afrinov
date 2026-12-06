@@ -66,7 +66,7 @@ export class CourierDecisionDto {
 }
 
 export class CreateDeliveryDto {
-  @ApiPropertyOptional({ description: 'Commande Ardo à livrer (pré-remplit les adresses)' }) @IsOptional() @IsString() orderId?: string;
+  @ApiPropertyOptional({ description: 'Commande Ardoland à livrer (pré-remplit les adresses)' }) @IsOptional() @IsString() orderId?: string;
   @ApiPropertyOptional({ description: 'Livreur choisi directement (sinon la course est proposée à tous les livreurs de la zone)' })
   @IsOptional()
   @IsString()

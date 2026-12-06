@@ -32,14 +32,15 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const res = await api<{ user: Me; tokens: Tokens }>('/auth/login', { method: 'POST', body: { email: email.trim(), password }, auth: false });
-      useAuth.getState().setSession(res.tokens, res.user);
-      const me = await api<Me>('/me');
+      // rien n'est enregistré tant que les droits d'administration ne sont pas confirmés
+      const token = res.tokens.accessToken;
+      const me = await api<Me>('/me', { token });
       if (!me.permissions?.length) {
-        useAuth.getState().logout();
+        api('/auth/logout', { method: 'POST', body: { refreshToken: res.tokens.refreshToken }, token }).catch(() => undefined);
         toast.error(t('login.forbidden'));
         return;
       }
-      useAuth.getState().setUser(me);
+      useAuth.getState().setSession(res.tokens, me);
       router.replace('/dashboard');
     } catch (err) {
       toast.error(errorText(err, t('common.error')));
@@ -57,7 +58,7 @@ export default function LoginPage() {
       <div className="anim-rise relative w-full max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">
           <Logo size={92} className="mb-3 drop-shadow-lg" />
-          <h1 className="text-3xl font-extrabold tracking-wide text-[#17306B]">ARDO</h1>
+          <h1 className="text-3xl font-extrabold tracking-wide text-[#17306B]">ARDOLAND</h1>
           <p className="mt-1 text-sm font-semibold text-ink-soft">{t('login.subtitle')}</p>
         </div>
 

@@ -75,7 +75,7 @@ async function ensureChannels() {
   if (Platform.OS !== 'android') return;
   const base = { importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 200, 120, 200], lightColor: colors.primary };
   await Promise.all([
-    Notifications.setNotificationChannelAsync('default', { name: 'ARDO', ...base, importance: Notifications.AndroidImportance.DEFAULT }),
+    Notifications.setNotificationChannelAsync('default', { name: 'ARDOLAND', ...base, importance: Notifications.AndroidImportance.DEFAULT }),
     Notifications.setNotificationChannelAsync('messages', { name: 'Messages', ...base }),
     Notifications.setNotificationChannelAsync('orders', { name: 'Commandes & livraisons', ...base }),
   ]);

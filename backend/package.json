@@ -1,7 +1,7 @@
 {
   "name": "afrinov-backend",
   "version": "1.0.0",
-  "description": "ARDO — API de la marketplace d'annonces pour l'Afrique de l'Ouest (NestJS + Prisma + PostgreSQL)",
+  "description": "ARDOLAND — API de la marketplace d'annonces pour l'Afrique de l'Ouest (NestJS + Prisma + PostgreSQL)",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {

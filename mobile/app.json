@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ardo",
+    "name": "Ardoland",
     "slug": "afrinov",
     "owner": "afrinov",
     "scheme": "ardo",
@@ -41,14 +41,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ardo accède à vos photos pour illustrer vos annonces.",
-          "cameraPermission": "Ardo utilise l’appareil photo pour photographier vos articles et vos pièces."
+          "photosPermission": "Ardoland accède à vos photos pour illustrer vos annonces.",
+          "cameraPermission": "Ardoland utilise l’appareil photo pour photographier vos articles et vos pièces."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Ardo utilise votre position pour afficher les annonces autour de vous et le suivi des livraisons."
+          "locationWhenInUsePermission": "Ardoland utilise votre position pour afficher les annonces autour de vous et le suivi des livraisons."
         }
       ]
     ],

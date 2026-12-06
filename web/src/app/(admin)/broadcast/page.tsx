@@ -46,7 +46,7 @@ export default function BroadcastPage() {
             <div className="anim-pop flex gap-3 rounded-3xl bg-white/95 p-4 shadow-card">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-white"><Bell className="size-5" /></span>
               <div className="min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-wide text-muted">ARDO</div>
+                <div className="text-[11px] font-bold uppercase tracking-wide text-muted">ARDOLAND</div>
                 <div className="break-words text-sm font-extrabold text-ink-strong">{shownTitle}</div>
                 <div className="break-words text-sm text-ink">{shownBody}</div>
               </div>

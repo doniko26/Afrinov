@@ -184,18 +184,19 @@ export class AdminUsersService {
   }
 
   // ---------------------------------------------------------------- identité
-  async identityQueue(page: number, limit: number) {
-    const where = { status: VerificationStatus.PENDING };
+  async identityQueue(page: number, limit: number, status: VerificationStatus = VerificationStatus.PENDING) {
+    const where = { status };
     const [rows, total] = await Promise.all([
       this.prisma.identityDocument.findMany({
         where,
         include: { user: { select: { id: true, displayName: true, email: true, firstName: true, lastName: true, countryCode: true } } },
-        orderBy: { createdAt: 'asc' },
+        // en attente : la plus ancienne d'abord ; historique : la dernière traitée d'abord
+        orderBy: status === VerificationStatus.PENDING ? { createdAt: 'asc' } : { reviewedAt: 'desc' },
         ...skipTake({ page, limit }),
       }),
       this.prisma.identityDocument.count({ where }),
     ]);
-    return paginate(rows, total, page, limit);
+    return paginate(await this.verification.withReviewers(rows), total, page, limit);
   }
 
   async identityFile(docId: string, side: 'front' | 'back' | 'selfie') {

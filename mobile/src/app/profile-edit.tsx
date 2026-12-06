@@ -19,8 +19,8 @@ import { LocationPicker } from '@/components/listing/LocationPicker';
 /** Bannière dégradée avec bulles décoratives (SVG : aucune dépendance native en plus). */
 function Banner() {
   return (
-    <View style={{ height: 118 }}>
-      <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 400 118">
+    <View style={{ height: 76 }}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 400 76">
         <Defs>
           <LinearGradient id="pb" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#4E6285" />
@@ -28,10 +28,10 @@ function Banner() {
             <Stop offset="1" stopColor={colors.primary} />
           </LinearGradient>
         </Defs>
-        <Rect width="400" height="118" fill="url(#pb)" />
-        <Circle cx="352" cy="22" r="64" fill="#FFFFFF" fillOpacity="0.10" />
-        <Circle cx="48" cy="118" r="52" fill="#FFFFFF" fillOpacity="0.08" />
-        <Circle cx="250" cy="96" r="22" fill="#FFFFFF" fillOpacity="0.10" />
+        <Rect width="400" height="76" fill="url(#pb)" />
+        <Circle cx="352" cy="14" r="50" fill="#FFFFFF" fillOpacity="0.10" />
+        <Circle cx="48" cy="76" r="42" fill="#FFFFFF" fillOpacity="0.08" />
+        <Circle cx="250" cy="62" r="16" fill="#FFFFFF" fillOpacity="0.10" />
       </Svg>
     </View>
   );
@@ -40,12 +40,12 @@ function Banner() {
 /** Carte de section : pastille d'icône + titre, apparition animée. */
 function Section({ icon, title, delay, children }: { icon: IconName; title: string; delay: number; children: ReactNode }) {
   return (
-    <Card delay={delay} style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <MaterialCommunityIcons name={icon} size={22} color={colors.primaryDark} />
+    <Card delay={delay} style={{ gap: 12, padding: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <MaterialCommunityIcons name={icon} size={20} color={colors.primaryDark} />
         </View>
-        <AppText variant="h2">{title}</AppText>
+        <AppText variant="title">{title}</AppText>
       </View>
       {children}
     </Card>
@@ -59,8 +59,8 @@ function ProgressBar({ value }: { value: number }) {
   }, [value, w]);
   const bar = useAnimatedStyle(() => ({ width: `${Math.max(0, Math.min(1, w.value)) * 100}%` }));
   return (
-    <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
-      <Animated.View style={[{ height: '100%', borderRadius: 5, backgroundColor: value >= 1 ? colors.success : colors.primary }, bar]} />
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.white, overflow: 'hidden' }}>
+      <Animated.View style={[{ height: '100%', borderRadius: 4, backgroundColor: value >= 1 ? colors.success : colors.primary }, bar]} />
     </View>
   );
 }
@@ -188,50 +188,50 @@ export default function ProfileEdit() {
       {/* carte d'en-tête : bannière, avatar, jauge */}
       <Animated.View entering={FadeInDown.springify().damping(18)} style={[{ backgroundColor: colors.card, borderRadius: radius.xl, overflow: 'hidden' }, shadow.card]}>
         <Banner />
-        <View style={{ alignItems: 'center', marginTop: -52, paddingHorizontal: 18, paddingBottom: 20, gap: 4 }}>
+        <View style={{ alignItems: 'center', marginTop: -40, paddingHorizontal: 14, paddingBottom: 14, gap: 2 }}>
           <Animated.View style={popStyle}>
             <PressableScale onPress={editing ? changeAvatar : undefined} disabled={!editing} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
-              <Avatar name={user.displayName} url={user.avatarUrl} size={104} />
+              <Avatar name={user.displayName} url={user.avatarUrl} size={80} />
               {editing || uploading ? (
               <View
                 style={[
-                  { position: 'absolute', right: 0, bottom: 2, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white },
+                  { position: 'absolute', right: -2, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white },
                   shadow.soft,
                 ]}
               >
-                {uploading ? <ActivityIndicator size="small" color={colors.white} /> : <MaterialCommunityIcons name="camera" size={18} color={colors.white} />}
+                {uploading ? <ActivityIndicator size="small" color={colors.white} /> : <MaterialCommunityIcons name="camera" size={16} color={colors.white} />}
               </View>
               ) : null}
             </PressableScale>
           </Animated.View>
-          <AppText variant="h2" style={{ marginTop: 8 }} numberOfLines={1}>{form.displayName.trim() || user.displayName}</AppText>
+          <AppText variant="h2" style={{ marginTop: 4 }} numberOfLines={1}>{form.displayName.trim() || user.displayName}</AppText>
           <AppText variant="small" color={colors.ink} numberOfLines={1}>{user.email}</AppText>
 
-          <View style={{ alignSelf: 'stretch', marginTop: 14, gap: 8, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 14 }}>
+          <View style={{ alignSelf: 'stretch', marginTop: 8, gap: 6, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <AppText variant="smallStrong" color={colors.inkStrong}>{ratio >= 1 ? t('profile.completionDone') : t('profile.completion', { n: percent })}</AppText>
               <MaterialCommunityIcons name={ratio >= 1 ? 'check-decagram' : 'chart-donut'} size={20} color={ratio >= 1 ? colors.successDark : colors.primaryDark} />
             </View>
             <ProgressBar value={ratio} />
-            {ratio < 1 ? <AppText variant="caption">{t('profile.completionHint')}</AppText> : null}
-          </View>
+                      </View>
         </View>
       </Animated.View>
 
       <Section icon="account-outline" title={t('profile.identity')} delay={80}>
-        <Input locked={!editing} label={t('profile.displayName')} value={form.displayName} onChangeText={set('displayName')} maxLength={40} icon="at" error={nameOk ? undefined : t('profile.nameShort')} />
+        <Input compact locked={!editing} label={t('profile.displayName')} value={form.displayName} onChangeText={set('displayName')} maxLength={40} icon="at" error={nameOk ? undefined : t('profile.nameShort')} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Input locked={!editing} label={t('profile.firstName')} value={form.firstName} onChangeText={set('firstName')} /></View>
-          <View style={{ flex: 1 }}><Input locked={!editing} label={t('profile.lastName')} value={form.lastName} onChangeText={set('lastName')} /></View>
+          <View style={{ flex: 1 }}><Input compact locked={!editing} label={t('profile.firstName')} value={form.firstName} onChangeText={set('firstName')} /></View>
+          <View style={{ flex: 1 }}><Input compact locked={!editing} label={t('profile.lastName')} value={form.lastName} onChangeText={set('lastName')} /></View>
         </View>
-        <Input locked={!editing} label={t('profile.bio')} multiline value={form.bio} onChangeText={set('bio')} maxLength={1000} hint={t('profile.bioCount', { n: form.bio.length })} />
+        <Input compact locked={!editing} label={t('profile.bio')} multiline value={form.bio} onChangeText={set('bio')} maxLength={1000} hint={t('profile.bioCount', { n: form.bio.length })} />
       </Section>
 
       <Section icon="phone-outline" title={t('profile.contact')} delay={140}>
-        <Input locked={!editing} label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
+        <Input compact locked={!editing} label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
         <View style={{ marginHorizontal: -4 }}>
-          <ListRow title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} disabled={!editing} />} />
+          <ListRow compact title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} disabled={!editing} />} />
           <ListRow
+            compact
             icon={user.phoneVerified ? 'phone-check' : 'phone-alert-outline'}
             iconColor={user.phoneVerified ? colors.successDark : colors.warning}
             iconBg={user.phoneVerified ? colors.successSoft : colors.warningSoft}
@@ -244,20 +244,41 @@ export default function ProfileEdit() {
       </Section>
 
       <Section icon="map-marker-outline" title={t('profile.address')} delay={200}>
-        <Input locked={!editing} label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="home-outline" />
-        <View style={{ marginHorizontal: -4 }}>
-          <ListRow
-            icon="city-variant-outline"
-            title={cityLabel?.name ?? t('profile.chooseCity')}
-            subtitle={cityLabel ? (cityLabel.country ?? t('profile.city')) : t('profile.cityHint')}
-            divider={false}
-            onPress={editing ? () => setCityPicker(true) : undefined}
-          />
+        <Input compact locked={!editing} label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="home-outline" />
+        {/* code postal et ville sur la même ligne, mêmes hauteur et alignement */}
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
+          <View style={{ flex: 2 }}><Input compact locked={!editing} label={t('profile.postalCode')} value={form.postalCode} onChangeText={set('postalCode')} maxLength={20} autoCapitalize="characters" /></View>
+          <View style={{ flex: 3, gap: 4 }}>
+            <AppText variant="smallStrong">{t('profile.city')}</AppText>
+            <PressableScale
+              onPress={editing ? () => setCityPicker(true) : undefined}
+              disabled={!editing}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.chooseCity')}
+            >
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  minHeight: 48,
+                  paddingHorizontal: 14,
+                  borderWidth: 1.5,
+                  borderColor: editing ? colors.borderStrong : colors.border,
+                  borderRadius: radius.pill,
+                  backgroundColor: editing ? colors.white : colors.bg,
+                }}
+              >
+                <MaterialCommunityIcons name="city-variant-outline" size={20} color={colors.muted} />
+                <AppText variant="body" color={cityLabel ? colors.inkStrong : colors.muted} numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>
+                  {cityLabel?.name ?? (editing ? t('profile.chooseCity') : '—')}
+                </AppText>
+                {editing ? <MaterialCommunityIcons name="chevron-down" size={20} color={colors.ink} /> : null}
+              </View>
+            </PressableScale>
+          </View>
         </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 2 }}><Input locked={!editing} label={t('profile.neighborhood')} value={form.neighborhood} onChangeText={set('neighborhood')} maxLength={120} /></View>
-          <View style={{ flex: 1 }}><Input locked={!editing} label={t('profile.postalCode')} value={form.postalCode} onChangeText={set('postalCode')} maxLength={20} autoCapitalize="characters" /></View>
-        </View>
+        <Input compact locked={!editing} label={t('profile.neighborhood')} value={form.neighborhood} onChangeText={set('neighborhood')} maxLength={120} />
       </Section>
 
       <LocationPicker

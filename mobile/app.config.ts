@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: config.name ?? 'Ardo',
+    name: config.name ?? 'Ardoland',
     slug: config.slug ?? 'afrinov',
     plugins,
     android: {

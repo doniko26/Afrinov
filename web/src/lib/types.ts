@@ -139,7 +139,7 @@ export interface AdminUserDetail extends Omit<AdminUser, '_count'> {
   listingsByStatus: Record<string, number>;
   shop: { id: string; name: string; isVerified: boolean } | null;
   courierProfile: { id: string; status: CourierStatus } | null;
-  identityDocuments: { id: string; type: string; status: Verification; createdAt: string; rejectionReason?: string | null }[];
+  identityDocuments: { id: string; documentType: string; status: Verification; createdAt: string; reviewedAt: string | null; rejectionReason: string | null; frontKey: string | null; backKey: string | null; selfieKey: string | null }[];
   _count: { listings: number; reportsAgainst: number; reportsMade: number; buyerOrders: number; sellerOrders: number; reviewsReceived: number };
   recentAudit: AuditEntry[];
 }
@@ -153,10 +153,16 @@ export interface Dashboard {
   daily: { day: string; users: number; listings: number }[];
 }
 
-export interface IdentityDoc {
-  id: string;
-  type: string;
+export interface ReviewInfo {
   status: Verification;
+  reviewedAt: string | null;
+  reviewedByName?: string | null;
+  rejectionReason: string | null;
+}
+
+export interface IdentityDoc extends ReviewInfo {
+  id: string;
+  documentType: string;
   frontKey: string | null;
   backKey: string | null;
   selfieKey: string | null;
@@ -166,11 +172,10 @@ export interface IdentityDoc {
   user: { id: string; displayName: string; email: string; firstName: string | null; lastName: string | null; countryCode: string | null };
 }
 
-export interface BusinessDoc {
+export interface BusinessDoc extends ReviewInfo {
   id: string;
   docType: string;
   number: string | null;
-  status: Verification;
   hasFile: boolean;
   createdAt: string;
   user: { id: string; displayName: string; email: string; firstName: string | null; lastName: string | null; countryCode: string | null; identityStatus: Verification; shop: { name: string; legalId: string | null } | null };

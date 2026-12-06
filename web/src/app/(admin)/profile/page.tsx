@@ -70,7 +70,7 @@ function toForm(me: Me): Form {
 /** Navigateur + système à partir du user-agent (sans dépendance). */
 function parseUA(ua: string | null): { label: string; mobile: boolean } | null {
   if (!ua) return null;
-  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Expo|ReactNative/i.test(ua) ? 'ARDO' : null;
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Expo|ReactNative/i.test(ua) ? 'ARDOLAND' : null;
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iOS/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : null;
   const label = [browser, os].filter(Boolean).join(' · ');
   return { label: label || ua.slice(0, 40), mobile: /Android|iPhone|iPad|Mobile/.test(ua) };

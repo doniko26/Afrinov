@@ -1,5 +1,5 @@
 /**
- * Arborescence initiale des catégories ARDO (FR / EN / PT) + attributs dynamiques.
+ * Arborescence initiale des catégories ARDOLAND (FR / EN / PT) + attributs dynamiques.
  * Tout reste modifiable depuis l'administration (/admin/categories).
  * Catégories volontairement absentes : Loisirs, Animaux, Locations de vacances,
  * Tracteurs, Matériel agricole, Manutention-levage, Équipements industriels.

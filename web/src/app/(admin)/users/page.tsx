@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, LogOut, MapPin, PauseCircle, ShieldCheck, Star, Tras
 import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar, Badge, Button, Card, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, ErrorState, Field, FilterSelect, Input, KV, ListSkeleton, PageHeader, Pagination, ReasonDialog, SearchField, Section, StatusBadge, Toolbar, type Column } from '@/components/ui';
+import { SecureImage } from '@/components/secure-image';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate, relativeTime } from '@/lib/format';
@@ -179,6 +180,29 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               {u.courierProfile ? <KV label={t('users.courier')}><StatusBadge group="CourierStatus" value={u.courierProfile.status} /></KV> : null}
             </div>
           </Section>
+
+          {/* pièces conservées après décision : consultables par les personnes habilitées */}
+          {can('users.verify_identity') && u.identityDocuments.length ? (
+            <Section title={t('users.identityDocs')}>
+              <div className="space-y-4">
+                {u.identityDocuments.map((d) => (
+                  <div key={d.id} className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink-soft">
+                      <span className="text-sm font-extrabold text-ink-strong">{te('IdentityDocType', d.documentType)}</span>
+                      <StatusBadge group="Verification" value={d.status} />
+                      <span>{formatDate(d.createdAt, lang)}</span>
+                    </div>
+                    {d.status === 'REJECTED' && d.rejectionReason ? <p className="text-xs font-semibold text-danger-dark">{t('identity.reason', { reason: d.rejectionReason })}</p> : null}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <SecureImage path={`/admin/users/identity/${d.id}/front`} label={t('identity.front')} present={!!d.frontKey} />
+                      <SecureImage path={`/admin/users/identity/${d.id}/back`} label={t('identity.back')} present={!!d.backKey} />
+                      <SecureImage path={`/admin/users/identity/${d.id}/selfie`} label={t('identity.selfie')} present={!!d.selfieKey} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          ) : null}
 
           <Section title={t('users.contact')}>
             <div className="divide-y divide-line">

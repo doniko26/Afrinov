@@ -425,7 +425,7 @@ export class ListingsService {
     return {
       phone,
       whatsapp: wa,
-      whatsappUrl: wa ? `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(`ARDO ${listing.reference} — ${listing.title}`)}` : null,
+      whatsappUrl: wa ? `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(`ARDOLAND ${listing.reference} — ${listing.title}`)}` : null,
     };
   }
 

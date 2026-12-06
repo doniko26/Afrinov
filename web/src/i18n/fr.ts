@@ -1,7 +1,7 @@
 /** Dictionnaire source (français). Les autres langues doivent avoir exactement les mêmes clés. */
 export const fr = {
   // ---- général
-  'app.name': 'Ardo',
+  'app.name': 'Ardoland',
   'app.admin': 'Administration',
   'common.save': 'Enregistrer',
   'common.cancel': 'Annuler',
@@ -98,7 +98,7 @@ export const fr = {
 
   // ---- connexion
   'login.title': 'Espace administrateur',
-  'login.subtitle': 'Connectez-vous pour gérer la plateforme Ardo.',
+  'login.subtitle': 'Connectez-vous pour gérer la plateforme Ardoland.',
   'login.email': 'Adresse e-mail',
   'login.password': 'Mot de passe',
   'login.submit': 'Se connecter',
@@ -107,7 +107,7 @@ export const fr = {
   'login.hide': 'Masquer',
   'login.logout': 'Se déconnecter',
   'login.secure': 'Connexion sécurisée — toutes les actions sont journalisées.',
-  'pwa.installTitle': 'Installer Ardo Admin',
+  'pwa.installTitle': 'Installer Ardoland Admin',
   'pwa.installBody': 'Ouvrez l’administration en un geste depuis votre écran d’accueil, en plein écran.',
   'pwa.install': 'Installer',
   'pwa.later': 'Plus tard',
@@ -184,7 +184,7 @@ export const fr = {
   'users.rating': 'Note',
 
   // ---- identité
-  'identity.title': 'Pièces d’identité à vérifier',
+  'identity.title': 'Pièces d’identité',
   'identity.empty': 'Aucune pièce en attente',
   'identity.emptyBody': 'Toutes les demandes ont été traitées.',
   'identity.front': 'Recto',
@@ -755,6 +755,18 @@ export const fr = {
   'ads.field.price': 'Prix facturé',
   'ads.field.priceHint': 'Compté dans les revenus',
   'ads.field.notes': 'Notes internes',
+  'identity.filter.pending': 'En attente',
+  'identity.filter.verified': 'Validées',
+  'identity.filter.rejected': 'Refusées',
+  'identity.history.empty': 'Aucune pièce ici',
+  'identity.reviewed': 'le {date}',
+  'identity.reviewedBy': 'par {name}',
+  'identity.reason': 'Motif : {reason}',
+  'users.identityDocs': 'Pièces d’identité',
+  'IdentityDocType.ID_CARD': 'Carte d’identité',
+  'IdentityDocType.PASSPORT': 'Passeport',
+  'IdentityDocType.DRIVING_LICENSE': 'Permis de conduire',
+  'IdentityDocType.RESIDENCE_PERMIT': 'Titre de séjour',
   'identity.tab.people': 'Personnes',
   'identity.tab.business': 'Entreprises',
   'identity.howTo': 'Comparez le visage du selfie avec la photo de la pièce, vérifiez que le nom correspond et que le document est authentique. Le selfie doit montrer le code du jour. Cochez chaque contrôle pour pouvoir valider.',

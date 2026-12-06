@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 /**
- * L'administration est une application 100 % côté client (SPA) qui parle à l'API Ardo.
+ * L'administration est une application 100 % côté client (SPA) qui parle à l'API Ardoland.
  * Pour un hébergement statique (Nginx, S3, Netlify…), décommentez `output: 'export'`.
  */
 const nextConfig: NextConfig = {

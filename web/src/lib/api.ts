@@ -22,6 +22,8 @@ interface Options {
   form?: FormData;
   query?: Query;
   auth?: boolean;
+  /** Jeton à utiliser sans l'enregistrer dans la session (contrôle des droits à la connexion). */
+  token?: string;
 }
 
 export function qs(query?: Query): string {
@@ -64,7 +66,8 @@ async function refresh(): Promise<boolean> {
 export async function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
   const { tokens, lang } = useAuth.getState();
   const headers: Record<string, string> = { Accept: 'application/json', 'x-lang': lang };
-  if (opts.auth !== false && tokens?.accessToken) headers.Authorization = `Bearer ${tokens.accessToken}`;
+  const bearer = opts.token ?? (opts.auth !== false ? tokens?.accessToken : undefined);
+  if (bearer) headers.Authorization = `Bearer ${bearer}`;
   if (opts.body !== undefined && !opts.form) headers['Content-Type'] = 'application/json';
 
   let res: Response;
@@ -77,7 +80,7 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
   } catch {
     throw new ApiError(0, 'network', 'network');
   }
-  if (res.status === 401 && tokens && !retried && path !== '/auth/refresh' && opts.auth !== false) {
+  if (res.status === 401 && tokens && !retried && path !== '/auth/refresh' && opts.auth !== false && !opts.token) {
     if (await refresh()) return api<T>(path, opts, true);
   }
   const text = await res.text();

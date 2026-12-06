@@ -1,6 +1,7 @@
 import { Alert, Linking, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
 import { useCountries, useCurrencies } from '@/hooks/useCatalog';
 import { LANGS, useT } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
@@ -15,6 +16,16 @@ import { disconnectRealtime } from '@/realtime/socket';
 import { toast } from '@/store/toast';
 
 const WEB = (process.env.EXPO_PUBLIC_LEGAL_URL ?? 'https://afrinov-phi.vercel.app').replace(/\/$/, '');
+
+/**
+ * Pages légales dans le navigateur intégré : « Retour » revient à l'application.
+ * Un lien externe (Linking) pourrait être capturé par la PWA « Admin » installée sur le téléphone,
+ * qui partage le même domaine.
+ */
+function openLegal(path: 'privacy' | 'terms') {
+  const url = `${WEB}/${path}`;
+  void WebBrowser.openBrowserAsync(url, { createTask: false, showTitle: true }).catch(() => Linking.openURL(url));
+}
 
 export default function Settings() {
   const { t } = useT();
@@ -68,15 +79,15 @@ export default function Settings() {
       ) : null}
 
       <Card animated={false} padded={false} style={{ paddingHorizontal: 18 }}>
-        <ListRow icon="shield-check-outline" title={t('settings.privacy')} onPress={() => void Linking.openURL(`${WEB}/privacy`)} />
-        <ListRow icon="file-document-outline" title={t('settings.terms')} divider={authed} onPress={() => void Linking.openURL(`${WEB}/terms`)} />
+        <ListRow icon="shield-check-outline" title={t('settings.privacy')} onPress={() => openLegal('privacy')} />
+        <ListRow icon="file-document-outline" title={t('settings.terms')} divider={authed} onPress={() => openLegal('terms')} />
         {authed ? <ListRow icon="delete-outline" title={t('settings.deleteAccount')} danger divider={false} onPress={deleteAccount} /> : null}
       </Card>
 
       <Card animated={false}>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Logo size={64} />
-          <AppText variant="h2">ARDO</AppText>
+          <AppText variant="h2">ARDOLAND</AppText>
           <AppText variant="caption">{t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</AppText>
         </View>
       </Card>

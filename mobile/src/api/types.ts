@@ -1,4 +1,4 @@
-/** Types des réponses de l'API Ardo (miroir des "presenters" du backend). */
+/** Types des réponses de l'API Ardoland (miroir des "presenters" du backend). */
 
 export type ListingType = 'SALE' | 'RENT' | 'SERVICE' | 'JOB_OFFER' | 'JOB_SEEKING' | 'WANTED';
 export type ListingStatus = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SOLD' | 'EXPIRED' | 'SUSPENDED' | 'ARCHIVED';
@@ -307,7 +307,7 @@ export interface Order {
   total: number | null;
   currency: string;
   payment: { method: PaymentMethod; status: PaymentStatus; reference: string | null };
-  /** Achat protégé : l'argent est gardé par Ardo jusqu'à la réception. */
+  /** Achat protégé : l'argent est gardé par Ardoland jusqu'à la réception. */
   escrow: { status: EscrowStatus | null; platformFee: number | null; sellerReceives: number | null; heldAt: string | null; releasedAt: string | null; payoutAt: string | null; canPay: boolean } | null;
   delivery: {
     mode: DeliveryMode;

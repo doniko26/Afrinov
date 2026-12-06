@@ -172,18 +172,27 @@ export class VerificationService {
     return { id: doc.id, status: doc.status };
   }
 
-  async businessQueue(page: number, limit: number) {
-    const where = { status: VerificationStatus.PENDING };
+  /** Ajoute « qui a traité la pièce » aux lignes d'une file de vérification. */
+  async withReviewers<T extends { reviewedById: string | null }>(rows: T[]) {
+    const ids = [...new Set(rows.map((r) => r.reviewedById).filter((id): id is string => Boolean(id)))];
+    const staff = ids.length ? await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, displayName: true } }) : [];
+    return rows.map((r) => ({ ...r, reviewedByName: staff.find((s) => s.id === r.reviewedById)?.displayName ?? null }));
+  }
+
+  async businessQueue(page: number, limit: number, status: VerificationStatus = VerificationStatus.PENDING) {
+    const where = { status };
     const [rows, total] = await Promise.all([
       this.prisma.businessDocument.findMany({
         where,
         include: { user: { select: { id: true, displayName: true, email: true, firstName: true, lastName: true, countryCode: true, identityStatus: true, shop: { select: { name: true, legalId: true } } } } },
-        orderBy: { createdAt: 'asc' },
+        // en attente : la plus ancienne d'abord ; historique : la dernière traitée d'abord
+        orderBy: status === VerificationStatus.PENDING ? { createdAt: 'asc' } : { reviewedAt: 'desc' },
         ...skipTake({ page, limit }),
       }),
       this.prisma.businessDocument.count({ where }),
     ]);
-    return paginate(rows.map(({ fileKey, ...d }) => ({ ...d, hasFile: Boolean(fileKey) })), total, page, limit);
+    const items = (await this.withReviewers(rows)).map(({ fileKey, ...d }) => ({ ...d, hasFile: Boolean(fileKey) }));
+    return paginate(items, total, page, limit);
   }
 
   async businessFile(id: string) {

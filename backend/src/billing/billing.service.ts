@@ -171,7 +171,7 @@ export class BillingService implements OnModuleInit {
       },
     });
     if (dto.online) {
-      const payment = await this.payments.initiate({ userId: user.id, purpose: PaymentPurpose.SUBSCRIPTION, targetId: sub.id, amount, currencyCode: plan.currencyCode, description: `ARDO – ${localize(plan.name, 'fr')}` });
+      const payment = await this.payments.initiate({ userId: user.id, purpose: PaymentPurpose.SUBSCRIPTION, targetId: sub.id, amount, currencyCode: plan.currencyCode, description: `ARDOLAND – ${localize(plan.name, 'fr')}` });
       return { ...sub, free: false, payment };
     }
     return { ...sub, free: false };
@@ -274,7 +274,7 @@ export class BillingService implements OnModuleInit {
     return Boolean(await this.activeSubscription(viewer.id, PlanKind.RECRUITER));
   }
 
-  /** Commission Ardo sur une livraison (0 en période de gratuité). */
+  /** Commission Ardoland sur une livraison (0 en période de gratuité). */
   async deliveryCommission(fee: number | null | undefined): Promise<number> {
     if (!fee || fee <= 0) return 0;
     if (await isFree(this.settings, 'delivery')) return 0;

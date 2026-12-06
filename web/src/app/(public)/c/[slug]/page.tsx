@@ -21,11 +21,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { slug } = await params;
   const lang = pickLang((await searchParams).lang);
   const data = await load(slug, lang, 1);
-  if (!data) return { title: 'ARDO', robots: { index: false } };
-  const title = `${data.cat.name} — ${pt(lang, 'allIn')} | ARDO`;
+  if (!data) return { title: 'ARDOLAND', robots: { index: false } };
+  const title = `${data.cat.name} — ${pt(lang, 'allIn')} | ARDOLAND`;
   const description = `${data.cat.name} : ${data.list.meta.total} ${pt(lang, 'allIn').toLowerCase()}. ${pt(lang, 'tagline')}.`;
   const url = SITE_URL ? `${SITE_URL}/c/${slug}` : undefined;
-  return { title, description, robots: { index: true, follow: true }, alternates: url ? { canonical: url } : undefined, openGraph: { title, description, url, siteName: 'ARDO', type: 'website' } };
+  return { title, description, robots: { index: true, follow: true }, alternates: url ? { canonical: url } : undefined, openGraph: { title, description, url, siteName: 'ARDOLAND', type: 'website' } };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

@@ -66,7 +66,7 @@ const configuration = () => ({
     secure: (process.env.SMTP_SECURE ?? 'false') === 'true',
     user: process.env.SMTP_USER ?? '',
     pass: process.env.SMTP_PASS ?? '',
-    from: process.env.MAIL_FROM ?? 'ARDO <no-reply@afrinov.com>',
+    from: process.env.MAIL_FROM ?? 'ARDOLAND <no-reply@afrinov.com>',
     // Gmail via l'API HTTPS (port 443) : fonctionne sur Render gratuit, où le SMTP est bloqué
     gmail: {
       clientId: process.env.GMAIL_CLIENT_ID ?? '',

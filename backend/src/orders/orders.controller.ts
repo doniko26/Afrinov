@@ -62,7 +62,7 @@ export class OrdersController {
     return this.orders.dispute(user, id, dto.reason);
   }
 
-  /** Achat protégé : l'acheteur paie en ligne ; Ardo garde les fonds jusqu'à la réception. */
+  /** Achat protégé : l'acheteur paie en ligne ; Ardoland garde les fonds jusqu'à la réception. */
   @Post(':id/pay')
   pay(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.orders.payOnline(user, id);

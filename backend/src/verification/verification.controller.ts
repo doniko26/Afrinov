@@ -4,10 +4,9 @@ import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AllowUnverified, CurrentUser, RequirePermissions } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
-import { PaginationDto } from '../common/dto/pagination.dto';
 import type { AuthUser } from '../common/types';
 import { documentUpload } from '../storage/upload.options';
-import { BusinessDecisionDto, BusinessDocumentDto } from './verification.dto';
+import { BusinessDecisionDto, BusinessDocumentDto, VerificationQueueDto } from './verification.dto';
 import { VerificationService } from './verification.service';
 
 @ApiTags('Vérification')
@@ -40,8 +39,8 @@ export class VerificationAdminController {
 
   @RequirePermissions(PERMISSIONS.USERS_VERIFY_IDENTITY)
   @Get('queue')
-  queue(@Query() q: PaginationDto) {
-    return this.verification.businessQueue(q.page, q.limit);
+  queue(@Query() q: VerificationQueueDto) {
+    return this.verification.businessQueue(q.page, q.limit, q.status);
   }
 
   @RequirePermissions(PERMISSIONS.USERS_VERIFY_IDENTITY)

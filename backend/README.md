@@ -1,4 +1,4 @@
-# ARDO — API backend
+# ARDOLAND — API backend
 
 Marketplace d'annonces pour l'Afrique de l'Ouest (dans l'esprit de Leboncoin) : immobilier, terrains, véhicules, motos, tricycles, emploi et CV, artisans, techniciens, ingénieurs, produits du quotidien, et mise en relation avec des livreurs externes.
 

@@ -19,15 +19,16 @@ interface Props {
   divider?: boolean;
   danger?: boolean;
   badge?: number;
+  compact?: boolean;
 }
 
 /** Ligne cliquable des écrans de paramètres (titre gras + chevron). */
-export function ListRow({ title, subtitle, icon, iconColor = colors.primary, iconBg = colors.primarySoft, left, right, chevron = true, onPress, divider = true, danger, badge }: Props) {
+export function ListRow({ title, subtitle, icon, iconColor = colors.primary, iconBg = colors.primarySoft, left, right, chevron = true, onPress, divider = true, danger, badge, compact }: Props) {
   const content = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 14, borderBottomWidth: divider ? 1 : 0, borderBottomColor: colors.border }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: compact ? 8 : 16, gap: compact ? 12 : 14, borderBottomWidth: divider ? 1 : 0, borderBottomColor: colors.border }}>
       {left ??
         (icon ? (
-          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: danger ? colors.dangerSoft : iconBg, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: compact ? 36 : 42, height: compact ? 36 : 42, borderRadius: compact ? 18 : 21, backgroundColor: danger ? colors.dangerSoft : iconBg, alignItems: 'center', justifyContent: 'center' }}>
             <MaterialCommunityIcons name={icon} size={22} color={danger ? colors.dangerDark : iconColor} />
           </View>
         ) : null)}

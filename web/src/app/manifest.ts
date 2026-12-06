@@ -3,9 +3,9 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'ARDO — Administration',
-    short_name: 'ARDO Admin',
-    description: 'Espace d’administration de la plateforme Ardo',
+    name: 'ARDOLAND — Administration',
+    short_name: 'ARDOLAND Admin',
+    description: 'Espace d’administration de la plateforme Ardoland',
     lang: 'fr',
     start_url: '/dashboard',
     scope: '/',

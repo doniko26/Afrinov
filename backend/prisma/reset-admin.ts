@@ -24,7 +24,7 @@ async function main() {
     create: {
       email,
       passwordHash,
-      displayName: process.env.ADMIN_DISPLAY_NAME ?? 'Admin Ardo',
+      displayName: process.env.ADMIN_DISPLAY_NAME ?? 'Admin Ardoland',
       status: UserStatus.ACTIVE,
       emailVerifiedAt: new Date(),
       countryCode: 'GN',
