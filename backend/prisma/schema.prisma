@@ -276,6 +276,35 @@ enum PaymentPurpose {
   AD
 }
 
+// Pack pays : état d'ouverture d'un pays
+enum PackStatus {
+  DRAFT // préparé mais pas ouvert au public
+  ACTIVE
+  SUSPENDED
+}
+
+// Pack pays : qui détient les fonds d'un achat protégé
+enum EscrowMode {
+  DISABLED // pas de séquestre dans ce pays
+  PLATFORM // séquestre géré par la plateforme (versement manuel par l'admin)
+  PROVIDER // séquestre/versement délégué à un prestataire agréé (ex. Stripe Connect)
+}
+
+enum OrderKind {
+  PURCHASE // achat d'un bien
+  RENTAL // location (périodes × prix par période + caution)
+  RESERVATION // acompte de réservation (visite à distance, bien bloqué)
+}
+
+enum PayoutMethod {
+  ORANGE_MONEY
+  MTN_MOMO
+  WAVE
+  MOOV_MONEY
+  BANK
+  OTHER
+}
+
 enum PayinStatus {
   PENDING
   PAID
@@ -345,11 +374,12 @@ model Country {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  currency Currency  @relation(fields: [currencyCode], references: [code])
+  currency Currency     @relation(fields: [currencyCode], references: [code])
   regions  Region[]
   cities   City[]
   users    User[]
   listings Listing[]
+  pack     CountryPack?
 }
 
 model Region {
@@ -470,6 +500,7 @@ model User {
   subscriptions       Subscription[]
   businessDocuments   BusinessDocument[]
   payins              Payin[]
+  payoutAccounts      PayoutAccount[]
   promoRedemptions    PromoRedemption[]
   adCampaigns         AdCampaign[]
   referredBy          User?                @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
@@ -920,20 +951,36 @@ model Order {
   payoutReference      String?
   payoutAt             DateTime?
   refundReference      String?
+  // Achat / location / réservation à distance (diaspora)
+  kind                 OrderKind     @default(PURCHASE)
+  periods              Int           @default(1) // nombre de périodes louées (location)
+  securityDeposit      Decimal       @default(0) @db.Decimal(18, 2) // caution fixée par le vendeur
+  payerCountryCode     String?       @db.VarChar(2) // pays de résidence du payeur
+  isDiaspora           Boolean       @default(false)
+  onSiteName           String?       @db.VarChar(120) // personne sur place (visite / remise des clés)
+  onSitePhone          String?       @db.VarChar(30)
+  onSiteRelation       String?       @db.VarChar(60)
+  handoverAttempts     Int           @default(0)
+  handoverAt           DateTime? // remise confirmée par le vendeur avec le code
+  releaseAfter         DateTime? // libération automatique des fonds après ce délai
+  payoutAccountId      String?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  listing      Listing          @relation(fields: [listingId], references: [id])
-  buyer        User             @relation("OrderBuyer", fields: [buyerId], references: [id])
-  seller       User             @relation("OrderSeller", fields: [sellerId], references: [id])
-  deliveryCity City?            @relation("OrderDeliveryCity", fields: [deliveryCityId], references: [id])
-  delivery     DeliveryRequest?
-  reviews      Review[]
-  payins       Payin[]
+  payoutAccount PayoutAccount?   @relation(fields: [payoutAccountId], references: [id], onDelete: SetNull)
+  listing       Listing          @relation(fields: [listingId], references: [id])
+  buyer         User             @relation("OrderBuyer", fields: [buyerId], references: [id])
+  seller        User             @relation("OrderSeller", fields: [sellerId], references: [id])
+  deliveryCity  City?            @relation("OrderDeliveryCity", fields: [deliveryCityId], references: [id])
+  delivery      DeliveryRequest?
+  reviews       Review[]
+  payins        Payin[]
 
   @@index([buyerId, status])
   @@index([sellerId, status])
   @@index([isProtected, escrowStatus])
+  @@index([isDiaspora, escrowStatus])
+  @@index([releaseAfter])
 }
 
 // -----------------------------------------------------------------------------
@@ -1360,22 +1407,33 @@ model AuditLog {
 
 /// Paiement en ligne (Mobile Money / carte) via un agrégateur (CinetPay)
 model Payin {
-  id            String         @id @default(cuid())
-  userId        String
-  purpose       PaymentPurpose
-  targetId      String // id de la promotion / souscription / commande / campagne
-  provider      String         @default("cinetpay") @db.VarChar(20)
-  transactionId String         @unique // identifiant envoyé à l'agrégateur
-  amount        Decimal        @db.Decimal(18, 2)
-  currencyCode  String         @db.VarChar(3)
-  status        PayinStatus    @default(PENDING)
-  paymentUrl    String?
-  method        String?        @db.VarChar(30) // OM, MOMO, WAVE, CARD…
-  failureReason String?        @db.VarChar(200)
-  paidAt        DateTime?
-  orderId       String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id               String         @id @default(cuid())
+  userId           String
+  purpose          PaymentPurpose
+  targetId         String // id de la promotion / souscription / commande / campagne
+  provider         String         @default("cinetpay") @db.VarChar(20)
+  transactionId    String         @unique // identifiant envoyé à l'agrégateur
+  amount           Decimal        @db.Decimal(18, 2)
+  currencyCode     String         @db.VarChar(3)
+  status           PayinStatus    @default(PENDING)
+  paymentUrl       String?
+  method           String?        @db.VarChar(30) // OM, MOMO, WAVE, CARD…
+  failureReason    String?        @db.VarChar(200)
+  paidAt           DateTime?
+  orderId          String?
+  // Paiement depuis l'étranger : devis figé (taux de change verrouillé)
+  payerCountryCode String?        @db.VarChar(2)
+  channel          String?        @db.VarChar(20) // CARD, MOBILE_MONEY, BANK_TRANSFER
+  baseAmount       Decimal?       @db.Decimal(18, 2) // montant dû au pays (monnaie de la commande)
+  baseCurrency     String?        @db.VarChar(3)
+  fxRate           Decimal?       @db.Decimal(18, 8) // 1 baseCurrency = fxRate × currencyCode
+  feeAmount        Decimal?       @db.Decimal(18, 2) // frais diaspora (monnaie du payeur)
+  expiresAt        DateTime? // validité du devis / du virement
+  externalId       String?        @db.VarChar(120) // identifiant chez le prestataire (session Stripe)
+  declaredAt       DateTime? // virement déclaré par le payeur
+  proofRef         String?        @db.VarChar(120) // référence / preuve du virement
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
@@ -1457,4 +1515,66 @@ model AnalyticsEvent {
 
   @@index([name, createdAt])
   @@index([createdAt])
+}
+
+// -----------------------------------------------------------------------------
+//  PACK PAYS : règles, paiements et conformité propres à chaque pays
+// -----------------------------------------------------------------------------
+
+model CountryPack {
+  countryCode          String     @id @db.VarChar(2)
+  status               PackStatus @default(DRAFT)
+  // Ce que le pays permet
+  listingEnabled       Boolean    @default(true) // publier des annonces localisées dans ce pays
+  residenceEnabled     Boolean    @default(true) // y résider (inscription, profil)
+  payFromEnabled       Boolean    @default(false) // payer DEPUIS ce pays (diaspora)
+  payToEnabled         Boolean    @default(true) // encaisser DANS ce pays (vendeurs)
+  // Paiement
+  chargeCurrency       String?    @db.VarChar(3) // monnaie de facturation du payeur
+  payChannels          Json       @default("[]") // ["CARD","MOBILE_MONEY","BANK_TRANSFER"]
+  provider             String?    @db.VarChar(20) // stripe | cinetpay | manual
+  payoutMethods        Json       @default("[]") // PayoutMethod acceptés pour les vendeurs
+  escrowMode           EscrowMode @default(PLATFORM)
+  // Limites et frais (exprimés dans la monnaie pivot)
+  minPaymentPivot      Decimal    @default(5) @db.Decimal(18, 2)
+  maxPaymentPivot      Decimal    @default(10000) @db.Decimal(18, 2)
+  kycThresholdPivot    Decimal    @default(300) @db.Decimal(18, 2)
+  diasporaFeePct       Decimal    @default(2.5) @db.Decimal(5, 2)
+  fxMarkupPct          Decimal    @default(1) @db.Decimal(5, 2)
+  reservationPct       Decimal    @default(10) @db.Decimal(5, 2)
+  // Vérification d'identité propre au pays (null = hérite des réglages globaux)
+  identityToPublish    Boolean?
+  selfieRequired       Boolean?
+  businessDocsRequired Boolean?
+  // Juridique et conformité
+  legal                Json       @default("{}") // { entity, authority, mediator, addendum:{fr,en,pt} }
+  compliance           Json       @default("[]") // [{ key, done, note }]
+  notes                String?    @db.VarChar(2000)
+  activatedAt          DateTime?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  country Country @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+
+  @@index([status])
+}
+
+// Compte de versement d'un vendeur (Orange Money, Wave, banque…)
+model PayoutAccount {
+  id          String       @id @default(cuid())
+  userId      String
+  method      PayoutMethod
+  countryCode String?      @db.VarChar(2)
+  holderName  String       @db.VarChar(120)
+  phone       String?      @db.VarChar(30) // numéro mobile money
+  bankName    String?      @db.VarChar(120)
+  iban        String?      @db.VarChar(40) // IBAN ou numéro de compte
+  isDefault   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId])
 }

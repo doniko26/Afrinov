@@ -165,7 +165,9 @@
       "unavailable": "Online payment is not available right now.",
       "initFailed": "Could not start the payment. Please try again shortly.",
       "currencyUnsupported": "This currency is not accepted for online payment.",
-      "notFound": "Payment not found."
+      "notFound": "Payment not found.",
+      "notDeclarable": "This payment is not a pending bank transfer.",
+      "amountMismatch": "The amount received is lower than expected."
     },
     "promo": {
       "invalid": "Invalid promo code.",
@@ -193,6 +195,32 @@
     },
     "stats": {
       "proRequired": "Detailed statistics are reserved for Pro accounts."
+    },
+    "pack": {
+      "listingClosed": "Listings are not open in this country yet.",
+      "residenceClosed": "This country of residence is not open yet.",
+      "complianceIncomplete": "Compliance items not validated: {items}. Validate them or confirm you accept the risk.",
+      "currencyRequired": "Choose the country's payment currency before opening it.",
+      "channelsRequired": "Enable at least one payment method before opening this country."
+    },
+    "diaspora": {
+      "disabled": "Payment from abroad is currently disabled.",
+      "payFromUnavailable": "Paying from this country is not available yet.",
+      "payToUnavailable": "This country cannot receive payments from abroad yet.",
+      "notRemote": "This order is not a payment from abroad.",
+      "channelUnavailable": "This payment method is unavailable. Pick another one.",
+      "amountTooLow": "Amount too low for a payment from abroad (minimum {min} EUR).",
+      "amountTooHigh": "Amount too high for an online payment (maximum {max} EUR). Contact support.",
+      "identityRequired": "For this amount, please verify your identity first (ID document + selfie).",
+      "payoutAccountRequired": "Add a payout account (Orange Money, Wave, bank…) to accept an order paid from abroad.",
+      "handoverNotReady": "Handover cannot be confirmed: the payment is not secured or the order is not an on-site pickup.",
+      "handoverInvalid": "Wrong code. {left} attempt(s) left.",
+      "handoverLocked": "Too many attempts. Contact support to unlock the handover."
+    },
+    "payout": {
+      "notFound": "Payout account not found.",
+      "tooMany": "You can save up to 5 payout accounts.",
+      "methodNotAllowed": "This payout method is not available in your country."
     }
   },
   "notifications": {
@@ -268,6 +296,14 @@
       "escrowRefunded": {
         "title": "Refund issued",
         "body": "Order {ref}: {amount} {currency} were refunded to you."
+      },
+      "diasporaPaid": {
+        "title": "Payment received",
+        "body": "Order {ref}: your payment is secured. Open the order to get the handover code to give to the person on site."
+      },
+      "handedOver": {
+        "title": "Handover confirmed",
+        "body": "Order {ref}: the seller confirmed the handover. Report a problem soon, otherwise the funds will be released to them."
       }
     },
     "delivery": {

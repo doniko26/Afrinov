@@ -32,6 +32,7 @@ import { JobsModule } from './jobs/jobs.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { BillingModule } from './billing/billing.module';
 import { AdsModule } from './ads/ads.module';
+import { PacksModule } from './packs/packs.module';
 import { PaymentsModule } from './payments/payments.module';
 import { GrowthModule } from './growth/growth.module';
 import { StatsModule } from './stats/stats.module';
@@ -64,6 +65,7 @@ import { HealthController } from './health/health.controller';
     CategoriesModule,
     ModerationModule,
     PaymentsModule,
+    PacksModule,
     GrowthModule,
     AnalyticsModule,
     StatsModule,

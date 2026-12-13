@@ -1,0 +1,133 @@
+ARDOLAND - PACK PAYS + PAIEMENT DIASPORA
+=========================================
+
+Ce zip est range comme votre projet (backend/, mobile/, web/). Il contient
+uniquement les fichiers NOUVEAUX ou MODIFIES : copiez-les par-dessus votre projet.
+Aucun commit / push n'a ete fait : c'est vous qui appliquez.
+
+Base de travail : depot doniko26/afrinov, commit ac0447c (06/12/2026, "renommage application").
+Si votre copie locale est plus recente, utilisez ardo-pack-pays.patch (git apply --3way)
+pour fusionner proprement au lieu de copier les fichiers modifies.
+
+
+1) CE QUI A ETE AJOUTE
+----------------------
+PACK PAYS (backend + admin web)
+  - Un "pack" par pays : statut BROUILLON / ACTIF / SUSPENDU, options (annonces, residence,
+    payer DEPUIS le pays, recevoir DANS le pays), moyens de paiement, devise d'encaissement,
+    prestataire, plafonds/seuil KYC (en EUR), frais diaspora, marge de change, acompte de
+    reservation, regles d'identite propres au pays, mentions legales, checklist de conformite.
+  - Un pays sans pack se comporte comme avant (rien ne change pour l'Afrique de l'Ouest).
+  - Seed : pays d'Afrique de l'Ouest = packs ACTIFS ; France et Etats-Unis crees en BROUILLON
+    (payer depuis eux autorise, publier des annonces ferme).
+  - Admin web : nouvelle page "Packs pays" (menu Catalogue), champs fermes + bouton Modifier,
+    activation avec controle de la checklist.
+
+PAIEMENT DEPUIS L'ETRANGER (diaspora)
+  - Acheter, LOUER (loyer x duree + caution) ou RESERVER (acompte) un bien pour un proche au pays.
+  - Moyens : carte bancaire (Stripe, EUR/USD), mobile money (CinetPay), virement SEPA/ACH
+    (confirme par l'admin). Prix converti dans la monnaie du payeur, fige 30 min, frais affiches.
+  - Paiement toujours protege (sequestre). Le vendeur recoit sur son COMPTE DE VERSEMENT
+    (Orange Money, MTN, Wave, Moov, banque) - nouvel ecran mobile "Comptes de versement".
+  - Remise du bien : l'acheteur recoit un code a 6 chiffres (partage WhatsApp) a donner a la
+    personne de confiance sur place ; le vendeur le saisit (5 essais) ; liberation des fonds
+    24 h apres (modifiable), automatique via cron.
+  - Verification d'identite exigee au-dela du seuil du pays.
+  - Inscription et profil : choix du pays de residence (France, USA... quand le pack est actif).
+  - Admin : onglet "Virements" (confirmer / rejeter), sequestre enrichi (pays payeur,
+    compte de versement, taux, frais, caution).
+
+
+2) INSTALLATION
+---------------
+Backend :
+  cd backend
+  npx prisma migrate deploy      # applique 20261213090000_country_packs_diaspora
+  npx prisma generate
+  npx prisma db seed             # cree les packs (ne touche pas aux packs existants)
+  npm test                       # 17 tests unitaires (calculs, devis, code de remise)
+  # .env : ajouter  STRIPE_SECRET_KEY=sk_live_...   (voir .env.example)
+  # Reglages admin : diaspora.bankTransfer = coordonnees bancaires EUR/USD pour les virements
+
+Mobile / Web : aucune nouvelle dependance. Lancez comme d'habitude.
+
+
+3) ACTIVER LA FRANCE / LES USA
+------------------------------
+Admin > Packs pays > France : verifier la checklist (CGU, confidentialite, prestataire,
+mediateur, DAC7, DSA...), puis "Activer". Tant que le pack est en brouillon, la France reste fermee.
+Les libelles juridiques sont des aide-memoire, PAS un avis juridique : faites-les valider.
+
+
+4) LIMITES A CONNAITRE (honnetete)
+----------------------------------
+  - Rien n'a pu etre teste contre Stripe, CinetPay ni une vraie base PostgreSQL (acces reseau
+    du bac a sable limite). Compilation (backend, mobile, web) et tests unitaires : OK.
+    Faites un essai complet en mode test Stripe avant d'ouvrir au public.
+  - Webhook Stripe : l'etat est relu via l'API (pas de signature a verifier), ce qui evite
+    de faire confiance au corps recu.
+  - Versements aux vendeurs et remboursements : manuels (depuis l'admin Sequestre), comme avant.
+  - Un paiement CinetPay remplace/annule puis paye tardivement n'active pas la commande tout
+    seul : a verifier dans l'admin Paiements.
+  - Encaisser pour des tiers peut exiger un agrement (BCEAO/UEMOA) ou un prestataire agree ;
+    voir la checklist du pack. Je ne suis pas juriste.
+
+
+5) LISTE DES FICHIERS
+---------------------
+NOUVEAUX FICHIERS
+  + backend/prisma/migrations/20261213090000_country_packs_diaspora/
+  + backend/src/packs/
+  + backend/src/payments/stripe.provider.ts
+  + backend/test/
+  + mobile/src/app/payout-accounts.tsx
+  + mobile/src/components/diaspora/
+  + web/src/app/(admin)/packs/
+
+FICHIERS EXISTANTS MODIFIES
+  ~ backend/.env.example
+  ~ backend/package.json
+  ~ backend/prisma/schema.prisma
+  ~ backend/prisma/seed.ts
+  ~ backend/src/app.module.ts
+  ~ backend/src/auth/auth.service.ts
+  ~ backend/src/config/configuration.ts
+  ~ backend/src/geo/geo.controller.ts
+  ~ backend/src/geo/geo.service.ts
+  ~ backend/src/i18n/locales/en.json
+  ~ backend/src/i18n/locales/fr.json
+  ~ backend/src/i18n/locales/pt.json
+  ~ backend/src/listings/listings.service.ts
+  ~ backend/src/orders/dto/orders.dto.ts
+  ~ backend/src/orders/orders.controller.ts
+  ~ backend/src/orders/orders.service.ts
+  ~ backend/src/payments/cinetpay.provider.ts
+  ~ backend/src/payments/payments.controller.ts
+  ~ backend/src/payments/payments.dto.ts
+  ~ backend/src/payments/payments.module.ts
+  ~ backend/src/payments/payments.service.ts
+  ~ backend/src/scheduler/scheduler.service.ts
+  ~ backend/src/settings/settings.defaults.ts
+  ~ backend/src/users/users.service.ts
+  ~ backend/src/verification/verification.service.ts
+  ~ mobile/src/api/endpoints.ts
+  ~ mobile/src/api/types.ts
+  ~ mobile/src/app/(tabs)/account.tsx
+  ~ mobile/src/app/auth/register.tsx
+  ~ mobile/src/app/checkout/[id].tsx
+  ~ mobile/src/app/listing/[id].tsx
+  ~ mobile/src/app/orders/[id].tsx
+  ~ mobile/src/app/payment/[id].tsx
+  ~ mobile/src/app/profile-edit.tsx
+  ~ mobile/src/hooks/useCatalog.ts
+  ~ mobile/src/i18n/en.ts
+  ~ mobile/src/i18n/fr.ts
+  ~ mobile/src/i18n/pt.ts
+  ~ mobile/src/utils/payment.ts
+  ~ web/src/app/(admin)/escrow/page.tsx
+  ~ web/src/app/(admin)/payments/page.tsx
+  ~ web/src/i18n/en.ts
+  ~ web/src/i18n/fr.ts
+  ~ web/src/i18n/pt.ts
+  ~ web/src/lib/nav.ts
+  ~ web/src/lib/types.ts

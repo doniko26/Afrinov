@@ -81,6 +81,10 @@ const configuration = () => ({
     apiKey: process.env.CINETPAY_API_KEY ?? '',
     siteId: process.env.CINETPAY_SITE_ID ?? '',
   },
+  // Paiement par carte depuis l'étranger (EUR, USD…) : https://stripe.com — laisser vide si non utilisé
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY ?? '',
+  },
   // Supervision : les erreurs serveur (5xx) sont aussi envoyées à ce webhook (Slack, Discord, Make…) si renseigné
   errorWebhookUrl: process.env.ERROR_WEBHOOK_URL ?? '',
   // URL publique du site web (liens partageables des annonces)

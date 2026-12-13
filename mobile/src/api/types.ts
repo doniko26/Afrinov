@@ -307,6 +307,16 @@ export interface Order {
   total: number | null;
   currency: string;
   payment: { method: PaymentMethod; status: PaymentStatus; reference: string | null };
+  kind: OrderKind;
+  periods: number;
+  securityDeposit: number | null;
+  /** Paiement depuis l'étranger (diaspora) : pays du payeur, personne sur place, remise par code. */
+  remote: {
+    payerCountry: string | null;
+    onSite: { name: string | null; phone: string | null; relation: string | null } | null;
+    payoutAccountSet: boolean;
+    handover: { ready: boolean; done: boolean; attemptsLeft: number; releaseAfter: string | null };
+  } | null;
   /** Achat protégé : l'argent est gardé par Ardoland jusqu'à la réception. */
   escrow: { status: EscrowStatus | null; platformFee: number | null; sellerReceives: number | null; heldAt: string | null; releasedAt: string | null; payoutAt: string | null; canPay: boolean } | null;
   delivery: {
@@ -528,7 +538,15 @@ export interface AdBanner {
 export type EscrowStatus = 'HELD' | 'RELEASED' | 'PAID_OUT' | 'REFUNDED';
 
 /** Paiement en ligne initié (CinetPay). */
-export interface PaymentInit { id: string; paymentUrl: string; amount: number; currency: string }
+export interface PaymentInit {
+  id: string;
+  paymentUrl: string | null;
+  amount: number;
+  currency: string;
+  provider?: PayProvider;
+  channel?: PayChannel;
+  transfer?: TransferInfo | null;
+}
 export type PayinStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED';
 export interface PaymentState {
   id: string;
@@ -538,6 +556,96 @@ export interface PaymentState {
   amount: number;
   currency: string;
   paymentUrl: string | null;
+  orderId?: string | null;
+  provider?: PayProvider;
+  channel?: PayChannel | null;
+  transfer?: TransferInfo | null;
+}
+
+export type OrderKind = 'PURCHASE' | 'RENTAL' | 'RESERVATION';
+export type PayChannel = 'CARD' | 'MOBILE_MONEY' | 'BANK_TRANSFER';
+export type PayProvider = 'cinetpay' | 'stripe' | 'manual';
+export type PayoutMethod = 'ORANGE_MONEY' | 'MTN_MOMO' | 'WAVE' | 'MOOV_MONEY' | 'BANK' | 'OTHER';
+
+export interface TransferInfo {
+  reference: string;
+  amount: number;
+  currency: string;
+  expiresAt: string | null;
+  declared: boolean;
+  bank: Record<string, string>;
+}
+
+/** Pays depuis lesquels on peut payer (pack pays ouvert). */
+export interface PayerCountry { code: string; name: string; flag: string | null; dialCode: string; currencyCode: string; payChannels: PayChannel[] }
+
+export interface PayOption {
+  channel: PayChannel;
+  provider: PayProvider | null;
+  available: boolean;
+  reason?: 'providerMissing' | 'bankMissing' | 'currencyUnsupported';
+  currency: string;
+  total: number;
+  converted: number;
+  fee: number;
+  fxRate: number;
+}
+
+export interface PayEstimate {
+  available: boolean;
+  kind: OrderKind;
+  payerCountry: string;
+  base: { amount: number; currency: string };
+  reservationPct: number;
+  options: Pick<PayOption, 'channel' | 'available' | 'currency' | 'total' | 'fee' | 'fxRate'>[];
+}
+
+export interface OrderPayOptions {
+  orderId: string;
+  reference: string;
+  canPay: boolean;
+  payerCountry: string;
+  base: { amount: number; currency: string };
+  options: PayOption[];
+  kycRequired: boolean;
+  identityStatus: string;
+  quoteValidMinutes: number;
+  limits: { minPivot: number; maxPivot: number };
+}
+
+export interface HandoverInfo {
+  orderId: string;
+  code: string | null;
+  ready: boolean;
+  done: boolean;
+  releaseAfter: string | null;
+  onSite: { name: string | null; phone: string | null; relation: string | null };
+}
+
+export interface PayoutAccount {
+  id: string;
+  method: PayoutMethod;
+  countryCode: string | null;
+  holderName: string;
+  phone: string | null;
+  bankName: string | null;
+  iban: string | null;
+  isDefault: boolean;
+}
+
+export interface PackInfo {
+  code: string;
+  name: string;
+  flag: string | null;
+  currencyCode: string;
+  payFromEnabled: boolean;
+  payToEnabled: boolean;
+  chargeCurrency: string;
+  payChannels: PayChannel[];
+  payoutMethods: PayoutMethod[];
+  reservationPct: number;
+  diasporaFeePct: number;
+  legal: { entity: string | null; authority: string | null; mediator: string | null; addendum: string | null };
 }
 
 export interface ReferralInfo { enabled: boolean; code: string | null; rewardCredits: number; invited: number; rewarded: number; boostCredits: number; alreadyReferred: boolean }

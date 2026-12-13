@@ -165,7 +165,9 @@
       "unavailable": "O pagamento online não está disponível neste momento.",
       "initFailed": "Não foi possível iniciar o pagamento. Tente novamente em instantes.",
       "currencyUnsupported": "Esta moeda não é aceite no pagamento online.",
-      "notFound": "Pagamento não encontrado."
+      "notFound": "Pagamento não encontrado.",
+      "notDeclarable": "Este pagamento não é uma transferência pendente.",
+      "amountMismatch": "O montante recebido é inferior ao esperado."
     },
     "promo": {
       "invalid": "Código promocional inválido.",
@@ -193,6 +195,32 @@
     },
     "stats": {
       "proRequired": "As estatísticas detalhadas estão reservadas às contas Pro."
+    },
+    "pack": {
+      "listingClosed": "A publicação de anúncios ainda não está aberta neste país.",
+      "residenceClosed": "Este país de residência ainda não está aberto.",
+      "complianceIncomplete": "Pontos de conformidade não validados: {items}. Valide-os ou confirme que assume o risco.",
+      "currencyRequired": "Escolha a moeda de pagamento do país antes de o abrir.",
+      "channelsRequired": "Ative pelo menos um meio de pagamento antes de abrir este país."
+    },
+    "diaspora": {
+      "disabled": "O pagamento a partir do estrangeiro está desativado de momento.",
+      "payFromUnavailable": "O pagamento a partir deste país ainda não está disponível.",
+      "payToUnavailable": "Este país ainda não pode receber pagamentos do estrangeiro.",
+      "notRemote": "Esta encomenda não é um pagamento do estrangeiro.",
+      "channelUnavailable": "Este meio de pagamento não está disponível. Escolha outro.",
+      "amountTooLow": "Montante demasiado baixo para um pagamento do estrangeiro (mínimo {min} EUR).",
+      "amountTooHigh": "Montante demasiado alto para um pagamento online (máximo {max} EUR). Contacte o suporte.",
+      "identityRequired": "Para este montante, verifique primeiro a sua identidade (documento + selfie).",
+      "payoutAccountRequired": "Adicione uma conta de recebimento (Orange Money, Wave, banco…) para aceitar uma encomenda paga do estrangeiro.",
+      "handoverNotReady": "A entrega não pode ser confirmada: o pagamento não está garantido ou a encomenda não é levantamento no local.",
+      "handoverInvalid": "Código incorreto. Restam {left} tentativa(s).",
+      "handoverLocked": "Demasiadas tentativas. Contacte o suporte para desbloquear a entrega."
+    },
+    "payout": {
+      "notFound": "Conta de recebimento não encontrada.",
+      "tooMany": "Pode guardar no máximo 5 contas de recebimento.",
+      "methodNotAllowed": "Este meio de recebimento não está disponível no seu país."
     }
   },
   "notifications": {
@@ -268,6 +296,14 @@
       "escrowRefunded": {
         "title": "Reembolso efetuado",
         "body": "Encomenda {ref}: {amount} {currency} foram-lhe reembolsados."
+      },
+      "diasporaPaid": {
+        "title": "Pagamento recebido",
+        "body": "Encomenda {ref}: o seu pagamento está garantido. Abra a encomenda para obter o código de entrega a dar à pessoa no local."
+      },
+      "handedOver": {
+        "title": "Entrega confirmada",
+        "body": "Encomenda {ref}: o vendedor confirmou a entrega. Reporte um problema em breve, caso contrário os fundos serão libertados."
       }
     },
     "delivery": {

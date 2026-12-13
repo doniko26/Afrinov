@@ -9,9 +9,11 @@ import {
   NotificationType,
   OfferStatus,
   Order,
+  OrderKind,
   OrderStatus,
   PaymentMethod,
   PaymentPurpose,
+  PayinStatus,
   PaymentStatus,
   Prisma,
 } from '@prisma/client';
@@ -22,6 +24,8 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { AuditService } from '../audit/audit.service';
 import { GeoService } from '../geo/geo.service';
 import { PaymentsService } from '../payments/payments.service';
+import { DiasporaService } from '../packs/diaspora.service';
+import { HANDOVER_MAX_ATTEMPTS, feeBaseOf, totalAtAccept, type OrderKindName } from '../packs/pack.logic';
 import { isFree } from '../billing/free.util';
 import { E } from '../common/errors';
 import { humanReference } from '../common/utils/crypto.util';
@@ -29,12 +33,12 @@ import { normalizePhone } from '../common/utils/text.util';
 import { toNumber } from '../common/utils/decimal.util';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
 import type { AuthUser } from '../common/types';
-import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, CreateOrderDto, ListOrdersDto, PaymentUpdateDto } from './dto/orders.dto';
+import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, CreateOrderDto, ListOrdersDto, PayOrderDto, PaymentUpdateDto } from './dto/orders.dto';
 
 const ORDER_INCLUDE = {
   listing: {
     select: {
-      id: true, reference: true, title: true, status: true, cityId: true,
+      id: true, reference: true, title: true, status: true, cityId: true, countryCode: true,
       images: { orderBy: { position: 'asc' }, take: 1, select: { thumbUrl: true } },
     },
   },
@@ -58,6 +62,7 @@ export class OrdersService implements OnModuleInit {
     private readonly audit: AuditService,
     private readonly geo: GeoService,
     private readonly payments: PaymentsService,
+    private readonly diaspora: DiasporaService,
   ) {}
 
   onModuleInit(): void {
@@ -71,18 +76,31 @@ export class OrdersService implements OnModuleInit {
     if (!(await this.settings.bool('orders.enabled'))) throw E.badRequest('errors.order.notPurchasable');
     const listing = await this.prisma.listing.findFirst({ where: { id: dto.listingId, deletedAt: null } });
     if (!listing || listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.notActive');
-    if (listing.type !== ListingType.SALE || listing.priceAmount === null) throw E.badRequest('errors.order.notPurchasable');
+    const kind: OrderKind = dto.kind ?? OrderKind.PURCHASE;
+    if (listing.priceAmount === null) throw E.badRequest('errors.order.notPurchasable');
+    this.diaspora.assertKindMatches(kind, listing.type);
     if (listing.sellerId === buyer.id) throw E.badRequest('errors.listing.ownListing');
-    const quantity = dto.quantity ?? 1;
+    const rentLike = listing.type === ListingType.RENT;
+    const quantity = rentLike ? 1 : dto.quantity ?? 1;
+    const periods = rentLike ? dto.periods ?? 1 : 1;
     if (quantity > listing.quantity) throw E.badRequest('errors.order.outOfStock');
 
-    const isProtected = Boolean(dto.protected);
-    if (isProtected) {
+    // paiement depuis l'étranger (diaspora) : toujours protégé, soumis aux règles des deux pays
+    const remote = await this.diaspora.resolveRemote(buyer.id, listing, dto.payerCountryCode);
+    const isProtected = Boolean(dto.protected) || remote.isDiaspora;
+    if (isProtected && !remote.isDiaspora) {
       if (!(await this.settings.bool('escrow.enabled')) || !(await this.payments.available())) throw E.badRequest('errors.escrow.unavailable');
     }
-    const paymentMethod = isProtected ? PaymentMethod.MOBILE_MONEY : dto.paymentMethod;
+    const requestedMethod = dto.paymentMethod ?? (remote.isDiaspora ? PaymentMethod.CARD : PaymentMethod.CASH_ON_DELIVERY);
+    const paymentMethod = remote.isDiaspora ? PaymentMethod.CARD : isProtected ? PaymentMethod.MOBILE_MONEY : requestedMethod;
     const methods = (await this.settings.get<string[]>('payments.methods')) ?? [];
-    if (!isProtected && methods.length && !methods.includes(dto.paymentMethod)) throw E.badRequest('errors.common.validation', undefined, ['paymentMethod']);
+    if (!isProtected && methods.length && !methods.includes(requestedMethod)) throw E.badRequest('errors.common.validation', undefined, ['paymentMethod']);
+
+    let onSitePhone: string | undefined;
+    if (dto.onSitePhone) {
+      const dest = await this.geo.getCountry(listing.countryCode);
+      onSitePhone = normalizePhone(dto.onSitePhone, dest.dialCode);
+    }
 
     let deliveryPhone: string | undefined;
     if (dto.deliveryMode !== DeliveryMode.PICKUP) {
@@ -116,10 +134,17 @@ export class OrdersService implements OnModuleInit {
         offerMessageId: dto.offerMessageId,
         quantity,
         unitPrice,
-        totalAmount: unitPrice.mul(quantity),
+        kind,
+        periods,
+        totalAmount: new Prisma.Decimal(await this.diaspora.itemsTotal(kind as OrderKindName, listing, toNumber(unitPrice)!, quantity, periods)),
         currencyCode: listing.currencyCode,
         paymentMethod,
         isProtected,
+        isDiaspora: remote.isDiaspora,
+        payerCountryCode: remote.payerCountryCode,
+        onSiteName: dto.onSiteName?.trim() || null,
+        onSitePhone: onSitePhone ?? null,
+        onSiteRelation: dto.onSiteRelation?.trim() || null,
         deliveryMode: dto.deliveryMode,
         deliveryCityId: dto.deliveryMode === DeliveryMode.PICKUP ? null : dto.deliveryCityId,
         deliveryNeighborhood: dto.deliveryNeighborhood,
@@ -138,7 +163,19 @@ export class OrdersService implements OnModuleInit {
     if (order.sellerId !== seller.id) throw E.forbidden();
     if (order.status !== OrderStatus.PENDING) throw E.badRequest('errors.order.invalidTransition');
     const fee = new Prisma.Decimal(dto.deliveryFee ?? 0);
-    const platformFee = order.isProtected ? new Prisma.Decimal(await this.escrowFee(toNumber(order.unitPrice)! * order.quantity)) : new Prisma.Decimal(0);
+    const deposit = order.kind === OrderKind.RENTAL ? dto.securityDeposit ?? 0 : 0;
+    const shape = {
+      kind: order.kind as OrderKindName,
+      unitPrice: toNumber(order.unitPrice)!,
+      quantity: order.quantity,
+      periods: order.periods,
+      totalAmount: toNumber(order.totalAmount)!,
+      deliveryFee: toNumber(order.deliveryFee)!,
+      securityDeposit: toNumber(order.securityDeposit)!,
+    };
+    const platformFee = order.isProtected ? new Prisma.Decimal(await this.escrowFee(feeBaseOf(shape))) : new Prisma.Decimal(0);
+    // paiement depuis l'étranger : le vendeur doit pouvoir être payé (compte Orange Money, Wave, banque…)
+    const payoutAccountId = order.isDiaspora ? await this.diaspora.resolvePayoutAccount(seller.id, dto.payoutAccountId) : undefined;
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const listing = await tx.listing.findUniqueOrThrow({ where: { id: order.listingId } });
@@ -154,8 +191,10 @@ export class OrdersService implements OnModuleInit {
           status: OrderStatus.ACCEPTED,
           acceptedAt: new Date(),
           deliveryFee: fee,
-          totalAmount: new Prisma.Decimal(order.unitPrice).mul(order.quantity).add(fee),
+          totalAmount: new Prisma.Decimal(totalAtAccept(shape, dto.deliveryFee ?? 0, deposit)),
+          securityDeposit: new Prisma.Decimal(deposit),
           platformFee,
+          payoutAccountId,
           sellerNote: dto.sellerNote,
         },
         include: ORDER_INCLUDE,
@@ -367,13 +406,33 @@ export class OrdersService implements OnModuleInit {
     if (o) this.assertFundsHeld(o);
   }
 
-  /** L'acheteur règle sa commande protégée en ligne (Mobile Money / carte). */
-  async payOnline(buyer: AuthUser, id: string) {
+  /** L'acheteur règle sa commande protégée en ligne (Mobile Money / carte, ou depuis l'étranger : carte, mobile money, virement). */
+  async payOnline(buyer: AuthUser, id: string, dto?: PayOrderDto) {
     const order = await this.get(id);
     if (order.buyerId !== buyer.id) throw E.forbidden();
     if (!order.isProtected) throw E.badRequest('errors.escrow.notProtected');
     if (order.status !== OrderStatus.ACCEPTED) throw E.badRequest('errors.order.invalidTransition');
     if (order.escrowStatus) throw E.conflict('errors.escrow.alreadyPaid');
+    const user = await this.prisma.user.findUnique({ where: { id: buyer.id }, select: { locale: true } });
+    const lang = (user?.locale ?? 'fr') as 'fr' | 'en' | 'pt';
+    if (order.isDiaspora) {
+      if (!dto?.channel) throw E.badRequest('errors.common.validation', undefined, ['channel']);
+      const charge = await this.diaspora.buildCharge(buyer, order, dto.channel);
+      const payment = await this.payments.initiate({
+        userId: buyer.id,
+        purpose: PaymentPurpose.ORDER,
+        targetId: order.id,
+        orderId: order.id,
+        amount: charge.amount,
+        currencyCode: charge.currency,
+        description: `Ardoland – commande ${order.reference}`,
+        lang,
+        charge,
+      });
+      const method = dto.channel === 'BANK_TRANSFER' ? PaymentMethod.BANK_TRANSFER : dto.channel === 'MOBILE_MONEY' ? PaymentMethod.MOBILE_MONEY : PaymentMethod.CARD;
+      await this.prisma.order.update({ where: { id }, data: { paymentStatus: PaymentStatus.PENDING, paymentMethod: method } });
+      return { payment };
+    }
     const payment = await this.payments.initiate({
       userId: buyer.id,
       purpose: PaymentPurpose.ORDER,
@@ -398,14 +457,26 @@ export class OrdersService implements OnModuleInit {
       include: ORDER_INCLUDE,
     });
     await this.emit(updated, 'order.escrowHeld', updated.sellerId);
-    await this.notifications.notify({ userId: updated.buyerId, type: NotificationType.ORDER, key: 'order.escrowPaid', params: { ref: updated.reference }, data: { orderId } });
+    await this.notifications.notify({ userId: updated.buyerId, type: NotificationType.ORDER, key: updated.isDiaspora ? 'order.diasporaPaid' : 'order.escrowPaid', params: { ref: updated.reference }, data: { orderId } });
   }
 
   /** Planificateur : une commande protégée acceptée mais jamais payée est annulée (le stock est remis en vente). */
   async cancelUnpaidProtected(): Promise<number> {
     const hours = (await this.settings.number('escrow.payWithinHours')) || 48;
+    // un virement international prend plus de temps : on laisse au moins le délai du virement + 24 h
+    const remoteHours = Math.max(hours, ((await this.settings.number('diaspora.transferValidHours')) || 72) + 24);
     const rows = await this.prisma.order.findMany({
-      where: { isProtected: true, status: OrderStatus.ACCEPTED, escrowStatus: null, acceptedAt: { lt: new Date(Date.now() - hours * 3_600_000) } },
+      where: {
+        isProtected: true,
+        status: OrderStatus.ACCEPTED,
+        escrowStatus: null,
+        // un virement déclaré par l'acheteur attend la décision du staff : on n'annule pas
+        payins: { none: { status: PayinStatus.PENDING, declaredAt: { not: null } } },
+        OR: [
+          { isDiaspora: false, acceptedAt: { lt: new Date(Date.now() - hours * 3_600_000) } },
+          { isDiaspora: true, acceptedAt: { lt: new Date(Date.now() - remoteHours * 3_600_000) } },
+        ],
+      },
       include: ORDER_INCLUDE,
       take: 200,
     });
@@ -417,6 +488,56 @@ export class OrdersService implements OnModuleInit {
       await this.emit(updated, 'order.cancelled', updated.sellerId);
       await this.notifications.notify({ userId: updated.buyerId, type: NotificationType.ORDER, key: 'order.cancelled', params: { ref: updated.reference, listing: updated.listing.title }, data: { orderId: updated.id } });
     }
+    return rows.length;
+  }
+
+  // ---------------------------------------------------------------- remise du bien (code)
+  /** L'acheteur voit son code de remise : il le donne à la personne sur place, qui le donne au vendeur. */
+  async handoverInfo(buyer: AuthUser, id: string) {
+    const order = await this.get(id);
+    if (order.buyerId !== buyer.id) throw E.forbidden();
+    const ready = this.handoverReady(order);
+    return {
+      orderId: order.id,
+      code: ready || order.handoverAt ? this.diaspora.handoverCodeFor(order.id) : null,
+      ready,
+      done: Boolean(order.handoverAt),
+      releaseAfter: order.releaseAfter,
+      onSite: { name: order.onSiteName, phone: order.onSitePhone, relation: order.onSiteRelation },
+    };
+  }
+
+  private handoverReady(o: { isProtected: boolean; escrowStatus: EscrowStatus | null; status: OrderStatus; deliveryMode: DeliveryMode; handoverAt: Date | null }): boolean {
+    return o.isProtected && o.escrowStatus === EscrowStatus.HELD && o.status === OrderStatus.ACCEPTED && o.deliveryMode === DeliveryMode.PICKUP && !o.handoverAt;
+  }
+
+  /** Le vendeur saisit le code : la remise est prouvée. L'acheteur garde un délai pour contester, puis les fonds sont libérés. */
+  async confirmHandover(seller: AuthUser, id: string, code: string) {
+    const order = await this.get(id);
+    if (order.sellerId !== seller.id) throw E.forbidden();
+    if (!this.handoverReady(order)) throw E.badRequest('errors.diaspora.handoverNotReady');
+    const ok = await this.diaspora.checkHandover(order, code);
+    if (!ok) throw E.badRequest('errors.diaspora.handoverInvalid', { left: Math.max(HANDOVER_MAX_ATTEMPTS - order.handoverAttempts - 1, 0) });
+    const hours = (await this.settings.number('diaspora.releaseDelayHours')) || 24;
+    const now = new Date();
+    const updated = await this.prisma.order.update({
+      where: { id },
+      data: { status: OrderStatus.DELIVERED, deliveredAt: now, handoverAt: now, releaseAfter: new Date(now.getTime() + hours * 3_600_000) },
+      include: ORDER_INCLUDE,
+    });
+    await this.audit.log({ actorId: seller.id, action: 'order.handover', entityType: 'Order', entityId: id });
+    await this.emit(updated, 'order.handedOver', updated.buyerId);
+    return this.present(updated, seller.id);
+  }
+
+  /** Planificateur : le délai de contestation est écoulé sans litige → les fonds sont libérés au vendeur. */
+  async autoReleaseHandover(): Promise<number> {
+    const rows = await this.prisma.order.findMany({
+      where: { status: OrderStatus.DELIVERED, handoverAt: { not: null }, releaseAfter: { lt: new Date() }, isProtected: true, escrowStatus: EscrowStatus.HELD },
+      include: ORDER_INCLUDE,
+      take: 200,
+    });
+    for (const o of rows) await this.complete(o, null);
     return rows.length;
   }
 
@@ -443,7 +564,7 @@ export class OrdersService implements OnModuleInit {
     const [rows, total, held, toPay, toRefund, disputes] = await Promise.all([
       this.prisma.order.findMany({
         where,
-        include: { ...ORDER_INCLUDE, buyer: { select: { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, phone: true, whatsappNumber: true } }, seller: { select: { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, phone: true, whatsappNumber: true } } },
+        include: { ...ORDER_INCLUDE, payoutAccount: true, buyer: { select: { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, phone: true, whatsappNumber: true } }, seller: { select: { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, phone: true, whatsappNumber: true } } },
         orderBy: { createdAt: 'desc' },
         ...skipTake(q),
       }),
@@ -453,8 +574,24 @@ export class OrdersService implements OnModuleInit {
       this.prisma.order.count({ where: this.escrowWhere('refund') }),
       this.prisma.order.count({ where: this.escrowWhere('dispute') }),
     ]);
+    const payins = await this.prisma.payin.findMany({
+      where: { orderId: { in: rows.map((r) => r.id) }, status: PayinStatus.PAID },
+      select: { orderId: true, provider: true, channel: true, amount: true, currencyCode: true, fxRate: true, feeAmount: true, payerCountryCode: true },
+    });
     const items = rows.map((r) => ({
       ...this.present(r as unknown as OrderRow),
+      diaspora: r.isDiaspora
+        ? {
+            payerCountry: r.payerCountryCode,
+            payoutAccount: r.payoutAccount
+              ? { method: r.payoutAccount.method, holderName: r.payoutAccount.holderName, phone: r.payoutAccount.phone, bankName: r.payoutAccount.bankName, iban: r.payoutAccount.iban, countryCode: r.payoutAccount.countryCode }
+              : null,
+            paid: (() => {
+              const p = payins.find((x) => x.orderId === r.id);
+              return p ? { provider: p.provider, channel: p.channel, amount: toNumber(p.amount), currency: p.currencyCode, fxRate: toNumber(p.fxRate), fee: toNumber(p.feeAmount) } : null;
+            })(),
+          }
+        : null,
       buyerContact: (r.buyer as { phone?: string | null; whatsappNumber?: string | null }).whatsappNumber ?? (r.buyer as { phone?: string | null }).phone ?? null,
       sellerContact: (r.seller as { phone?: string | null; whatsappNumber?: string | null }).whatsappNumber ?? (r.seller as { phone?: string | null }).phone ?? null,
       payoutReference: r.payoutReference,
@@ -588,6 +725,9 @@ export class OrdersService implements OnModuleInit {
       listing: { id: o.listing.id, reference: o.listing.reference, title: o.listing.title, thumbUrl: o.listing.images[0]?.thumbUrl ?? null },
       buyer: o.buyer,
       seller: o.seller,
+      kind: o.kind,
+      periods: o.periods,
+      securityDeposit: toNumber(o.securityDeposit),
       quantity: o.quantity,
       unitPrice: toNumber(o.unitPrice),
       deliveryFee: toNumber(o.deliveryFee),
@@ -613,6 +753,19 @@ export class OrdersService implements OnModuleInit {
         phone: viewerId && (o.buyerId === viewerId || o.sellerId === viewerId) ? o.deliveryPhone : undefined,
         request: o.delivery,
       },
+      remote: o.isDiaspora
+        ? {
+            payerCountry: o.payerCountryCode,
+            onSite: viewerId && (o.buyerId === viewerId || o.sellerId === viewerId) ? { name: o.onSiteName, phone: o.onSitePhone, relation: o.onSiteRelation } : null,
+            payoutAccountSet: Boolean(o.payoutAccountId),
+            handover: {
+              ready: this.handoverReady(o),
+              done: Boolean(o.handoverAt),
+              attemptsLeft: Math.max(HANDOVER_MAX_ATTEMPTS - o.handoverAttempts, 0),
+              releaseAfter: o.releaseAfter,
+            },
+          }
+        : null,
       notes: { buyer: o.buyerNote, seller: o.sellerNote },
       cancelReason: o.cancelReason,
       dates: { createdAt: o.createdAt, acceptedAt: o.acceptedAt, deliveredAt: o.deliveredAt, completedAt: o.completedAt, cancelledAt: o.cancelledAt },

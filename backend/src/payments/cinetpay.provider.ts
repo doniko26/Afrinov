@@ -14,6 +14,8 @@ export interface CinetPayInit {
   notifyUrl: string;
   returnUrl: string;
   lang: 'fr' | 'en';
+  /** Canaux proposés sur la page de paiement (défaut : tous). */
+  channels?: 'ALL' | 'MOBILE_MONEY' | 'CREDIT_CARD';
   customer: { name: string; surname: string; email: string; phone?: string; country: string; city: string };
 }
 
@@ -77,7 +79,7 @@ export class CinetPayProvider {
       description: p.description.slice(0, 120),
       notify_url: p.notifyUrl,
       return_url: p.returnUrl,
-      channels: 'ALL',
+      channels: p.channels ?? 'ALL',
       lang: p.lang,
       customer_name: p.customer.name,
       customer_surname: p.customer.surname,

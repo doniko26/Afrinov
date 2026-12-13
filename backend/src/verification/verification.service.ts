@@ -6,6 +6,7 @@ import { SettingsService } from '../settings/settings.service';
 import { StorageService } from '../storage/storage.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.service';
+import { PacksService } from '../packs/packs.service';
 import { GrowthService } from '../growth/growth.service';
 import { E } from '../common/errors';
 import { hashToken } from '../common/utils/crypto.util';
@@ -35,6 +36,7 @@ export class VerificationService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly growth: GrowthService,
+    private readonly packs: PacksService,
   ) {
     this.pepper = config.get<string>('tokenPepper') ?? '';
   }
@@ -51,16 +53,29 @@ export class VerificationService {
     return code === this.challengeCode(userId) || code === this.challengeCode(userId, 1);
   }
 
-  // ================================================================ état pour l'application
-  async myStatus(user: AuthUser) {
-    const [u, last, docs, requireSelfie, requireBusiness, required] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { identityStatus: true, accountType: true } }),
-      this.prisma.identityDocument.findFirst({ where: { userId: user.id }, orderBy: { createdAt: 'desc' } }),
-      this.prisma.businessDocument.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' } }),
+  /** Règles d'identité d'un pays : le pack surcharge les réglages globaux (null = on garde le global). */
+  async rules(countryCode?: string | null): Promise<{ required: boolean; requireSelfie: boolean; requireBusiness: boolean }> {
+    const pack = countryCode ? await this.packs.get(countryCode) : null;
+    const [required, requireSelfie, requireBusiness] = await Promise.all([
+      this.settings.bool('verification.requiredToPublish'),
       this.settings.bool('verification.requireSelfie'),
       this.settings.bool('verification.requireBusinessDocsForPro'),
-      this.settings.bool('verification.requiredToPublish'),
     ]);
+    return {
+      required: pack?.identityToPublish ?? required,
+      requireSelfie: pack?.selfieRequired ?? requireSelfie,
+      requireBusiness: pack?.businessDocsRequired ?? requireBusiness,
+    };
+  }
+
+  // ================================================================ état pour l'application
+  async myStatus(user: AuthUser) {
+    const [u, last, docs] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { identityStatus: true, accountType: true, countryCode: true } }),
+      this.prisma.identityDocument.findFirst({ where: { userId: user.id }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.businessDocument.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' } }),
+    ]);
+    const { required, requireSelfie, requireBusiness } = await this.rules(u.countryCode);
     return {
       required,
       identity: {
@@ -84,7 +99,7 @@ export class VerificationService {
     dto: { documentType: string; challengeCode?: string },
     files: { front?: Upload[]; back?: Upload[]; selfie?: Upload[] },
   ) {
-    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { identityStatus: true } });
+    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { identityStatus: true, countryCode: true } });
     if (u.identityStatus === VerificationStatus.VERIFIED) throw E.conflict('errors.identity.alreadyVerified');
     if (u.identityStatus === VerificationStatus.PENDING) throw E.conflict('errors.identity.alreadyPending');
 
@@ -93,7 +108,7 @@ export class VerificationService {
     const selfie = files.selfie?.[0];
     if (!front) throw E.badRequest('errors.upload.missing');
     if (dto.documentType !== 'PASSPORT' && !back) throw E.badRequest('errors.identity.backRequired');
-    const needSelfie = await this.settings.bool('verification.requireSelfie');
+    const needSelfie = (await this.rules(u.countryCode)).requireSelfie;
     if (needSelfie) {
       if (!selfie) throw E.badRequest('errors.identity.selfieRequired');
       if (!this.validChallenge(userId, dto.challengeCode)) throw E.badRequest('errors.identity.invalidChallenge');
@@ -149,12 +164,13 @@ export class VerificationService {
    * - identité en cours de validation : l'annonce est créée mais reste « en attente » jusqu'à la décision du staff ;
    * - compte professionnel : au moins un document d'entreprise envoyé.
    */
-  async assertCanPublish(user: AuthUser): Promise<{ awaitingIdentity: boolean }> {
-    if (!(await this.settings.bool('verification.requiredToPublish'))) return { awaitingIdentity: false };
+  async assertCanPublish(user: AuthUser, countryCode?: string): Promise<{ awaitingIdentity: boolean }> {
+    const rules = await this.rules(countryCode);
+    if (!rules.required) return { awaitingIdentity: false };
     if (user.roles.length > 0) return { awaitingIdentity: false }; // comptes de gestion
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { identityStatus: true, accountType: true } });
     if (u.identityStatus !== VerificationStatus.VERIFIED && u.identityStatus !== VerificationStatus.PENDING) throw E.forbidden('errors.identity.required');
-    if (u.accountType === AccountType.PROFESSIONAL && (await this.settings.bool('verification.requireBusinessDocsForPro'))) {
+    if (u.accountType === AccountType.PROFESSIONAL && rules.requireBusiness) {
       const n = await this.prisma.businessDocument.count({ where: { userId: user.id, status: { not: VerificationStatus.REJECTED } } });
       if (!n) throw E.forbidden('errors.business.documentsRequired');
     }

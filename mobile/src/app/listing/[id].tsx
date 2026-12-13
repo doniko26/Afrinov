@@ -149,7 +149,8 @@ export default function ListingScreen() {
   }
 
   const ordersEnabled = settings.data?.['orders.enabled'] !== false;
-  const canBuy = !l.isOwner && l.status === 'ACTIVE' && l.type === 'SALE' && l.price && ordersEnabled;
+  const canOrder = !l.isOwner && l.status === 'ACTIVE' && (l.type === 'SALE' || l.type === 'RENT') && l.price && ordersEnabled;
+  const canBuy = canOrder;
   const isJob = l.type === 'JOB_OFFER';
 
   return (
@@ -353,7 +354,7 @@ export default function ListingScreen() {
               </View>
             ) : null}
             {canBuy ? (
-              <View style={{ flex: 1 }}><Button icon="cart-outline" label={t('listing.buy')} onPress={() => requireAuth(() => router.push(`/checkout/${l.id}`))} /></View>
+              <View style={{ flex: 1 }}><Button icon={l.type === 'RENT' ? 'home-clock-outline' : 'cart-outline'} label={l.type === 'RENT' ? t('diaspora.rentCta') : t('listing.buy')} onPress={() => requireAuth(() => router.push(`/checkout/${l.id}`))} /></View>
             ) : null}
           </>
         )}

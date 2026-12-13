@@ -4,7 +4,7 @@ import { CurrentUser, RequirePermissions } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
 import { OrdersService } from './orders.service';
-import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, EscrowReferenceDto, AdminOrderStatusDto, CreateOrderDto, ListOrdersDto, PaymentUpdateDto, ReasonDto } from './dto/orders.dto';
+import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, EscrowReferenceDto, AdminOrderStatusDto, CreateOrderDto, HandoverDto, ListOrdersDto, PayOrderDto, PaymentUpdateDto, ReasonDto } from './dto/orders.dto';
 
 @ApiTags('Commandes')
 @ApiBearerAuth()
@@ -64,8 +64,20 @@ export class OrdersController {
 
   /** Achat protégé : l'acheteur paie en ligne ; Ardoland garde les fonds jusqu'à la réception. */
   @Post(':id/pay')
-  pay(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.orders.payOnline(user, id);
+  pay(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: PayOrderDto) {
+    return this.orders.payOnline(user, id, dto);
+  }
+
+  /** Paiement depuis l'étranger : l'acheteur récupère son code de remise des clés / du bien. */
+  @Get(':id/handover')
+  handover(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.handoverInfo(user, id);
+  }
+
+  /** Le vendeur saisit le code donné par l'acheteur : la remise est prouvée. */
+  @Post(':id/handover')
+  confirmHandover(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: HandoverDto) {
+    return this.orders.confirmHandover(user, id, dto.code);
   }
 
   @Patch(':id/payment')

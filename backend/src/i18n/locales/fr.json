@@ -165,7 +165,9 @@
       "unavailable": "Le paiement en ligne n'est pas disponible pour le moment.",
       "initFailed": "Impossible de lancer le paiement. Réessayez dans un instant.",
       "currencyUnsupported": "Cette devise n'est pas acceptée pour le paiement en ligne.",
-      "notFound": "Paiement introuvable."
+      "notFound": "Paiement introuvable.",
+      "notDeclarable": "Ce paiement n'est pas un virement en attente.",
+      "amountMismatch": "Le montant reçu est inférieur au montant attendu."
     },
     "promo": {
       "invalid": "Code promo invalide.",
@@ -193,6 +195,32 @@
     },
     "stats": {
       "proRequired": "Les statistiques détaillées sont réservées aux comptes Pro."
+    },
+    "pack": {
+      "listingClosed": "La publication d'annonces n'est pas encore ouverte dans ce pays.",
+      "residenceClosed": "Ce pays de résidence n'est pas encore ouvert.",
+      "complianceIncomplete": "Points de conformité non validés : {items}. Validez-les ou confirmez que vous les assumez.",
+      "currencyRequired": "Choisissez la monnaie de paiement du pays avant de l'ouvrir.",
+      "channelsRequired": "Activez au moins un moyen de paiement avant d'ouvrir ce pays."
+    },
+    "diaspora": {
+      "disabled": "Le paiement depuis l'étranger est désactivé pour le moment.",
+      "payFromUnavailable": "Le paiement depuis ce pays n'est pas encore disponible.",
+      "payToUnavailable": "Ce pays ne peut pas encore recevoir de paiement depuis l'étranger.",
+      "notRemote": "Cette commande n'est pas un paiement depuis l'étranger.",
+      "channelUnavailable": "Ce moyen de paiement n'est pas disponible. Choisissez-en un autre.",
+      "amountTooLow": "Montant trop faible pour un paiement depuis l'étranger (minimum {min} EUR).",
+      "amountTooHigh": "Montant trop élevé pour un paiement en ligne (maximum {max} EUR). Contactez le support.",
+      "identityRequired": "Pour ce montant, vérifiez d'abord votre identité (pièce d'identité + selfie).",
+      "payoutAccountRequired": "Ajoutez un compte de versement (Orange Money, Wave, banque…) pour accepter une commande payée depuis l'étranger.",
+      "handoverNotReady": "La remise ne peut pas être confirmée : le paiement n'est pas sécurisé ou la commande n'est pas en retrait sur place.",
+      "handoverInvalid": "Code incorrect. Il vous reste {left} essai(s).",
+      "handoverLocked": "Trop d'essais. Contactez le support pour débloquer la remise."
+    },
+    "payout": {
+      "notFound": "Compte de versement introuvable.",
+      "tooMany": "Vous pouvez enregistrer 5 comptes de versement au maximum.",
+      "methodNotAllowed": "Ce mode de versement n'est pas disponible dans votre pays."
     }
   },
   "notifications": {
@@ -268,6 +296,14 @@
       "escrowRefunded": {
         "title": "Remboursement effectué",
         "body": "Commande {ref} : {amount} {currency} vous ont été remboursés."
+      },
+      "diasporaPaid": {
+        "title": "Paiement reçu",
+        "body": "Commande {ref} : votre paiement est sécurisé. Ouvrez la commande pour récupérer le code de remise à donner à la personne sur place."
+      },
+      "handedOver": {
+        "title": "Remise confirmée",
+        "body": "Commande {ref} : le vendeur a confirmé la remise. Signalez un problème sous peu, sinon les fonds lui seront versés."
       }
     },
     "delivery": {

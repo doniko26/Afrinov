@@ -16,7 +16,8 @@
     "prisma:studio": "prisma studio",
     "seed": "prisma db seed",
     "postinstall": "prisma generate",
-    "admin:reset": "ts-node --transpile-only prisma/reset-admin.ts"
+    "admin:reset": "ts-node --transpile-only prisma/reset-admin.ts",
+    "test": "node --require ts-node/register/transpile-only --test test/*.test.ts"
   },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed.ts"

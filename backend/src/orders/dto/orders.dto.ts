@@ -1,13 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { DeliveryMode, OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
+import { DeliveryMode, OrderKind, OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
 export class CreateOrderDto {
   @ApiProperty() @IsString() listingId: string;
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() @Min(1) quantity?: number;
-  @ApiProperty({ enum: PaymentMethod }) @IsEnum(PaymentMethod) paymentMethod: PaymentMethod;
+  @ApiPropertyOptional({ enum: PaymentMethod, description: 'Ignoré pour un achat protégé / paiement depuis l\'étranger' }) @IsOptional() @IsEnum(PaymentMethod) paymentMethod?: PaymentMethod;
   @ApiProperty({ enum: DeliveryMode }) @IsEnum(DeliveryMode) deliveryMode: DeliveryMode;
   @ApiPropertyOptional() @IsOptional() @IsString() deliveryCityId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) deliveryNeighborhood?: string;
@@ -19,6 +19,12 @@ export class CreateOrderDto {
   @IsString()
   offerMessageId?: string;
   @ApiPropertyOptional({ description: 'Achat protégé : Ardoland garde le paiement jusqu\'à la réception' }) @IsOptional() @IsBoolean() protected?: boolean;
+  @ApiPropertyOptional({ enum: OrderKind, default: 'PURCHASE', description: 'Achat, location ou acompte de réservation' }) @IsOptional() @IsEnum(OrderKind) kind?: OrderKind;
+  @ApiPropertyOptional({ description: 'Location : nombre de périodes (mois, jours…)' }) @IsOptional() @IsInt() @Min(1) @Max(120) periods?: number;
+  @ApiPropertyOptional({ description: "Pays depuis lequel on paie (diaspora), ex. FR, US" }) @IsOptional() @IsString() @Length(2, 2) payerCountryCode?: string;
+  @ApiPropertyOptional({ description: 'Personne de confiance sur place (visite, remise des clés)' }) @IsOptional() @IsString() @MaxLength(120) onSiteName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(30) onSitePhone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(60) onSiteRelation?: string;
 }
 
 export class AcceptOrderDto {
@@ -29,6 +35,21 @@ export class AcceptOrderDto {
   @Min(0)
   deliveryFee?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) sellerNote?: string;
+  @ApiPropertyOptional({ description: 'Location : caution demandée (incluse dans le total payé)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  securityDeposit?: number;
+  @ApiPropertyOptional({ description: 'Compte de versement du vendeur (obligatoire pour un paiement depuis l\'étranger ; défaut : compte par défaut)' }) @IsOptional() @IsString() payoutAccountId?: string;
+}
+
+export class PayOrderDto {
+  @ApiPropertyOptional({ enum: ['CARD', 'MOBILE_MONEY', 'BANK_TRANSFER'], description: 'Moyen de paiement (paiement depuis l\'étranger)' }) @IsOptional() @IsIn(['CARD', 'MOBILE_MONEY', 'BANK_TRANSFER']) channel?: 'CARD' | 'MOBILE_MONEY' | 'BANK_TRANSFER';
+}
+
+export class HandoverDto {
+  @ApiProperty({ description: 'Code à 6 chiffres donné par l\'acheteur' }) @IsString() @Matches(/^\d{6}$/) code: string;
 }
 
 export class ReasonDto {

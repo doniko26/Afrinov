@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { CurrenciesService } from '../currencies/currencies.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { PacksService } from '../packs/packs.service';
 import { AccessControlService } from '../auth/access-control.service';
 import { TokenService } from '../auth/token.service';
 import { AuditService } from '../audit/audit.service';
@@ -25,6 +26,7 @@ export class UsersService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly verification: VerificationService,
+    private readonly packs: PacksService,
   ) {}
 
   async me(userId: string) {
@@ -47,6 +49,8 @@ export class UsersService {
     if (dto.countryCode) {
       const country = await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } });
       if (!country) throw E.badRequest('errors.geo.countryNotFound');
+      const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { countryCode: true } });
+      if (current?.countryCode !== country.code && !this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
       data.countryCode = country.code;
     }
     if (dto.cityId === '') {

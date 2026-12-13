@@ -6,7 +6,7 @@ import { Auth } from '@/api/endpoints';
 import type { AccountType } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { useAuthFinish } from '@/hooks/useAuthFinish';
-import { useCountries } from '@/hooks/useCatalog';
+import { useResidenceCountries } from '@/hooks/useCatalog';
 import { useT } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
 import { colors } from '@/theme';
@@ -18,7 +18,7 @@ export default function Register() {
   const { t, lang } = useT();
   const { email } = useLocalSearchParams<{ email: string }>();
   const { finish } = useAuthFinish();
-  const countries = useCountries();
+  const countries = useResidenceCountries();
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [accountType, setAccountType] = useState<AccountType>('PERSONAL');

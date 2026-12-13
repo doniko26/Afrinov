@@ -6,7 +6,7 @@ import { CurrentUser, Public, RequirePermissions } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
 import { PaymentsService } from './payments.service';
-import { AdminPayinsDto } from './payments.dto';
+import { AdminPayinsDto, ConfirmTransferDto, DeclareTransferDto, RejectTransferDto } from './payments.dto';
 
 @ApiTags('Paiement en ligne')
 @Controller('payments')
@@ -22,6 +22,17 @@ export class PaymentsController {
     const tx = String(body?.cpm_trans_id ?? body?.transaction_id ?? '');
     if (/^[A-Z0-9]{8,40}$/.test(tx)) await this.payments.verifyByTransaction(tx);
     return { ok: true };
+  }
+
+  /** Notification de Stripe : on ne lit que notre identifiant, l'état est relu via l'API Stripe. */
+  @Public()
+  @SkipThrottle()
+  @HttpCode(200)
+  @Post('webhook/stripe')
+  async stripeWebhook(@Body() body: { data?: { object?: { client_reference_id?: unknown } } } | undefined) {
+    const tx = String(body?.data?.object?.client_reference_id ?? '');
+    if (/^[A-Z0-9]{8,40}$/.test(tx)) await this.payments.verifyByTransaction(tx);
+    return { received: true };
   }
 
   /** CinetPay vérifie parfois l'URL de notification avec un GET. */
@@ -52,6 +63,12 @@ export class PaymentsController {
   }
 
   @ApiBearerAuth()
+  @Post(':id/declare')
+  declare(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: DeclareTransferDto) {
+    return this.payments.declareTransfer(user.id, id, dto.proofRef);
+  }
+
+  @ApiBearerAuth()
   @Get(':id')
   status(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.payments.status(user.id, id);
@@ -68,5 +85,17 @@ export class PaymentsAdminController {
   @Get()
   list(@Query() q: AdminPayinsDto) {
     return this.payments.adminList(q);
+  }
+
+  @RequirePermissions(PERMISSIONS.PROMOTIONS_MANAGE)
+  @Post(':id/confirm-transfer')
+  confirm(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: ConfirmTransferDto) {
+    return this.payments.adminConfirmTransfer(user, id, dto.receivedAmount);
+  }
+
+  @RequirePermissions(PERMISSIONS.PROMOTIONS_MANAGE)
+  @Post(':id/reject-transfer')
+  reject(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: RejectTransferDto) {
+    return this.payments.adminRejectTransfer(user, id, dto.reason);
   }
 }

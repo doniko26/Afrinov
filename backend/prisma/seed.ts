@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from '../src/settings/settings.defaults';
 import { CATEGORIES, CategorySeed } from './seed-data/categories';
 import { COUNTRIES, CURRENCIES, PIVOT } from './seed-data/geo';
 import { BANNED_TERMS, PROMOTION_PLANS, ROLES } from './seed-data/misc';
+import { DIASPORA_COUNTRIES, DIASPORA_PACKS, PackSeed, WEST_AFRICA_CODES, westAfricaPack } from '../src/packs/packs.defaults';
 
 const prisma = new PrismaClient();
 
@@ -55,6 +56,50 @@ async function seedGeo() {
     }
   }
   console.log(`✓ ${COUNTRIES.length} pays, ${cities} villes`);
+}
+
+/**
+ * Packs pays : les pays d'Afrique de l'Ouest sont ouverts ; la France et les USA (pays de résidence de la
+ * diaspora) sont créés en BROUILLON. Un pack existant n'est jamais modifié par le seed (réglages de l'admin préservés).
+ */
+async function seedPacks() {
+  for (const [i, c] of DIASPORA_COUNTRIES.entries()) {
+    await prisma.country.upsert({
+      where: { code: c.code },
+      update: {},
+      create: { code: c.code, name: c.name, dialCode: c.dialCode, flag: c.flag, currencyCode: c.currencyCode, defaultLocale: c.defaultLocale as Locale, phoneRegex: c.phoneRegex, sortOrder: c.sortOrder + i },
+    });
+  }
+  const seeds: PackSeed[] = [...WEST_AFRICA_CODES.map(westAfricaPack), ...DIASPORA_PACKS];
+  let created = 0;
+  for (const p of seeds) {
+    if (!(await prisma.country.findUnique({ where: { code: p.countryCode } }))) continue;
+    const exists = await prisma.countryPack.findUnique({ where: { countryCode: p.countryCode } });
+    if (exists) continue;
+    await prisma.countryPack.create({
+      data: {
+        countryCode: p.countryCode,
+        status: p.status,
+        listingEnabled: p.listingEnabled,
+        residenceEnabled: p.residenceEnabled,
+        payFromEnabled: p.payFromEnabled,
+        payToEnabled: p.payToEnabled,
+        chargeCurrency: p.chargeCurrency,
+        payChannels: p.payChannels,
+        provider: p.provider,
+        payoutMethods: p.payoutMethods,
+        ...(p.minPaymentPivot !== undefined ? { minPaymentPivot: p.minPaymentPivot } : {}),
+        ...(p.maxPaymentPivot !== undefined ? { maxPaymentPivot: p.maxPaymentPivot } : {}),
+        ...(p.kycThresholdPivot !== undefined ? { kycThresholdPivot: p.kycThresholdPivot } : {}),
+        legal: p.legal as Prisma.InputJsonValue,
+        compliance: p.complianceKeys.map((key) => ({ key, done: false })),
+        notes: p.notes,
+        activatedAt: p.status === 'ACTIVE' ? new Date() : null,
+      },
+    });
+    created++;
+  }
+  console.log(`✓ packs pays (${created} créé(s))`);
 }
 
 async function seedCategory(cat: CategorySeed, parentId: string | null, sortOrder: number, parent?: CategorySeed): Promise<number> {
@@ -181,6 +226,7 @@ async function main() {
   console.log('🌱 Seed Ardoland…');
   await seedCurrencies();
   await seedGeo();
+  await seedPacks();
   await seedRbac();
   await seedSettings();
   await seedCategories();

@@ -13,6 +13,7 @@ import { E } from '../common/errors';
 import { normalizeEmail, normalizePhone } from '../common/utils/text.util';
 import type { Lang } from '../common/types';
 import { toPrivateUser } from '../users/user.mapper';
+import { PacksService } from '../packs/packs.service';
 import { AccessControlService } from './access-control.service';
 import { OtpService } from './otp.service';
 import { SessionMeta, TokenService } from './token.service';
@@ -36,6 +37,7 @@ export class AuthService {
     private readonly i18n: I18nService,
     private readonly audit: AuditService,
     private readonly access: AccessControlService,
+    private readonly packs: PacksService,
     config: ConfigService,
   ) {
     this.googleClientIds = config.get<string[]>('google.clientIds') ?? [];
@@ -64,6 +66,7 @@ export class AuthService {
     if (dto.countryCode) {
       const country = await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } });
       if (!country) throw E.badRequest('errors.geo.countryNotFound');
+      if (!this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
       countryCode = country.code;
       currency = country.currencyCode;
       if (dto.phone) phone = normalizePhone(dto.phone, country.dialCode);
@@ -167,6 +170,7 @@ export class AuthService {
       const country = dto.countryCode
         ? await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } })
         : null;
+      if (country && !this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
       user = await this.prisma.user.create({
         data: {
           email,

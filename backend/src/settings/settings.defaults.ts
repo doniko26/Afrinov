@@ -63,6 +63,16 @@ export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
   'escrow.enabled': { value: true, description: 'Proposer « Achat protégé » : Ardoland garde le paiement jusqu\'à la réception', isPublic: true },
   'escrow.commissionPct': { value: 5, description: "Commission Ardoland sur un achat protégé (% du montant des articles), hors gratuité", isPublic: true },
   'escrow.payWithinHours': { value: 48, description: "Délai pour payer une commande protégée acceptée, passé ce délai elle est annulée", isPublic: true },
+  // ---- Pack pays / paiement diaspora
+  'diaspora.enabled': { value: true, description: "Autoriser les achats, locations et réservations payés depuis l'étranger (selon le pack de chaque pays)", isPublic: true },
+  'diaspora.releaseDelayHours': { value: 24, description: "Après la remise du bien confirmée par code, délai avant libération automatique des fonds au vendeur (heures)", isPublic: false },
+  'diaspora.quoteValidMinutes': { value: 30, description: 'Durée de validité du taux de change figé au moment du paiement (minutes)', isPublic: false },
+  'diaspora.transferValidHours': { value: 72, description: 'Délai pour effectuer un virement bancaire après création du paiement (heures)', isPublic: true },
+  'diaspora.bankTransfer': {
+    value: { EUR: { accountName: '', iban: '', bic: '', bankName: '' }, USD: { accountName: '', accountNumber: '', routing: '', bankName: '' } },
+    description: 'Coordonnées bancaires de réception des virements (SEPA / ACH), affichées au payeur avec sa référence',
+    isPublic: false,
+  },
   'ads.selfService.enabled': { value: true, description: 'Les annonceurs peuvent acheter une bannière eux-mêmes depuis l\'application', isPublic: true },
   'ads.currency': { value: 'XOF', description: 'Devise de facturation des publicités', isPublic: true },
   'ads.pricePerDay': { value: { HOME_TOP: 3000, SEARCH_TOP: 2000, LISTING_BOTTOM: 1000, FEED_INLINE: 1500 }, description: 'Tarif par jour et par emplacement (devise ci-dessus)', isPublic: true },

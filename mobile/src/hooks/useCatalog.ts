@@ -48,3 +48,9 @@ export function parentOf(tree: CategoryNode[] | undefined, node?: CategoryNode):
   if (!node?.parentId) return undefined;
   return findCategory(tree, node.parentId);
 }
+
+/** Pays où l'on peut résider (inclut les pays « diaspora » ouverts : France, États-Unis…). */
+export function useResidenceCountries() {
+  const lang = usePrefs((s) => s.lang);
+  return useQuery({ queryKey: ['countries', 'residence', lang], queryFn: Catalog.residenceCountries, staleTime: DAY });
+}

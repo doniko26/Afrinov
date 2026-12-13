@@ -527,11 +527,19 @@ export interface PayinRow {
   failureReason: string | null;
   paidAt: string | null;
   createdAt: string;
+  provider?: string | null;
+  channel?: string | null;
+  declaredAt?: string | null;
+  proofRef?: string | null;
+  expiresAt?: string | null;
+  payerCountryCode?: string | null;
   user: { id: string; displayName: string; email: string };
 }
 export interface PayinsPage extends Paginated<PayinRow> {
   paidTotals: { currency: string; amount: number; count: number }[];
   configured: boolean;
+  providers?: unknown;
+  transfersToConfirm?: number;
 }
 
 export type EscrowView = 'held' | 'payout' | 'refund' | 'dispute' | 'done';
@@ -550,6 +558,13 @@ export interface EscrowOrder {
   payoutReference: string | null;
   refundReference: string | null;
   dates: { createdAt: string };
+  kind?: 'PURCHASE' | 'RENTAL' | 'RESERVATION';
+  securityDeposit?: number | null;
+  diaspora?: {
+    payerCountry: string | null;
+    payoutAccount: { method: string; holderName: string; phone: string | null; bankName: string | null; iban: string | null; countryCode: string | null } | null;
+    paid: { provider: string | null; channel: string | null; amount: number | null; currency: string; fxRate: number | null; fee: number | null } | null;
+  } | null;
 }
 export interface EscrowPage extends Paginated<EscrowOrder> {
   summary: {
@@ -580,4 +595,47 @@ export interface FunnelData {
   kpis: { newUsers: number; newListings: number; orders: number; paidPayments: number };
   funnel: { name: string; events: number; users: number }[];
   errors: { source: string; message: string; path: string | null; count: number; lastAt: string; platform: string | null }[];
+}
+
+// ---------- Packs pays (diaspora)
+export type PackStatus = 'DRAFT' | 'ACTIVE' | 'SUSPENDED';
+export type EscrowMode = 'DISABLED' | 'PLATFORM' | 'PROVIDER';
+export type PayChannel = 'CARD' | 'MOBILE_MONEY' | 'BANK_TRANSFER';
+export interface ComplianceItem { key: string; done: boolean; note?: string }
+export interface PackView {
+  countryCode: string;
+  implicit: boolean;
+  status: PackStatus;
+  listingEnabled: boolean;
+  residenceEnabled: boolean;
+  payFromEnabled: boolean;
+  payToEnabled: boolean;
+  chargeCurrency: string | null;
+  payChannels: PayChannel[];
+  provider: string | null;
+  payoutMethods: string[];
+  escrowMode: EscrowMode;
+  minPaymentPivot: number;
+  maxPaymentPivot: number;
+  kycThresholdPivot: number;
+  diasporaFeePct: number;
+  fxMarkupPct: number;
+  reservationPct: number;
+  identityToPublish: boolean | null;
+  selfieRequired: boolean | null;
+  businessDocsRequired: boolean | null;
+  legal: { entity?: string; authority?: string; mediator?: string; addendum?: Partial<Record<Lang, string>> };
+  compliance: ComplianceItem[];
+  notes: string | null;
+  activatedAt: string | null;
+  pending: string[];
+}
+export interface PackListRow {
+  country: { code: string; name: string; flag: string | null; currencyCode: string; dialCode: string; isActive: boolean; listings: number; users: number };
+  pack: PackView;
+}
+export interface PackDetail {
+  country: { code: string; name: string; flag: string | null; currencyCode: string; dialCode: string };
+  pack: PackView;
+  complianceLabels: Record<string, string>;
 }

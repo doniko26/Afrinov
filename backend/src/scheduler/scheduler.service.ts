@@ -93,6 +93,14 @@ export class SchedulerService {
     if (n) this.logger.log(`${n} commande(s) protégée(s) non payée(s) annulée(s)`);
   }
 
+  /** Remise du bien confirmée par code, délai de contestation écoulé : les fonds sont libérés au vendeur. */
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async releaseHandedOverOrders(): Promise<void> {
+    if (!this.enabled) return;
+    const n = await this.orders.autoReleaseHandover();
+    if (n) this.logger.log(`${n} commande(s) à distance libérée(s) après remise`);
+  }
+
   /** Relances aux vendeurs : annonce qui expire, aucun contact, brouillon, fin d'essai, bilan du lundi. */
   @Cron('30 9 * * *', { timeZone: 'Africa/Abidjan' })
   async nudgeSellers(): Promise<void> {

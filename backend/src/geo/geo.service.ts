@@ -2,16 +2,26 @@ import { Injectable } from '@nestjs/common';
 import { Locale } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { E } from '../common/errors';
+import { PacksService } from '../packs/packs.service';
 import { localize, slugify } from '../common/utils/text.util';
 import type { Lang } from '../common/types';
 
 @Injectable()
 export class GeoService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly packs: PacksService,
+  ) {}
 
-  async countries(lang: Lang, includeInactive = false) {
+  /**
+   * Pays proposés. `scope` : « listing » (défaut) = pays où l'on publie et achète ; « residence » = pays où l'on
+   * peut habiter (inscription, profil), y compris la France ou les USA une fois leur pack ouvert.
+   * Un pays sans pack garde le comportement historique ; un pack brouillon ou suspendu masque le pays.
+   */
+  async countries(lang: Lang, includeInactive = false, scope: 'listing' | 'residence' = 'listing') {
+    const closed = includeInactive ? new Set<string>() : (await this.packs.allowedCountryCodes(scope)).deny;
     const rows = await this.prisma.country.findMany({
-      where: includeInactive ? {} : { isActive: true },
+      where: includeInactive ? {} : { isActive: true, ...(closed.size ? { code: { notIn: [...closed] } } : {}) },
       orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
       include: { _count: { select: { cities: true } } },
     });

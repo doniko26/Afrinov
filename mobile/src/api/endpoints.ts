@@ -4,6 +4,7 @@ import type {
   DeliveryMode, ListingCard, ListingDetail, ListingStatus, ListingType, Me, Order, OrderStatus, Paginated,
   PaymentMethod, PaymentStatus, PendingReview, PromotionPlan, PublicProfile, ReportReason, ReportTarget, Review,
   ReviewContext, SavedSearch, Talent, Tokens, VehicleType, ItemCondition, PriceUnit,
+  HandoverInfo, OrderKind, OrderPayOptions, PackInfo, PayChannel, PayEstimate, PayerCountry, PayoutAccount, PayoutMethod,
   AdBanner, AdPlacement, BillingConfig, MyAd, PaymentInit, PaymentState, PromoQuote, ReferralInfo, SellerStats, BusinessDocType, Entitlements, IdentityDocType, MySubscription, SubscriptionPlan, VerificationInfo,
 } from './types';
 
@@ -102,6 +103,8 @@ export const MeApi = {
 export const Catalog = {
   categories: () => api<CategoryNode[]>('/categories', { auth: false }),
   countries: () => api<Country[]>('/geo/countries', { auth: false }),
+  /** Pays où l'on peut habiter (inclut la France / les USA une fois leur pack ouvert). */
+  residenceCountries: () => api<Country[]>('/geo/countries', { query: { scope: 'residence' }, auth: false }),
   cities: (countryCode: string, q?: string) => api<City[]>(`/geo/countries/${countryCode}/cities`, { query: { q }, auth: false }),
   currencies: () => api<Currency[]>('/currencies', { auth: false }),
   settings: () => api<Record<string, unknown>>('/settings/public', { auth: false }),
@@ -158,12 +161,18 @@ export const Orders = {
     listingId: string; quantity: number; paymentMethod: PaymentMethod; deliveryMode: DeliveryMode; deliveryCityId?: string;
     deliveryNeighborhood?: string; deliveryLandmark?: string; deliveryPhone?: string; buyerNote?: string; offerMessageId?: string;
     protected?: boolean;
+    kind?: OrderKind; periods?: number; payerCountryCode?: string; onSiteName?: string; onSitePhone?: string; onSiteRelation?: string;
   }) => api<Order>('/orders', { body }),
-  /** Achat protégé : lance le paiement en ligne (l'argent reste chez Ardoland jusqu'à la réception). */
-  pay: (id: string) => api<{ payment: PaymentInit }>(`/orders/${id}/pay`, { body: {} }),
+  /** Achat protégé : lance le paiement en ligne (l'argent reste chez Ardoland jusqu'à la réception). `channel` = paiement depuis l'étranger. */
+  pay: (id: string, channel?: PayChannel) => api<{ payment: PaymentInit }>(`/orders/${id}/pay`, { body: channel ? { channel } : {} }),
+  /** Code de remise (acheteur) : à donner à la personne sur place. */
+  handover: (id: string) => api<HandoverInfo>(`/orders/${id}/handover`),
+  /** Le vendeur saisit le code reçu : la remise est prouvée. */
+  confirmHandover: (id: string, code: string) => api<Order>(`/orders/${id}/handover`, { body: { code } }),
   list: (role?: 'buyer' | 'seller', status?: OrderStatus, page = 1) => api<Paginated<Order>>('/orders', { query: { role, status, page, limit: 30 } }),
   one: (id: string) => api<Order>(`/orders/${id}`),
-  accept: (id: string, deliveryFee?: number) => api<Order>(`/orders/${id}/accept`, { body: { deliveryFee } }),
+  accept: (id: string, opts?: number | { deliveryFee?: number; securityDeposit?: number; payoutAccountId?: string }) =>
+    api<Order>(`/orders/${id}/accept`, { body: typeof opts === 'number' || opts === undefined ? { deliveryFee: opts } : opts }),
   reject: (id: string, reason?: string) => api<Order>(`/orders/${id}/reject`, { body: { reason } }),
   cancel: (id: string, reason?: string) => api<Order>(`/orders/${id}/cancel`, { body: { reason } }),
   ship: (id: string) => api<Order>(`/orders/${id}/ship`, { body: {} }),
@@ -274,6 +283,27 @@ export const Verification = {
 
 export const Payments = {
   status: (id: string) => api<PaymentState>(`/payments/${id}`),
+  /** Virement effectué : le payeur le déclare (la plateforme le confirme à réception). */
+  declare: (id: string, proofRef?: string) => api<PaymentState>(`/payments/${id}/declare`, { body: { proofRef } }),
+};
+
+/** Pack pays & paiement depuis l'étranger. */
+export const Diaspora = {
+  payerCountries: () => api<PayerCountry[]>('/packs/payer-countries', { auth: false }),
+  pack: (code: string) => api<PackInfo>(`/packs/${code}`, { auth: false }),
+  estimate: (q: { listingId: string; payer: string; kind?: OrderKind; periods?: number; quantity?: number }) =>
+    api<PayEstimate>('/diaspora/estimate', { query: q }),
+  options: (orderId: string) => api<OrderPayOptions>(`/diaspora/orders/${orderId}/options`),
+};
+
+export interface PayoutAccountInput {
+  method: PayoutMethod; countryCode?: string; holderName: string; phone?: string; bankName?: string; iban?: string; isDefault?: boolean;
+}
+export const PayoutAccounts = {
+  list: () => api<PayoutAccount[]>('/payout-accounts'),
+  create: (body: PayoutAccountInput) => api<PayoutAccount>('/payout-accounts', { body }),
+  update: (id: string, body: PayoutAccountInput) => api<PayoutAccount>(`/payout-accounts/${id}`, { method: 'PATCH', body }),
+  remove: (id: string) => api<{ success: boolean }>(`/payout-accounts/${id}`, { method: 'DELETE' }),
 };
 
 export const Growth = {

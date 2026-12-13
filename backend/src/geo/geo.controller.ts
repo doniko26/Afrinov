@@ -43,8 +43,8 @@ export class GeoController {
 
   @Public()
   @Get('countries')
-  countries(@ReqLang() lang: Lang) {
-    return this.geo.countries(lang);
+  countries(@ReqLang() lang: Lang, @Query('scope') scope?: string) {
+    return this.geo.countries(lang, false, scope === 'residence' ? 'residence' : 'listing');
   }
 
   @Public()

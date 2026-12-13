@@ -17,6 +17,7 @@ import { humanReference } from '../common/utils/crypto.util';
 import { normalizePhone } from '../common/utils/text.util';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
 import type { AuthUser, Lang } from '../common/types';
+import { PacksService } from '../packs/packs.service';
 import { canModerateListings } from './listing.permissions';
 import { LISTING_CARD_INCLUDE, LISTING_DETAIL_INCLUDE, ListingPresenter } from './listing.presenter';
 import { ListingsSearchService } from './listings-search.service';
@@ -53,6 +54,7 @@ export class ListingsService {
     private readonly verification: VerificationService,
     private readonly billing: BillingService,
     private readonly stats: StatsService,
+    private readonly packs: PacksService,
   ) {}
 
   // ================================================================ lecture
@@ -260,7 +262,8 @@ export class ListingsService {
     await this.assertActiveQuota(user);
     await this.billing.assertCanPostJob(user, listing.type);
     // anti-arnaque : pièce d'identité + selfie obligatoires (annonce retenue tant que le staff n'a pas validé)
-    const { awaitingIdentity } = await this.verification.assertCanPublish(user);
+    await this.packs.assertListingAllowed(listing.countryCode);
+    const { awaitingIdentity } = await this.verification.assertCanPublish(user, listing.countryCode);
 
     const res = await this.moderation.check(listing.title, listing.description);
     if (res.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, res.matches);

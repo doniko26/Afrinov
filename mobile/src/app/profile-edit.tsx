@@ -13,7 +13,8 @@ import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { colors, radius, shadow } from '@/theme';
 import type { IconName } from '@/utils/icons';
-import { AppText, Avatar, Button, Card, EditBar, Header, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Chip, EditBar, Header, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
+import { useResidenceCountries } from '@/hooks/useCatalog';
 import { LocationPicker } from '@/components/listing/LocationPicker';
 
 /** Bannière dégradée avec bulles décoratives (SVG : aucune dépendance native en plus). */
@@ -77,6 +78,7 @@ function buildForm(u: NonNullable<ReturnType<typeof useAuth.getState>['user']>) 
     neighborhood: u.neighborhood ?? '',
     postalCode: u.postalCode ?? '',
     cityId: u.cityId ?? '',
+    countryCode: u.countryCode ?? '',
     showPhone: u.showPhone,
   };
 }
@@ -96,6 +98,7 @@ export default function ProfileEdit() {
   const [phone, setPhone] = useState(user.phone ?? '');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const residence = useResidenceCountries();
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => form[k] !== initial[k]);
@@ -161,8 +164,10 @@ export default function ProfileEdit() {
         addressLine: form.addressLine.trim(),
         neighborhood: form.neighborhood.trim(),
         postalCode: form.postalCode.trim(),
+        // changement de pays de résidence : la ville de l'ancien pays est effacée
+        ...(form.countryCode && form.countryCode !== initial.countryCode ? { countryCode: form.countryCode } : {}),
         // la ville porte aussi le pays côté serveur
-        ...(form.cityId ? { cityId: form.cityId } : {}),
+        ...(form.cityId ? { cityId: form.cityId } : form.cityId !== initial.cityId ? { cityId: '' } : {}),
         showPhone: form.showPhone,
       });
       useAuth.getState().setUser(me);
@@ -243,6 +248,30 @@ export default function ProfileEdit() {
         </View>
       </Section>
 
+      <Section icon="earth" title={t('diaspora.residence')} delay={180}>
+        <AppText variant="caption">{t('diaspora.residenceHint')}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {(residence.data ?? [])
+            .filter((c) => editing || c.code === form.countryCode)
+            .map((c) => (
+              <Chip
+                key={c.code}
+                label={`${c.flag ?? ''} ${c.name}`.trim()}
+                selected={c.code === form.countryCode}
+                onPress={
+                  editing
+                    ? () => {
+                        if (c.code === form.countryCode) return;
+                        setForm((f) => ({ ...f, countryCode: c.code, cityId: c.code === initial.countryCode ? initial.cityId : '' }));
+                        setCityLabel(c.code === initial.countryCode && user.city ? { name: user.city.name } : null);
+                      }
+                    : undefined
+                }
+              />
+            ))}
+        </View>
+      </Section>
+
       <Section icon="map-marker-outline" title={t('profile.address')} delay={200}>
         <Input compact locked={!editing} label={t('profile.addressLine')} value={form.addressLine} onChangeText={set('addressLine')} maxLength={200} icon="home-outline" />
         {/* code postal et ville sur la même ligne, mêmes hauteur et alignement */}
@@ -284,7 +313,7 @@ export default function ProfileEdit() {
       <LocationPicker
         visible={cityPicker}
         onClose={() => setCityPicker(false)}
-        countryCode={user.countryCode}
+        countryCode={form.countryCode || user.countryCode}
         onSelect={(country: Country, city: City | null) => {
           if (city) {
             setForm((f) => ({ ...f, cityId: city.id }));

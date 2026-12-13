@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Megaphone,
+  Plane,
   BadgeDollarSign,
   PanelTop,
   Wallet,
@@ -76,6 +77,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/categories', label: 'nav.categories', icon: FolderTree, permission: 'categories.manage' },
       { href: '/geo', label: 'nav.geo', icon: Globe2, permission: 'geo.manage' },
+      { href: '/packs', label: 'nav.packs', icon: Plane, permission: 'geo.manage' },
       { href: '/currencies', label: 'nav.currencies', icon: Coins, permission: 'currencies.manage' },
     ],
   },

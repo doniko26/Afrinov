@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Couriers, Deliveries, Messaging, Orders } from '@/api/endpoints';
+import { Couriers, Deliveries, Messaging, Orders, PayoutAccounts } from '@/api/endpoints';
 import type { OrderStatus } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
@@ -15,6 +15,8 @@ import { colors, radius } from '@/theme';
 import { formatDate, formatMoney, parseAmount } from '@/utils/format';
 import { AppText, Avatar, Button, Card, Header, InfoBox, Input, ListRow, Pill, PressableScale, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
 import { ORDER_TONE } from '@/components/OrderRow';
+import { DiasporaPay } from '@/components/diaspora/DiasporaPay';
+import { BuyerHandoverCard, OnSiteCard, SellerHandoverCard } from '@/components/diaspora/HandoverCards';
 
 const FLOW: OrderStatus[] = ['PENDING', 'ACCEPTED', 'IN_DELIVERY', 'DELIVERED', 'COMPLETED'];
 
@@ -23,13 +25,17 @@ export default function OrderDetail() {
   const { t, te, lang } = useT();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['orders', 'one', id], queryFn: () => Orders.one(id) });
-  const [sheet, setSheet] = useState<'accept' | 'reason' | 'courier' | 'pay' | null>(null);
+  const [sheet, setSheet] = useState<'accept' | 'reason' | 'courier' | 'pay' | 'remotePay' | null>(null);
+  const [deposit, setDeposit] = useState('');
+  const [payoutId, setPayoutId] = useState<string | undefined>();
   const [reasonAction, setReasonAction] = useState<'reject' | 'cancel' | 'dispute'>('reject');
   const [fee, setFee] = useState('');
   const [reason, setReason] = useState('');
   const [payRef, setPayRef] = useState('');
   const [courierId, setCourierId] = useState<string | undefined>();
   const o = q.data;
+  const remote = o?.remote ?? null;
+  const payoutAccounts = useQuery({ queryKey: ['payout-accounts'], queryFn: PayoutAccounts.list, enabled: Boolean(remote && o?.role === 'SELLER' && o.status === 'PENDING') });
   const couriers = useQuery({ queryKey: ['couriers', o?.delivery.city?.id], queryFn: () => Couriers.list(o?.delivery.city?.id), enabled: sheet === 'courier' });
 
   const run = async (fn: () => Promise<unknown>, done?: string) => {
@@ -104,12 +110,19 @@ export default function OrderDetail() {
       </Card>
 
       <Card delay={40}>
-        <Row label={t('orders.unitPrice')} value={`${formatMoney({ amount: o.unitPrice ?? 0, currency: o.currency })} × ${o.quantity}`} />
+        {o.kind === 'RESERVATION' ? (
+          <Row label={t('diaspora.reservationLine')} value={formatMoney({ amount: (o.total ?? 0) - (o.deliveryFee ?? 0), currency: o.currency })} />
+        ) : (
+          <Row label={t('orders.unitPrice')} value={`${formatMoney({ amount: o.unitPrice ?? 0, currency: o.currency })} × ${o.kind === 'RENTAL' ? o.periods : o.quantity}`} />
+        )}
+        {o.kind === 'RENTAL' && (o.securityDeposit ?? 0) > 0 ? <Row label={t('diaspora.depositLine')} value={formatMoney({ amount: o.securityDeposit ?? 0, currency: o.currency })} /> : null}
         <Row label={t('orders.deliveryFee')} value={formatMoney({ amount: o.deliveryFee ?? 0, currency: o.currency })} />
         <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8 }} />
         <Row label={t('orders.total')} value={formatMoney({ amount: o.total ?? 0, currency: o.currency })} strong />
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
           <Pill label={te(`payment.${o.payment.method}`)} icon="cash" />
+          {o.kind !== 'PURCHASE' ? <Pill label={t(`diaspora.kind.${o.kind}` as 'diaspora.kind.RENTAL')} icon={o.kind === 'RENTAL' ? 'home-clock-outline' : 'calendar-lock-outline'} /> : null}
+          {remote ? <Pill label={t('diaspora.remoteFrom', { country: remote.payerCountry ?? '' })} icon="airplane" color={colors.primaryDark} bg={colors.primarySoft} /> : null}
           <Pill label={te(`paymentStatus.${o.payment.status}`)} color={o.payment.status === 'PAID' ? colors.successDark : colors.inkStrong} bg={o.payment.status === 'PAID' ? colors.successSoft : colors.segment} />
         </View>
         {o.payment.reference ? <AppText variant="caption" style={{ marginTop: 6 }}>{t('orders.paymentReference')} : {o.payment.reference}</AppText> : null}
@@ -131,10 +144,14 @@ export default function OrderDetail() {
             </View>
           ) : null}
           {buyer && esc.status === 'HELD' ? <AppText variant="caption">{t('escrow.buyerHint')}</AppText> : null}
-          {buyer && esc.canPay ? <Button icon="shield-lock-outline" label={`${t('escrow.payNow')} · ${formatMoney({ amount: o.total ?? 0, currency: o.currency })}`} onPress={payProtected} /> : null}
+          {buyer && esc.canPay ? <Button icon="shield-lock-outline" label={`${t('escrow.payNow')} · ${formatMoney({ amount: o.total ?? 0, currency: o.currency })}`} onPress={remote ? () => setSheet('remotePay') : payProtected} /> : null}
           {seller && o.status === 'ACCEPTED' && !fundsHeld ? <AppText variant="caption">{t('escrow.sellerWaiting')}</AppText> : null}
         </Card>
       ) : null}
+
+      {remote && buyer ? <BuyerHandoverCard order={o} /> : null}
+      {remote && seller ? <SellerHandoverCard order={o} /> : null}
+      {remote ? <OnSiteCard order={o} /> : null}
 
       <Card delay={80}>
         <AppText variant="title">{te(`deliveryMode.${o.delivery.mode}`)}</AppText>
@@ -169,7 +186,7 @@ export default function OrderDetail() {
       <View style={{ gap: 12 }}>
         {seller && o.status === 'PENDING' ? (
           <>
-            <Button label={t('orders.accept')} icon="check" onPress={() => (o.delivery.mode === 'PICKUP' ? run(() => Orders.accept(o.id)) : setSheet('accept'))} />
+            <Button label={t('orders.accept')} icon="check" onPress={() => (o.delivery.mode === 'PICKUP' && !remote && o.kind !== 'RENTAL' ? run(() => Orders.accept(o.id)) : setSheet('accept'))} />
             <Button variant="danger" label={t('orders.reject')} onPress={() => { setReasonAction('reject'); setSheet('reason'); }} />
           </>
         ) : null}
@@ -194,9 +211,66 @@ export default function OrderDetail() {
         ) : null}
       </View>
 
-      <Sheet visible={sheet === 'accept'} onClose={() => setSheet(null)} title={t('orders.accept')} footer={<Button label={t('common.confirm')} onPress={() => run(() => Orders.accept(o.id, parseAmount(fee)))} />}>
-        <Input label={`${t('orders.deliveryFee')} (${o.currency})`} keyboardType="numeric" value={fee} onChangeText={setFee} placeholder="0" />
+      <Sheet
+        visible={sheet === 'accept'}
+        onClose={() => setSheet(null)}
+        title={t('orders.accept')}
+        footer={
+          <View style={{ padding: 16, paddingBottom: 24 }}>
+            <Button
+              label={t('common.confirm')}
+              disabled={Boolean(remote) && !(payoutAccounts.data ?? []).length}
+              onPress={() =>
+                run(() =>
+                  Orders.accept(o.id, {
+                    deliveryFee: o.delivery.mode === 'PICKUP' ? undefined : parseAmount(fee),
+                    securityDeposit: o.kind === 'RENTAL' ? parseAmount(deposit) : undefined,
+                    payoutAccountId: remote ? payoutId ?? (payoutAccounts.data ?? []).find((a) => a.isDefault)?.id ?? payoutAccounts.data?.[0]?.id : undefined,
+                  }),
+                )
+              }
+            />
+          </View>
+        }
+      >
+        {o.delivery.mode !== 'PICKUP' ? <Input label={`${t('orders.deliveryFee')} (${o.currency})`} keyboardType="numeric" value={fee} onChangeText={setFee} placeholder="0" /> : null}
+        {o.kind === 'RENTAL' ? (
+          <>
+            <Input label={t('diaspora.deposit', { cur: o.currency })} keyboardType="numeric" value={deposit} onChangeText={setDeposit} placeholder="0" />
+            <AppText variant="caption">{t('diaspora.depositHint')}</AppText>
+          </>
+        ) : null}
+        {remote ? (
+          <>
+            <AppText variant="title">{t('diaspora.sellerPayoutTitle')}</AppText>
+            <AppText variant="small" color={colors.inkSoft}>{t('diaspora.sellerPayoutBody')}</AppText>
+            {(payoutAccounts.data ?? []).length ? (
+              <Card padded={false} style={{ paddingHorizontal: 16 }} animated={false}>
+                {(payoutAccounts.data ?? []).map((a, i, arr) => {
+                  const chosen = (payoutId ?? (payoutAccounts.data ?? []).find((x) => x.isDefault)?.id ?? payoutAccounts.data?.[0]?.id) === a.id;
+                  return (
+                    <ListRow
+                      key={a.id}
+                      icon={a.method === 'BANK' ? 'bank-outline' : 'cellphone-wireless'}
+                      title={te(`payout.method.${a.method}`)}
+                      subtitle={`${a.holderName}${a.phone ? ` · ${a.phone}` : a.iban ? ` · ${a.iban}` : ''}`}
+                      chevron={false}
+                      divider={i < arr.length - 1}
+                      right={<MaterialCommunityIcons name={chosen ? 'radiobox-marked' : 'radiobox-blank'} size={24} color={chosen ? colors.primary : colors.mutedSoft} />}
+                      onPress={() => setPayoutId(a.id)}
+                    />
+                  );
+                })}
+              </Card>
+            ) : (
+              <InfoBox tone="warning" icon="wallet-outline" text={t('diaspora.sellerPayoutNone')} />
+            )}
+            <Button variant="secondary" icon="plus" label={t('diaspora.sellerPayoutAdd')} onPress={() => { setSheet(null); router.push('/payout-accounts'); }} />
+          </>
+        ) : null}
       </Sheet>
+
+      {remote ? <DiasporaPay order={o} visible={sheet === 'remotePay'} onClose={() => setSheet(null)} /> : null}
 
       <Sheet
         visible={sheet === 'reason'}

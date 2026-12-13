@@ -1,6 +1,6 @@
 'use client';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowDownToLine, Banknote, Hourglass, Phone, ShieldCheck, Undo2 } from 'lucide-react';
+import { AlertTriangle, ArrowDownToLine, Banknote, Hourglass, Phone, Plane, ShieldCheck, Undo2, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination, ReasonDialog, Segmented, StatCard } from '@/components/ui';
 import { useT } from '@/i18n';
@@ -12,7 +12,7 @@ import type { EscrowOrder, EscrowPage, EscrowView } from '@/lib/types';
 const VIEWS: EscrowView[] = ['held', 'payout', 'refund', 'dispute', 'done'];
 
 export default function EscrowPage() {
-  const { t, lang } = useT();
+  const { t, te, lang } = useT();
   const can = useAuth((s) => s.can);
   const qc = useQueryClient();
   const [view, setView] = useState<EscrowView>('payout');
@@ -65,6 +65,8 @@ export default function EscrowPage() {
                 <div className="flex flex-wrap gap-1.5">
                   <Badge tone="primary">{o.escrow?.status ?? '—'}</Badge>
                   <Badge>{o.status}</Badge>
+                  {o.kind && o.kind !== 'PURCHASE' ? <Badge tone="info">{te('OrderKind', o.kind)}</Badge> : null}
+                  {o.diaspora ? <Badge tone="success"><Plane className="size-3" />{t('escrow.diaspora.badge')}</Badge> : null}
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-2xl bg-bg px-2 py-2"><div className="text-sm font-extrabold text-ink-strong">{formatMoney(o.total, o.currency, lang)}</div><div className="text-[10px] font-bold uppercase text-ink-soft">{t('escrow.total')}</div></div>
@@ -75,6 +77,31 @@ export default function EscrowPage() {
                   <div className="flex items-center gap-2"><span className="w-20 shrink-0 text-xs font-bold uppercase text-ink-soft">{t('escrow.buyer')}</span><span className="truncate font-bold text-ink">{o.buyer.displayName}</span>{o.buyerContact ? <a href={`tel:${o.buyerContact}`} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-primary"><Phone className="size-3.5" />{o.buyerContact}</a> : null}</div>
                   <div className="flex items-center gap-2"><span className="w-20 shrink-0 text-xs font-bold uppercase text-ink-soft">{t('escrow.seller')}</span><span className="truncate font-bold text-ink">{o.seller.displayName}</span>{o.sellerContact ? <a href={`tel:${o.sellerContact}`} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-primary"><Phone className="size-3.5" />{o.sellerContact}</a> : null}</div>
                 </div>
+                {o.diaspora ? (
+                  <div className="space-y-2 rounded-2xl bg-primary-soft/40 p-3 text-sm">
+                    <div className="flex items-center gap-2 font-extrabold text-ink-strong"><Plane className="size-4 text-primary" />{t('escrow.diaspora.from', { country: o.diaspora.payerCountry ?? '—' })}</div>
+                    {o.diaspora.paid ? (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink">
+                        <span>{t('escrow.diaspora.paid')} : {formatMoney(o.diaspora.paid.amount ?? 0, o.diaspora.paid.currency, lang)}</span>
+                        <span className="uppercase text-ink-soft">{o.diaspora.paid.provider ?? ''}{o.diaspora.paid.channel ? ` · ${o.diaspora.paid.channel}` : ''}</span>
+                        {o.diaspora.paid.fxRate ? <span>{t('escrow.diaspora.fx', { rate: o.diaspora.paid.fxRate })}</span> : null}
+                        {o.diaspora.paid.fee ? <span>{t('escrow.diaspora.fee', { amount: formatMoney(o.diaspora.paid.fee, o.diaspora.paid.currency, lang) })}</span> : null}
+                      </div>
+                    ) : null}
+                    {o.securityDeposit ? <div className="text-xs font-bold text-ink">{t('escrow.diaspora.deposit', { amount: formatMoney(o.securityDeposit, o.currency, lang) })}</div> : null}
+                    <div className="rounded-xl bg-white/70 px-3 py-2">
+                      <div className="mb-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase text-ink-soft"><Wallet className="size-3.5" />{t('escrow.diaspora.payout')}</div>
+                      {o.diaspora.payoutAccount ? (
+                        <div className="text-xs font-bold text-ink-strong">
+                          {o.diaspora.payoutAccount.method.replace('_', ' ')} · {o.diaspora.payoutAccount.holderName}
+                          <div className="select-all break-all font-mono text-[12px] text-primary-dark">{o.diaspora.payoutAccount.phone ?? [o.diaspora.payoutAccount.bankName, o.diaspora.payoutAccount.iban].filter(Boolean).join(' · ')}</div>
+                        </div>
+                      ) : (
+                        <div className="text-xs font-bold text-danger">{t('escrow.diaspora.noPayout')}</div>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
                 {o.payoutReference || o.refundReference ? <div className="rounded-2xl border border-dashed border-line-strong px-4 py-2 font-mono text-[12px] font-bold text-ink-strong">{o.payoutReference ?? o.refundReference}</div> : null}
                 {manage && (view === 'payout' || view === 'refund' || view === 'dispute') ? (
                   <div className="flex flex-wrap gap-2 border-t border-line pt-3">

@@ -147,7 +147,8 @@ export default function AccountTab() {
         <ListRow icon="chart-line" iconBg={colors.warningSoft} iconColor="#C98A12" title={t('stats.title')} subtitle={t('stats.menuHint')} onPress={() => router.push('/stats')} />
         <ListRow icon="heart-outline" iconBg={colors.dangerSoft} iconColor={colors.dangerDark} title={t('account.favorites')} onPress={() => router.push('/favorites')} />
         <ListRow icon="bell-ring-outline" title={t('account.savedSearches')} onPress={() => router.push('/saved-searches')} />
-        <ListRow icon="shopping-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('account.orders')} divider={false} onPress={() => router.push('/orders')} />
+        <ListRow icon="shopping-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('account.orders')} onPress={() => router.push('/orders')} />
+        <ListRow icon="wallet-outline" iconBg={colors.primarySoft} iconColor={colors.primaryDark} title={t('diaspora.payoutMenu')} subtitle={t('diaspora.payoutMenuHint')} divider={false} onPress={() => router.push('/payout-accounts')} />
       </Card>
 
       <Card padded={false} style={{ paddingHorizontal: 18 }} delay={110}>

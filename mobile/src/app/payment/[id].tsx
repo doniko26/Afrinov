@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -11,6 +11,9 @@ import { openCheckout } from '@/utils/payment';
 import { formatMoney } from '@/utils/format';
 import { colors, radius, shadow } from '@/theme';
 import { AppText, Button, Header, InfoBox, Screen } from '@/components/ui';
+import { TransferCard } from '@/components/diaspora/TransferCard';
+import { errorMessage } from '@/api/client';
+import { toast } from '@/store/toast';
 
 const REFRESH_KEYS = ['orders', 'listing', 'my-listings', 'featured', 'entitlements', 'my-subscriptions', 'my-ads', 'referral', 'me-stats', 'billing-plans'];
 
@@ -21,6 +24,7 @@ export default function PaymentScreen() {
   const qc = useQueryClient();
   const opened = useRef(false);
   const settled = useRef(false);
+  const [declaring, setDeclaring] = useState(false);
 
   const q = useQuery({
     queryKey: ['payment', id],
@@ -63,6 +67,18 @@ export default function PaymentScreen() {
     else router.replace('/my-listings');
   };
 
+  const declare = async (proofRef?: string) => {
+    setDeclaring(true);
+    try {
+      await Payments.declare(id, proofRef);
+      await q.refetch();
+    } catch (e) {
+      toast.error(errorMessage(e, t('common.unknownError')));
+    } finally {
+      setDeclaring(false);
+    }
+  };
+
   const paid = p?.status === 'PAID';
   const failed = p && (p.status === 'FAILED' || p.status === 'CANCELLED');
 
@@ -87,7 +103,9 @@ export default function PaymentScreen() {
         {p ? <AppText variant="price" color={colors.primaryDark}>{formatMoney({ amount: p.amount, currency: p.currency })}</AppText> : null}
       </Animated.View>
 
-      {!paid && !failed ? (
+      {!paid && !failed && p?.transfer ? <TransferCard transfer={p.transfer} declaring={declaring} onDeclare={declare} /> : null}
+
+      {!paid && !failed && !p?.transfer ? (
         <View style={{ gap: 12 }}>
           {p?.paymentUrl || url ? <Button icon="open-in-new" label={t('pay.openAgain')} onPress={() => void openCheckout((p?.paymentUrl ?? url)!)} /> : null}
           <Button variant="secondary" icon="refresh" label={t('pay.check')} loading={q.isFetching} onPress={() => void q.refetch()} />
