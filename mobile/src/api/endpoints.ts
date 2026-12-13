@@ -5,8 +5,7 @@ import type {
   PaymentMethod, PaymentStatus, PendingReview, PromotionPlan, PublicProfile, ReportReason, ReportTarget, Review,
   ReviewContext, SavedSearch, Talent, Tokens, VehicleType, ItemCondition, PriceUnit,
   HandoverInfo, OrderKind, OrderPayOptions, PackInfo, PayChannel, PayEstimate, PayerCountry, PayoutAccount, PayoutMethod,
-  AdBanner, AdPlacement, BillingConfig, MyAd, PaymentInit, PaymentState, PromoQuote, ReferralInfo, SellerStats, BusinessDocType, Entitlements, IdentityDocType, MySubscription, SubscriptionPlan, VerificationInfo,
-} from './types';
+  AdBanner, AdPlacement, BillingConfig, MyAd, PaymentInit, PaymentState, PromoQuote, ReferralInfo, SellerStats, BusinessDocType, Entitlements, IdentityDocType, MySubscription, SubscriptionPlan, VerificationInfo, MyProResponse, ProAvailability, ProCard, ProDetail, ProInboxItem, ProListParams, ProPhotoItem, ProProfileInput, ProRequestDetail, ProRequestInput, ProRequestSummary, TradeGroup } from './types';
 
 export interface PayOptions { online?: boolean; promoCode?: string; useCredit?: boolean }
 
@@ -214,7 +213,7 @@ export const Users = {
 };
 
 export const Reviews = {
-  create: (body: { targetUserId: string; context: ReviewContext; rating: number; comment?: string; orderId?: string; deliveryId?: string; listingId?: string }) =>
+  create: (body: { targetUserId: string; context: ReviewContext; rating: number; comment?: string; orderId?: string; deliveryId?: string; listingId?: string; proTargetId?: string }) =>
     api<Review>('/reviews', { body }),
 };
 
@@ -337,4 +336,45 @@ export const Ads = {
   },
   serve: (placement: AdPlacement, country?: string) => api<AdBanner[]>('/ads', { query: { placement, country }, auth: false }),
   click: (id: string) => api<{ targetUrl: string | null }>(`/ads/${id}/click`, { body: {}, auth: false }),
+};
+
+/** Fiches métiers : annuaire des artisans, ma fiche, demandes multiples, boîte de réception. */
+export const Pros = {
+  trades: (countryCode?: string, cityId?: string) => api<TradeGroup[]>('/pros/trades', { query: { countryCode, cityId }, auth: false }),
+  list: (params: ProListParams) => api<Paginated<ProCard>>('/pros', { query: params as Record<string, string | number | boolean | undefined> }),
+  detail: (id: string) => api<ProDetail>(`/pros/${id}`),
+  // ma fiche
+  me: () => api<MyProResponse>('/pros/me'),
+  save: (body: ProProfileInput) => api<MyProResponse>('/pros/me', { method: 'PUT', body }),
+  publish: () => api<MyProResponse>('/pros/me/publish', { body: {} }),
+  pause: () => api<MyProResponse>('/pros/me/pause', { body: {} }),
+  resume: () => api<MyProResponse>('/pros/me/resume', { body: {} }),
+  remove: () => api<{ deleted: boolean }>('/pros/me', { method: 'DELETE' }),
+  setAvailability: (availability: ProAvailability, availabilityNote?: string) => api<MyProResponse>('/pros/me/availability', { method: 'PATCH', body: { availability, availabilityNote } }),
+  addPhotos: (files: PickedFile[]) => {
+    const form = new FormData();
+    files.forEach((f) => form.append('files', filePart(f)));
+    return api<ProPhotoItem[]>('/pros/me/photos', { form });
+  },
+  removePhoto: (photoId: string) => api<{ deleted: boolean }>(`/pros/me/photos/${photoId}`, { method: 'DELETE' }),
+  assistBio: (body: { tradeId: string; yearsExperience?: number; cityId?: string; skills?: string[]; services?: string[]; travels?: boolean; emergency?: boolean; ownTools?: boolean }) =>
+    api<{ headline: string; about: string; suggestedSkills: string[]; suggestedServices: string[] }>('/pros/me/assist/bio', { body }),
+  // demandes du client
+  requestPhotos: (files: PickedFile[]) => {
+    const form = new FormData();
+    files.forEach((f) => form.append('files', filePart(f)));
+    return api<{ urls: string[] }>('/pros/requests/photos', { form });
+  },
+  createRequest: (body: ProRequestInput) => api<ProRequestDetail>('/pros/requests', { body }),
+  myRequests: (scope?: 'active' | 'done', page = 1) => api<Paginated<ProRequestSummary>>('/pros/requests/mine', { query: { scope, page, limit: 20 } }),
+  request: (id: string) => api<ProRequestDetail>(`/pros/requests/${id}`),
+  suggestions: (id: string) => api<ProCard[]>(`/pros/requests/${id}/suggestions`),
+  addTargets: (id: string, profileIds: string[]) => api<ProRequestDetail>(`/pros/requests/${id}/targets`, { body: { profileIds } }),
+  hire: (id: string, targetId: string) => api<ProRequestDetail>(`/pros/requests/${id}/hire`, { body: { targetId } }),
+  cancel: (id: string) => api<ProRequestDetail>(`/pros/requests/${id}/cancel`, { body: {} }),
+  // boîte de réception de l'artisan
+  inbox: (scope: 'new' | 'active' | 'done', page = 1) => api<Paginated<ProInboxItem> & { newCount: number }>('/pros/inbox', { query: { scope, page, limit: 20 } }),
+  inboxItem: (id: string) => api<ProInboxItem>(`/pros/inbox/${id}`),
+  respond: (id: string, body: { action: 'ACCEPT' | 'QUOTE' | 'DECLINE'; message?: string; quoteAmount?: number; quoteCurrency?: string }) =>
+    api<{ id: string; status: string; conversationId?: string }>(`/pros/inbox/${id}/respond`, { body }),
 };

@@ -12,7 +12,7 @@ import { Illustration } from '@/components/illustrations/Illustration';
 export default function NewReview() {
   const { t, te } = useT();
   const qc = useQueryClient();
-  const p = useLocalSearchParams<{ targetUserId: string; context: ReviewContext; orderId?: string; deliveryId?: string; listingId?: string; title?: string }>();
+  const p = useLocalSearchParams<{ targetUserId: string; context: ReviewContext; orderId?: string; deliveryId?: string; proTargetId?: string; listingId?: string; title?: string }>();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,6 +27,7 @@ export default function NewReview() {
         comment: comment.trim() || undefined,
         orderId: p.orderId || undefined,
         deliveryId: p.deliveryId || undefined,
+        proTargetId: p.proTargetId || undefined,
         listingId: p.listingId || undefined,
       });
       toast.success(t('reviews.thanks'));

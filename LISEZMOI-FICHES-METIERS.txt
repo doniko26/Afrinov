@@ -1,0 +1,78 @@
+ARDOLAND - FICHES METIERS (artisans, techniciens, bricoleurs, prestataires)
+===========================================================================
+
+Comment l'appliquer
+-------------------
+Ce zip est rangé comme votre projet : backend/ mobile/ web/ sont directement à la racine.
+Extrayez-le dans C:\dev\AFRINOV en acceptant de remplacer les fichiers existants.
+Aucun commit ni push n'a été fait : vérifiez avec "git status" / "git diff", puis committez vous-même.
+
+Attention : les fichiers sont livrés EN ENTIER (pas en morceaux). Si vous avez modifié
+localement l'un d'eux depuis la dernière livraison, comparez avant d'écraser
+(notamment app.module.ts, schema.prisma, settings.defaults.ts, les fichiers i18n,
+(tabs)/index.tsx et (tabs)/account.tsx).
+
+Étapes côté backend (dossier backend/)
+--------------------------------------
+1. npx prisma migrate deploy        (migration 20261213150000_pros_fiches_metiers)
+2. npx prisma generate
+3. npm run seed                     (crée ~10 groupes et ~55 métiers avec compétences/prestations
+                                     suggérées en fr / en / pt ; les modifications faites ensuite
+                                     depuis l'admin ne sont JAMAIS écrasées par le seed)
+4. npm test                         (31 tests dont 14 nouveaux pour les fiches métiers)
+5. Dans l'admin web > Rôles : donner aux rôles ADMIN / MODERATOR les permissions
+   "pros.moderate" (modérer les fiches) et "trades.manage" (gérer le catalogue de métiers).
+   Le SUPER_ADMIN les reçoit automatiquement ; les rôles existants ne sont pas réécrits par le seed.
+
+Ce que contient la livraison
+----------------------------
+ARTISAN (mobile : Compte > Mon espace artisan)
+- Assistant de création en 5 étapes : métier, expérience (compétences, prestations, parcours,
+  diplômes), zone et tarifs, présentation, photos de réalisations, puis publication.
+- Bouton "Rédiger pour moi" : propose un titre et une présentation à partir du métier,
+  des années d'expérience, de la ville et des compétences.
+- Compétences et prestations suggérées selon le métier (modifiables depuis l'admin).
+- Fiche existante : champs fermés, modifiables seulement après "Modifier".
+- Disponibilité en un geste (Disponible maintenant / Cette semaine / Occupé),
+  statistiques (vues, demandes, missions, taux de réponse), jauge de complétude et conseils.
+- Boîte de réception des demandes : répondre "Je suis disponible", envoyer un devis, ou décliner,
+  avec réponses rapides. La discussion s'ouvre automatiquement.
+- Mise en pause / remise en ligne / suppression de la fiche.
+
+CLIENT (mobile : accueil > "Besoin d'un artisan ?" ou Compte > Trouver un artisan)
+- Annuaire filtrable : groupe de métiers, métier, ville, disponibilité, identité vérifiée,
+  dépannage urgent, note minimale, tri (pertinence, mieux notés, expérience, réactivité, récents, prix).
+- Fiche détaillée : réalisations, parcours, diplômes, avis, zone, tarif, délai de réponse.
+- ENVOI MULTIPLE : cocher plusieurs artisans puis "Demander un devis (N)". La demande part à tous en
+  même temps ; le premier disponible répond (si Pierre ne répond pas, Paul répondra).
+- Suivi : "Mes demandes" avec l'état de chaque artisan (envoyée, vue, disponible, devis reçu...),
+  rafraîchissement automatique, possibilité d'ajouter d'autres artisans à tout moment,
+  suggestions d'artisans équivalents, "Retenir" un artisan (les autres sont prévenus poliment),
+  discussion, WhatsApp (révélé seulement après une réponse positive), avis après mission.
+- Relances automatiques : l'artisan qui n'a pas répondu est relancé ; le client est invité à élargir
+  sa sélection s'il n'a toujours rien reçu ; les demandes expirent seules (tâche planifiée toutes les 30 min).
+
+ADMIN (web : Commerce > Fiches artisans ; Catalogue > Métiers)
+- Modération : valider, refuser (motif), suspendre, mettre à la une (durée en jours), filtres et compteurs.
+- Catalogue des métiers modifiable (groupes et métiers, noms fr/en/pt, icône, ordre, visibilité,
+  compétences et prestations suggérées). Rien n'est écrit en dur.
+- Réglages (Admin > Réglages) : pros.enabled, pros.maxBatchSize (5), pros.maxTargetsPerRequest (10),
+  pros.maxOpenRequests (10), pros.requestExpiryHours (72), pros.reminderHours (12), pros.nudgeHours (24),
+  pros.maxPhotos (10), pros.maxExperiences (12).
+
+Règles de sécurité et de confiance
+----------------------------------
+- Publication soumise au pack pays du pays de l'artisan et à la vérification d'identité (comme les annonces) ;
+  mode modération PRE ou POST selon vos réglages.
+- Les coordonnées de l'artisan ne sont jamais affichées sur la fiche publique.
+- Signalement d'une fiche : réutilise le signalement d'utilisateur existant (visible dans Signalements).
+- Notifications push : nouveau type PRO_REQUEST (activé dans la liste des push par la migration).
+
+Limites (soyons honnêtes)
+-------------------------
+- Vérifié : compilation TypeScript backend, mobile et web sans erreur ; 31 tests unitaires OK.
+- NON testé : exécution réelle avec PostgreSQL (la migration SQL est écrite à la main), démarrage complet
+  du serveur NestJS, rendu sur téléphone, "next build" du web, notifications push réelles.
+  Au premier lancement, surveillez les logs du backend et appliquez la migration sur une base de test d'abord.
+- Les icônes de métiers saisies dans l'admin doivent exister dans Material Community Icons ; sinon l'application
+  affiche une icône d'outil par défaut.

@@ -52,6 +52,10 @@ export interface PushData {
   savedSearchId?: string;
   reviewId?: string;
   applicationId?: string;
+  /** fiches métiers : demande du client, ligne reçue par l'artisan, fiche artisan */
+  requestId?: string;
+  targetId?: string;
+  profileId?: string;
   /** écran direct : referral | my-ads | plans | stats */
   screen?: string;
 }
@@ -59,6 +63,13 @@ export interface PushData {
 /** Écran à ouvrir quand on touche une notification (push ou ligne de la liste). */
 export function hrefFromData(data: PushData | undefined | null): Href | null {
   if (!data) return null;
+  if (data.key?.startsWith('pros.')) {
+    const k = data.key.slice(5);
+    if (['approved', 'rejected', 'suspended'].includes(k)) return '/pros/me';
+    // côté artisan : nouvelle demande, relance, retenu, non retenu, annulée
+    if (['newRequest', 'reminder', 'hired', 'notRetained', 'cancelled'].includes(k) && data.targetId) return `/pros/inbox/${data.targetId}`;
+    if (data.requestId) return `/pros/requests/${data.requestId}`;
+  }
   if (data.conversationId) return `/chat/${data.conversationId}`;
   if (data.orderId) return `/orders/${data.orderId}`;
   if (data.deliveryId) return `/delivery/${data.deliveryId}`;

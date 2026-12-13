@@ -221,6 +221,35 @@
       "notFound": "Payout account not found.",
       "tooMany": "You can save up to 5 payout accounts.",
       "methodNotAllowed": "This payout method is not available in your country."
+    },
+    "pros": {
+      "disabled": "Trade profiles are temporarily unavailable.",
+      "notFound": "Profile not found.",
+      "requestNotFound": "Request not found.",
+      "targetNotFound": "Request not found for this professional.",
+      "incomplete": "Your profile is incomplete: fill in the highlighted items to publish it.",
+      "tradeInvalid": "Invalid trade.",
+      "tradeIsGroup": "Pick a specific trade, not a group.",
+      "tradeNotFound": "Trade not found.",
+      "tradeKeyTaken": "This trade key already exists.",
+      "tradeInUse": "This trade is used by profiles or requests: deactivate it instead of deleting it.",
+      "cityInvalid": "This city does not belong to the selected country.",
+      "noTargets": "Choose at least one available professional.",
+      "tooManyTargets": "You can contact at most {max} professionals at once.",
+      "tooManyOpen": "You already have {max} open requests. Close one before creating another.",
+      "alreadyRequested": "You already have a pending request with this professional.",
+      "requestClosed": "This request is finished.",
+      "notResponded": "This professional has not replied positively yet.",
+      "invalidStatus": "This action is not possible in the current state.",
+      "messageRequired": "Write a short message to the client.",
+      "quoteRequired": "Enter the quote amount.",
+      "maxPhotos": "You can add at most {count} work photos.",
+      "maxRequestPhotos": "You can attach at most {count} photos to a request.",
+      "photosInvalid": "Invalid photos: upload them from the app.",
+      "photoNotFound": "Photo not found.",
+      "tooManyExperiences": "You can list at most {count} experiences.",
+      "suspended": "Your profile is suspended. Please contact support.",
+      "hasOpenRequests": "Clients are still waiting for your reply: handle your requests before deleting the profile."
     }
   },
   "notifications": {
@@ -469,6 +498,64 @@
         "title": "Your week on Ardoland",
         "body": "{views} views and {contacts} contacts on your listings in the last 7 days."
       }
+    },
+    "pros": {
+      "newRequest": {
+        "title": "New request",
+        "body": "{name} is looking for a {trade}: “{title}”"
+      },
+      "reminder": {
+        "title": "Request waiting",
+        "body": "Remember to reply to “{title}”: the client is waiting for your answer."
+      },
+      "accepted": {
+        "title": "Request accepted",
+        "body": "{name} is available for “{title}”. Open the chat."
+      },
+      "quoted": {
+        "title": "Quote received",
+        "body": "{name} offers a quote of {amount} {currency} for “{title}”."
+      },
+      "declined": {
+        "title": "Answer received",
+        "body": "{name} is not available for “{title}”. Other professionals can still reply."
+      },
+      "allDeclined": {
+        "title": "No one available",
+        "body": "All professionals contacted for “{title}” declined. Add more in one tap."
+      },
+      "nudge": {
+        "title": "Still no answer?",
+        "body": "Nobody has replied to “{title}” yet. Contact other professionals in the same trade."
+      },
+      "expired": {
+        "title": "Request expired",
+        "body": "Your request “{title}” expired without a professional being chosen. You can send it again."
+      },
+      "hired": {
+        "title": "You have been chosen!",
+        "body": "The client chose you for “{title}”. Good luck with the job!"
+      },
+      "notRetained": {
+        "title": "Request closed",
+        "body": "The client chose another professional for “{title}”. Thanks for your quick reply!"
+      },
+      "cancelled": {
+        "title": "Request cancelled",
+        "body": "The client cancelled “{title}”."
+      },
+      "approved": {
+        "title": "Profile published",
+        "body": "Your trade profile is live: clients can now find you."
+      },
+      "rejected": {
+        "title": "Profile refused",
+        "body": "Your trade profile was not approved: {reason}"
+      },
+      "suspended": {
+        "title": "Profile suspended",
+        "body": "Your trade profile has been suspended: {reason}"
+      }
     }
   },
   "mail": {
@@ -515,6 +602,25 @@
       "REJECTED": "not selected",
       "HIRED": "hired",
       "WITHDRAWN": "withdrawn"
+    }
+  },
+  "pros": {
+    "bio": {
+      "intro": "{trade} at your service.",
+      "introYears": "{trade} with {years} year(s) of experience, at your service.",
+      "where": "I work in {city}.",
+      "services": "My work includes: {list}.",
+      "skills": "My strengths: {list}.",
+      "travels": "I come to your place.",
+      "emergency": "Available for urgent call-outs.",
+      "tools": "I bring my own tools.",
+      "closing": "Careful work and a clear quote before I start. Message me to discuss it!",
+      "headline": "{trade} — careful work, clear quotes",
+      "headlineYears": "{trade} — {years} year(s) of experience"
+    },
+    "chat": {
+      "context": "Request {ref}: {title}",
+      "quote": "Quote offered: {amount} {currency}"
     }
   }
 }

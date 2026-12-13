@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from '../src/settings/settings.defaults';
 import { CATEGORIES, CategorySeed } from './seed-data/categories';
 import { COUNTRIES, CURRENCIES, PIVOT } from './seed-data/geo';
 import { BANNED_TERMS, PROMOTION_PLANS, ROLES } from './seed-data/misc';
+import { TRADE_GROUPS } from './seed-data/trades';
 import { DIASPORA_COUNTRIES, DIASPORA_PACKS, PackSeed, WEST_AFRICA_CODES, westAfricaPack } from '../src/packs/packs.defaults';
 
 const prisma = new PrismaClient();
@@ -208,6 +209,29 @@ async function seedSettings() {
   console.log(`✓ ${Object.keys(DEFAULT_SETTINGS).length} paramètres`);
 }
 
+/** Métiers des artisans : les valeurs modifiées depuis l'administration ne sont jamais écrasées. */
+async function seedTrades() {
+  const i18n = (v: [string, string, string]) => ({ fr: v[0], en: v[1], pt: v[2] });
+  const lists = (v: [string, string, string]) => ({ fr: v[0].split('|'), en: v[1].split('|'), pt: v[2].split('|') });
+  let n = 0;
+  for (const [gi, g] of TRADE_GROUPS.entries()) {
+    const group = await prisma.tradeCategory.upsert({
+      where: { key: g.key },
+      update: {},
+      create: { key: g.key, name: i18n(g.name), icon: g.icon, sortOrder: gi * 10 },
+    });
+    for (const [ti, t] of g.trades.entries()) {
+      await prisma.tradeCategory.upsert({
+        where: { key: t.key },
+        update: {},
+        create: { key: t.key, parentId: group.id, name: i18n(t.name), icon: t.icon, suggestedSkills: lists(t.skills), suggestedServices: lists(t.services), sortOrder: ti * 10 },
+      });
+      n++;
+    }
+  }
+  console.log(`✓ ${TRADE_GROUPS.length} groupes et ${n} métiers d'artisans`);
+}
+
 async function seedTrust() {
   for (const b of BANNED_TERMS) {
     await prisma.bannedTerm.upsert({ where: { term: b.term }, update: {}, create: { term: b.term, action: b.action } });
@@ -230,6 +254,7 @@ async function main() {
   await seedRbac();
   await seedSettings();
   await seedCategories();
+  await seedTrades();
   await seedTrust();
   await seedAdmin();
   console.log('✅ Terminé');

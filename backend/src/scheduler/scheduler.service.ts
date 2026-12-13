@@ -11,6 +11,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { NudgesService } from '../nudges/nudges.service';
 import { StatsService } from '../stats/stats.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { ProRequestsService } from '../pros/pro-requests.service';
 
 /**
  * Tâches planifiées. En déploiement multi-instances, n'activer le planificateur
@@ -32,6 +33,7 @@ export class SchedulerService {
     private readonly nudges: NudgesService,
     private readonly stats: StatsService,
     private readonly analytics: AnalyticsService,
+    private readonly proRequests: ProRequestsService,
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR)
@@ -54,6 +56,13 @@ export class SchedulerService {
       });
     }
     this.logger.log(`${expired.length} annonce(s) expirée(s)`);
+  }
+
+  /** Demandes aux artisans : relances, suggestions d'autres artisans, expiration. */
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async proRequestsMaintenance(): Promise<void> {
+    if (!this.enabled) return;
+    await this.proRequests.runMaintenance();
   }
 
   @Cron(CronExpression.EVERY_HOUR)

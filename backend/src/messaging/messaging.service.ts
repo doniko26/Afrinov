@@ -42,7 +42,8 @@ export class MessagingService {
   ) {}
 
   // ---------------------------------------------------------------- conversations
-  async start(user: AuthUser, dto: StartConversationDto) {
+  /** `silent` : pas de notification « nouveau message » (l'appelant envoie sa propre notification). */
+  async start(user: AuthUser, dto: StartConversationDto, opts: { silent?: boolean } = {}) {
     let sellerId: string;
     let listingId: string | null = null;
     if (dto.listingId) {
@@ -80,7 +81,7 @@ export class MessagingService {
         this.stats.track(listingId, 'contacts');
       }
     }
-    const message = await this.post(user, conversation, MessageType.TEXT, { body: dto.body });
+    const message = await this.post(user, conversation, MessageType.TEXT, { body: dto.body }, !opts.silent);
     return { conversationId: conversation.id, message };
   }
 

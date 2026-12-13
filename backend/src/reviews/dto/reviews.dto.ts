@@ -12,6 +12,7 @@ export class CreateReviewDto {
   @ApiPropertyOptional({ description: 'Commande terminée' }) @IsOptional() @IsString() orderId?: string;
   @ApiPropertyOptional({ description: 'Livraison effectuée (avis livreur)' }) @IsOptional() @IsString() deliveryId?: string;
   @ApiPropertyOptional({ description: 'Annonce discutée (transaction conclue hors application)' }) @IsOptional() @IsString() listingId?: string;
+  @ApiPropertyOptional({ description: 'Artisan retenu (ProRequestTarget) — avis de contexte PRO' }) @IsOptional() @IsString() proTargetId?: string;
 }
 
 export class ReplyReviewDto {

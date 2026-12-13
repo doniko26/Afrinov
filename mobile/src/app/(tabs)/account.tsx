@@ -4,7 +4,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Auth, Billing, MeApi, Notifications } from '@/api/endpoints';
+import { Auth, Billing, MeApi, Notifications, Pros } from '@/api/endpoints';
+import { useProLimits } from '@/hooks/usePros';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
@@ -24,6 +25,8 @@ export default function AccountTab() {
   const unread = useQuery({ queryKey: ['unread'], queryFn: Notifications.unread, enabled: authed });
   const pending = useQuery({ queryKey: ['pending-reviews'], queryFn: MeApi.pendingReviews, enabled: authed });
   const ent = useQuery({ queryKey: ['entitlements'], queryFn: Billing.entitlements, enabled: authed });
+  const proMe = useQuery({ queryKey: ['pro-me'], queryFn: Pros.me, enabled: authed, staleTime: 30_000 });
+  const prosOn = useProLimits().enabled;
   const billing = useQuery({ queryKey: ['billing-config'], queryFn: Billing.config, enabled: authed, staleTime: 60_000 });
   const adsOn = Boolean(billing.data?.adsSelfService.enabled);
   const credits = ent.data?.boostCredits ?? 0;
@@ -121,7 +124,8 @@ export default function AccountTab() {
           <ListRow icon="star-outline" iconBg={colors.warningSoft} iconColor={colors.warning} title={t('account.reviewsToGive')} badge={pending.data.length} divider={false}
             onPress={() => {
               const p = pending.data![0];
-              router.push({ pathname: '/review/new', params: { targetUserId: p.targetUserId, context: p.context, [p.sourceType === 'order' ? 'orderId' : 'deliveryId']: p.sourceId, title: p.title ?? p.reference } });
+              const key = p.sourceType === 'order' ? 'orderId' : p.sourceType === 'pro' ? 'proTargetId' : 'deliveryId';
+              router.push({ pathname: '/review/new', params: { targetUserId: p.targetUserId, context: p.context, [key]: p.sourceId, title: p.title ?? p.reference } });
             }}
           />
         </Card>
@@ -160,7 +164,10 @@ export default function AccountTab() {
       <Card padded={false} style={{ paddingHorizontal: 18 }} delay={120}>
         <ListRow icon="moped-outline" iconBg={colors.warningSoft} iconColor="#C98A12" title={t('account.deliveries')} onPress={() => router.push('/courier')} />
         <ListRow icon="card-account-details-outline" title={t('account.proProfile')} onPress={() => router.push('/pro-profile')} />
-        <ListRow icon="account-hard-hat-outline" title={t('account.talents')} divider={false} onPress={() => router.push('/talents')} />
+        <ListRow icon="account-hard-hat-outline" title={t('account.talents')} divider={prosOn} onPress={() => router.push('/talents')} />
+        {prosOn ? <ListRow icon="hammer-wrench" iconBg={colors.primarySoft} iconColor={colors.primaryDark} title={t('account.prosFind')} onPress={() => router.push('/pros')} /> : null}
+        {prosOn ? <ListRow icon="clipboard-text-clock-outline" iconBg={colors.warningSoft} iconColor="#C98A12" title={t('account.prosMine')} onPress={() => router.push('/pros/requests')} /> : null}
+        {prosOn ? <ListRow icon="account-wrench-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('account.prosSpace')} badge={proMe.data?.pendingRequests || undefined} divider={false} onPress={() => router.push('/pros/me')} /> : null}
       </Card>
 
       <Card padded={false} style={{ paddingHorizontal: 18 }} delay={150}>

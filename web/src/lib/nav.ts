@@ -7,6 +7,8 @@ import {
   Flag,
   FolderTree,
   Globe2,
+  Hammer,
+  HardHat,
   KeyRound,
   LayoutDashboard,
   ListChecks,
@@ -62,6 +64,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'nav.group.trade',
     items: [
+      { href: '/pros', label: 'nav.pros', icon: HardHat, permission: 'pros.moderate' },
       { href: '/orders', label: 'nav.orders', icon: ShoppingBag, permission: 'orders.view_all' },
       { href: '/deliveries', label: 'nav.deliveries', icon: Truck, permission: 'deliveries.view_all' },
       { href: '/promotions', label: 'nav.promotions', icon: Megaphone, permission: 'promotions.manage' },
@@ -78,6 +81,7 @@ export const NAV: NavGroup[] = [
       { href: '/categories', label: 'nav.categories', icon: FolderTree, permission: 'categories.manage' },
       { href: '/geo', label: 'nav.geo', icon: Globe2, permission: 'geo.manage' },
       { href: '/packs', label: 'nav.packs', icon: Plane, permission: 'geo.manage' },
+      { href: '/trades', label: 'nav.trades', icon: Hammer, permission: 'trades.manage' },
       { href: '/currencies', label: 'nav.currencies', icon: Coins, permission: 'currencies.manage' },
     ],
   },

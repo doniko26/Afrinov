@@ -221,6 +221,35 @@
       "notFound": "Compte de versement introuvable.",
       "tooMany": "Vous pouvez enregistrer 5 comptes de versement au maximum.",
       "methodNotAllowed": "Ce mode de versement n'est pas disponible dans votre pays."
+    },
+    "pros": {
+      "disabled": "Les fiches métiers sont momentanément indisponibles.",
+      "notFound": "Fiche introuvable.",
+      "requestNotFound": "Demande introuvable.",
+      "targetNotFound": "Demande introuvable pour cet artisan.",
+      "incomplete": "Votre fiche est incomplète : complétez les éléments indiqués pour la publier.",
+      "tradeInvalid": "Métier invalide.",
+      "tradeIsGroup": "Choisissez un métier précis et non un groupe.",
+      "tradeNotFound": "Métier introuvable.",
+      "tradeKeyTaken": "Cette clé de métier existe déjà.",
+      "tradeInUse": "Ce métier est utilisé par des fiches ou des demandes : désactivez-le plutôt que de le supprimer.",
+      "cityInvalid": "Cette ville n’appartient pas au pays choisi.",
+      "noTargets": "Choisissez au moins un artisan disponible.",
+      "tooManyTargets": "Vous pouvez contacter au maximum {max} artisans à la fois.",
+      "tooManyOpen": "Vous avez déjà {max} demandes ouvertes. Clôturez-en une avant d’en créer une autre.",
+      "alreadyRequested": "Vous avez déjà une demande en cours auprès de cet artisan.",
+      "requestClosed": "Cette demande est terminée.",
+      "notResponded": "Cet artisan n’a pas encore répondu favorablement.",
+      "invalidStatus": "Action impossible dans l’état actuel.",
+      "messageRequired": "Écrivez un petit message au client.",
+      "quoteRequired": "Indiquez le montant du devis.",
+      "maxPhotos": "Vous pouvez ajouter au maximum {count} photos de réalisations.",
+      "maxRequestPhotos": "Vous pouvez joindre au maximum {count} photos à une demande.",
+      "photosInvalid": "Photos invalides : envoyez-les depuis l’application.",
+      "photoNotFound": "Photo introuvable.",
+      "tooManyExperiences": "Vous pouvez indiquer au maximum {count} expériences.",
+      "suspended": "Votre fiche est suspendue. Contactez le support.",
+      "hasOpenRequests": "Des clients attendent encore votre réponse : traitez vos demandes avant de supprimer la fiche."
     }
   },
   "notifications": {
@@ -469,6 +498,64 @@
         "title": "Votre semaine sur Ardoland",
         "body": "{views} vues et {contacts} contacts sur vos annonces ces 7 derniers jours."
       }
+    },
+    "pros": {
+      "newRequest": {
+        "title": "Nouvelle demande",
+        "body": "{name} cherche un(e) {trade} : « {title} »"
+      },
+      "reminder": {
+        "title": "Demande en attente",
+        "body": "Pensez à répondre à « {title} » : le client attend votre réponse."
+      },
+      "accepted": {
+        "title": "Demande acceptée",
+        "body": "{name} est disponible pour « {title} ». Ouvrez la discussion."
+      },
+      "quoted": {
+        "title": "Devis reçu",
+        "body": "{name} propose un devis de {amount} {currency} pour « {title} »."
+      },
+      "declined": {
+        "title": "Réponse reçue",
+        "body": "{name} n’est pas disponible pour « {title} ». Les autres artisans peuvent encore répondre."
+      },
+      "allDeclined": {
+        "title": "Aucun artisan disponible",
+        "body": "Tous les artisans contactés pour « {title} » ont décliné. Ajoutez-en d’autres en un geste."
+      },
+      "nudge": {
+        "title": "Toujours sans réponse ?",
+        "body": "Personne n’a encore répondu à « {title} ». Contactez d’autres artisans du même métier."
+      },
+      "expired": {
+        "title": "Demande expirée",
+        "body": "Votre demande « {title} » a expiré sans artisan retenu. Vous pouvez la renvoyer."
+      },
+      "hired": {
+        "title": "Vous êtes retenu !",
+        "body": "Le client vous a choisi pour « {title} ». Bon chantier !"
+      },
+      "notRetained": {
+        "title": "Demande clôturée",
+        "body": "Le client a choisi un autre artisan pour « {title} ». Merci pour votre réactivité !"
+      },
+      "cancelled": {
+        "title": "Demande annulée",
+        "body": "Le client a annulé « {title} »."
+      },
+      "approved": {
+        "title": "Fiche publiée",
+        "body": "Votre fiche métier est en ligne : les clients peuvent désormais vous trouver."
+      },
+      "rejected": {
+        "title": "Fiche refusée",
+        "body": "Votre fiche métier n’a pas été validée : {reason}"
+      },
+      "suspended": {
+        "title": "Fiche suspendue",
+        "body": "Votre fiche métier a été suspendue : {reason}"
+      }
     }
   },
   "mail": {
@@ -515,6 +602,25 @@
       "REJECTED": "non retenue",
       "HIRED": "retenue",
       "WITHDRAWN": "retirée"
+    }
+  },
+  "pros": {
+    "bio": {
+      "intro": "{trade}, je mets mon savoir-faire à votre service.",
+      "introYears": "{trade} avec {years} an(s) d’expérience, je mets mon savoir-faire à votre service.",
+      "where": "J’interviens à {city}.",
+      "services": "Je réalise notamment : {list}.",
+      "skills": "Mes points forts : {list}.",
+      "travels": "Je me déplace chez vous.",
+      "emergency": "Disponible pour les dépannages urgents.",
+      "tools": "Je viens avec mon propre matériel.",
+      "closing": "Travail soigné, devis clair avant l’intervention. Écrivez-moi pour en discuter !",
+      "headline": "{trade} — travail soigné et devis clair",
+      "headlineYears": "{trade} — {years} an(s) d’expérience"
+    },
+    "chat": {
+      "context": "Demande {ref} : {title}",
+      "quote": "Devis proposé : {amount} {currency}"
     }
   }
 }

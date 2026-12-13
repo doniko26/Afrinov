@@ -639,3 +639,45 @@ export interface PackDetail {
   pack: PackView;
   complianceLabels: Record<string, string>;
 }
+
+
+/* ---------------------------------------------------------------- Fiches métiers */
+export type ProProfileStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'PAUSED' | 'REJECTED' | 'SUSPENDED';
+export interface AdminProRow {
+  id: string;
+  status: ProProfileStatus;
+  headline: string;
+  about: string;
+  businessName: string | null;
+  isFlagged: boolean;
+  flagReasons: string[];
+  awaitingIdentity: boolean;
+  rejectionReason: string | null;
+  featuredUntil: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  countryCode: string;
+  city: { id: string; name: string } | null;
+  trade: { id: string; key: string; name: Localized };
+  user: { id: string; displayName: string; email: string; avatarUrl: string | null; identityStatus: string; status: string };
+  photos: number;
+  requests: number;
+  hired: number;
+  rating: { average: number; count: number };
+}
+export type AdminProList = Paginated<AdminProRow> & { counts: Partial<Record<ProProfileStatus, number>> };
+
+export type LocalizedList = Partial<Record<Lang, string[]>>;
+export interface AdminTrade {
+  id: string;
+  key: string;
+  parentId: string | null;
+  name: Localized;
+  icon: string;
+  suggestedSkills: LocalizedList | null;
+  suggestedServices: LocalizedList | null;
+  sortOrder: number;
+  isActive: boolean;
+  profileCount: number;
+  requestCount: number;
+}

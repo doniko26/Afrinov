@@ -178,6 +178,7 @@ enum ReviewContext {
   SELLER // l'auteur note un vendeur
   BUYER // l'auteur note un acheteur
   COURIER // l'auteur note un livreur
+  PRO // l'auteur note un artisan / prestataire retenu via une demande de service
 }
 
 enum ReportTarget {
@@ -217,6 +218,7 @@ enum NotificationType {
   PROMOTION
   JOB_APPLICATION
   SAVED_SEARCH
+  PRO_REQUEST
   SYSTEM
 }
 
@@ -417,6 +419,8 @@ model City {
   deliveriesDropoff    DeliveryRequest[]     @relation("DeliveryDropoffCity")
   orders               Order[]               @relation("OrderDeliveryCity")
   professionalProfiles ProfessionalProfile[]
+  proProfiles          ProProfile[]
+  proRequests          ProRequest[]
 
   @@unique([countryCode, slug])
   @@index([countryCode, isActive])
@@ -508,6 +512,10 @@ model User {
   blocking            UserBlock[]          @relation("Blocker")
   blockedBy           UserBlock[]          @relation("Blocked")
   auditLogs           AuditLog[]           @relation("AuditActor")
+
+  proProfile      ProProfile?
+  proRequests     ProRequest[]        @relation("ProRequestClient")
+  proTargets      ProRequestTarget[]  @relation("ProRequestPro")
 
   @@index([status])
   @@index([countryCode, cityId])
@@ -1577,4 +1585,242 @@ model PayoutAccount {
   orders Order[]
 
   @@index([userId])
+}
+
+
+// -----------------------------------------------------------------------------
+//  FICHES MÉTIERS : artisans, techniciens, bricoleurs… (annuaire + demandes multiples)
+//  Distinct de ProfessionalProfile (CV pour les offres d'emploi).
+// -----------------------------------------------------------------------------
+
+enum ProProfileStatus {
+  DRAFT // fiche en cours de rédaction, invisible
+  PENDING_REVIEW // en attente de validation (modération avant / identité à valider)
+  PUBLISHED
+  PAUSED // masquée par l'artisan (vacances, surcharge)
+  REJECTED
+  SUSPENDED
+}
+
+enum ProAvailability {
+  AVAILABLE_NOW
+  THIS_WEEK
+  BUSY
+}
+
+enum ProPriceUnit {
+  HOUR
+  DAY
+  JOB
+  SQM
+  QUOTE
+}
+
+enum ProUrgency {
+  URGENT
+  THIS_WEEK
+  FLEXIBLE
+}
+
+enum ProRequestStatus {
+  OPEN
+  HIRED
+  CANCELLED
+  EXPIRED
+}
+
+enum ProTargetStatus {
+  SENT
+  VIEWED
+  ACCEPTED
+  QUOTED
+  DECLINED
+  HIRED
+  NOT_RETAINED // un autre artisan a été retenu
+  EXPIRED
+  WITHDRAWN // le client a retiré sa demande
+}
+
+/// Catalogue des métiers (géré depuis l'administration). parentId = null : groupe (Bâtiment, Auto…).
+model TradeCategory {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  parentId        String?
+  name            Json // { fr, en, pt }
+  icon            String   @default("hammer-wrench") // nom d'icône MaterialCommunityIcons
+  suggestedSkills Json     @default("{}") // { fr: [], en: [], pt: [] } — propositions de compétences
+  suggestedServices Json   @default("{}") // { fr: [], en: [], pt: [] } — prestations courantes
+  sortOrder       Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  parent   TradeCategory?  @relation("TradeTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children TradeCategory[] @relation("TradeTree")
+  profiles ProProfile[]
+  requests ProRequest[]
+
+  @@index([parentId, sortOrder])
+}
+
+model ProProfile {
+  id               String           @id @default(cuid())
+  userId           String           @unique
+  status           ProProfileStatus @default(DRAFT)
+  businessName     String?          @db.VarChar(80)
+  headline         String           @db.VarChar(120)
+  about            String           @db.VarChar(2000)
+  primaryTradeId   String
+  extraTradeIds    String[]
+  yearsExperience  Int              @default(0)
+  teamSize         Int              @default(1)
+  countryCode      String           @db.VarChar(2)
+  cityId           String?
+  neighborhood     String?          @db.VarChar(80)
+  serviceRadiusKm  Int?
+  travels          Boolean          @default(true) // se déplace chez le client
+  emergency        Boolean          @default(false) // dépannage urgent / 24h-24
+  ownTools         Boolean          @default(true)
+  priceFrom        Decimal?         @db.Decimal(18, 2)
+  priceUnit        ProPriceUnit     @default(QUOTE)
+  currencyCode     String           @default("XOF") @db.VarChar(3)
+  availability     ProAvailability  @default(AVAILABLE_NOW)
+  availabilityNote String?          @db.VarChar(120)
+  languages        String[]
+  skills           String[]
+  services         String[]
+  whatsapp         String?          @db.VarChar(30)
+
+  isFlagged        Boolean          @default(false)
+  flagReasons      String[]
+  awaitingIdentity Boolean          @default(false)
+  rejectionReason  String?          @db.VarChar(300)
+  publishedAt      DateTime?
+  featuredUntil    DateTime?
+
+  viewCount          Int      @default(0)
+  requestCount       Int      @default(0) // demandes reçues
+  respondedCount     Int      @default(0)
+  hiredCount         Int      @default(0) // fois retenu par un client
+  avgResponseMinutes Int?
+  ratingAvg          Float    @default(0)
+  ratingCount        Int      @default(0)
+  lastActiveAt       DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  primaryTrade   TradeCategory       @relation(fields: [primaryTradeId], references: [id])
+  city           City?               @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  photos         ProPhoto[]
+  experiences    ProExperience[]
+  certifications ProCertification[]
+  targets        ProRequestTarget[]
+
+  @@index([status, countryCode, cityId])
+  @@index([primaryTradeId, status])
+  @@index([status, ratingAvg])
+}
+
+model ProPhoto {
+  id         String   @id @default(cuid())
+  profileId  String
+  url        String
+  thumbUrl   String
+  storageKey String
+  caption    String?  @db.VarChar(120)
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  profile ProProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, position])
+}
+
+model ProExperience {
+  id          String   @id @default(cuid())
+  profileId   String
+  title       String   @db.VarChar(120)
+  company     String?  @db.VarChar(120)
+  description String?  @db.VarChar(600)
+  startYear   Int
+  endYear     Int? // null = poste actuel
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  profile ProProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, position])
+}
+
+model ProCertification {
+  id        String   @id @default(cuid())
+  profileId String
+  name      String   @db.VarChar(120)
+  issuer    String?  @db.VarChar(120)
+  year      Int?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  profile ProProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, position])
+}
+
+/// Demande d'un client (« j'ai besoin d'un plombier »), envoyée à plusieurs artisans à la fois.
+model ProRequest {
+  id           String           @id @default(cuid())
+  reference    String           @unique
+  clientId     String
+  tradeId      String
+  title        String           @db.VarChar(120)
+  description  String           @db.VarChar(2000)
+  countryCode  String           @db.VarChar(2)
+  cityId       String?
+  neighborhood String?          @db.VarChar(80)
+  urgency      ProUrgency       @default(FLEXIBLE)
+  budgetMax    Decimal?         @db.Decimal(18, 2)
+  currencyCode String?          @db.VarChar(3)
+  photoUrls    String[]
+  status       ProRequestStatus @default(OPEN)
+  hiredTargetId String?         @unique
+  expiresAt    DateTime
+  nudgedAt     DateTime?
+  closedAt     DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  client  User               @relation("ProRequestClient", fields: [clientId], references: [id], onDelete: Cascade)
+  trade   TradeCategory      @relation(fields: [tradeId], references: [id])
+  city    City?              @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  targets ProRequestTarget[] @relation("RequestTargets")
+
+  @@index([clientId, status, createdAt])
+  @@index([status, expiresAt])
+}
+
+/// Une demande envoyée à un artisan précis : chaque artisan répond indépendamment.
+model ProRequestTarget {
+  id              String          @id @default(cuid())
+  requestId       String
+  profileId       String
+  proUserId       String
+  status          ProTargetStatus @default(SENT)
+  viewedAt        DateTime?
+  respondedAt     DateTime?
+  responseMessage String?         @db.VarChar(1000)
+  quoteAmount     Decimal?        @db.Decimal(18, 2)
+  quoteCurrency   String?         @db.VarChar(3)
+  conversationId  String?
+  reminderSentAt  DateTime?
+  hiredAt         DateTime?
+  createdAt       DateTime        @default(now())
+
+  request ProRequest  @relation("RequestTargets", fields: [requestId], references: [id], onDelete: Cascade)
+  profile ProProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  proUser User        @relation("ProRequestPro", fields: [proUserId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, profileId])
+  @@index([proUserId, status, createdAt])
+  @@index([status, createdAt])
 }

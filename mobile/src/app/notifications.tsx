@@ -24,6 +24,7 @@ const ICONS: Record<string, [IconName, string]> = {
   PROMOTION: ['rocket-launch-outline', colors.primary],
   JOB_APPLICATION: ['briefcase-outline', colors.navy],
   SAVED_SEARCH: ['bell-ring-outline', colors.coral],
+  PRO_REQUEST: ['account-hard-hat-outline', colors.primaryDark],
   SYSTEM: ['information-outline', colors.navy],
 };
 

@@ -68,7 +68,7 @@ export class ReviewsService {
 
   /** Avis que l'utilisateur peut encore laisser (écran "À noter"). */
   async pending(userId: string) {
-    const [orders, deliveries, existing] = await Promise.all([
+    const [orders, deliveries, existing, hired] = await Promise.all([
       this.prisma.order.findMany({
         where: { status: OrderStatus.COMPLETED, OR: [{ buyerId: userId }, { sellerId: userId }] },
         select: { id: true, reference: true, buyerId: true, sellerId: true, listing: { select: { title: true } } },
@@ -82,6 +82,12 @@ export class ReviewsService {
         take: 50,
       }),
       this.prisma.review.findMany({ where: { authorId: userId }, select: { sourceKey: true, targetId: true } }),
+      this.prisma.proRequestTarget.findMany({
+        where: { status: 'HIRED', request: { clientId: userId } },
+        select: { id: true, proUserId: true, request: { select: { reference: true, title: true } } },
+        orderBy: { hiredAt: 'desc' },
+        take: 50,
+      }),
     ]);
     const done = new Set(existing.map((r) => `${r.sourceKey}|${r.targetId}`));
     const items: { sourceType: string; sourceId: string; reference: string; targetUserId: string; context: ReviewContext; title?: string }[] = [];
@@ -95,6 +101,11 @@ export class ReviewsService {
     for (const d of deliveries) {
       if (d.courier && !done.has(`delivery:${d.id}|${d.courier.userId}`)) {
         items.push({ sourceType: 'delivery', sourceId: d.id, reference: d.reference, targetUserId: d.courier.userId, context: ReviewContext.COURIER });
+      }
+    }
+    for (const h of hired) {
+      if (!done.has(`pro:${h.id}|${h.proUserId}`)) {
+        items.push({ sourceType: 'pro', sourceId: h.id, reference: h.request.reference, targetUserId: h.proUserId, context: ReviewContext.PRO, title: h.request.title });
       }
     }
     return items;
@@ -163,6 +174,14 @@ export class ReviewsService {
       if (!isClient || d.courier.userId !== dto.targetUserId) throw E.forbidden('errors.review.notEligible');
       return `delivery:${d.id}`;
     }
+    if (dto.proTargetId) {
+      // avis sur un artisan : seulement par le client qui l'a retenu pour sa demande
+      const t = await this.prisma.proRequestTarget.findUnique({ where: { id: dto.proTargetId }, include: { request: { select: { clientId: true } } } });
+      if (!t || t.status !== 'HIRED' || t.request.clientId !== authorId || t.proUserId !== dto.targetUserId || dto.context !== ReviewContext.PRO) {
+        throw E.forbidden('errors.review.notEligible');
+      }
+      return `pro:${t.id}`;
+    }
     if (dto.listingId) {
       const conv = await this.prisma.conversation.findFirst({
         where: {
@@ -185,13 +204,15 @@ export class ReviewsService {
     throw E.forbidden('errors.review.notEligible');
   }
 
-  /** Recalcule les moyennes (profil + profil livreur). */
+  /** Recalcule les moyennes (profil + profil livreur + fiche artisan). */
   private async recompute(userId: string): Promise<void> {
-    const [all, courier] = await Promise.all([
+    const [all, courier, pro] = await Promise.all([
       this.prisma.review.aggregate({ where: { targetId: userId, isHidden: false }, _avg: { rating: true }, _count: { _all: true } }),
       this.prisma.review.aggregate({ where: { targetId: userId, isHidden: false, context: ReviewContext.COURIER }, _avg: { rating: true }, _count: { _all: true } }),
+      this.prisma.review.aggregate({ where: { targetId: userId, isHidden: false, context: ReviewContext.PRO }, _avg: { rating: true }, _count: { _all: true } }),
     ]);
     await this.prisma.user.update({ where: { id: userId }, data: { ratingAvg: all._avg.rating ?? 0, ratingCount: all._count._all } });
     await this.prisma.courierProfile.updateMany({ where: { userId }, data: { ratingAvg: courier._avg.rating ?? 0, ratingCount: courier._count._all } });
+    await this.prisma.proProfile.updateMany({ where: { userId }, data: { ratingAvg: pro._avg.rating ?? 0, ratingCount: pro._count._all } });
   }
 }

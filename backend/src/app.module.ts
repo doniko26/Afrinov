@@ -29,6 +29,7 @@ import { DeliveriesModule } from './deliveries/deliveries.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { ReportsModule } from './reports/reports.module';
 import { JobsModule } from './jobs/jobs.module';
+import { ProsModule } from './pros/pros.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { BillingModule } from './billing/billing.module';
 import { AdsModule } from './ads/ads.module';
@@ -81,6 +82,7 @@ import { HealthController } from './health/health.controller';
     ReviewsModule,
     ReportsModule,
     JobsModule,
+    ProsModule,
     PromotionsModule,
     AdsModule,
     AdminModule,

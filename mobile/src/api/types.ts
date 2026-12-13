@@ -13,7 +13,7 @@ export type DeliveryMode = 'PICKUP' | 'SELLER_DELIVERY' | 'COURIER';
 export type DeliveryStatus = 'OPEN' | 'REQUESTED' | 'ASSIGNED' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED' | 'FAILED';
 export type VehicleType = 'ON_FOOT' | 'BICYCLE' | 'MOTORBIKE' | 'TRICYCLE' | 'CAR' | 'VAN' | 'TRUCK';
 export type CourierStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
-export type ReviewContext = 'SELLER' | 'BUYER' | 'COURIER';
+export type ReviewContext = 'SELLER' | 'BUYER' | 'COURIER' | 'PRO';
 export type ReportReason = 'SCAM' | 'FAKE_LISTING' | 'PROHIBITED_ITEM' | 'INAPPROPRIATE' | 'DUPLICATE' | 'WRONG_CATEGORY' | 'WRONG_PRICE' | 'HARASSMENT' | 'OTHER';
 export type ReportTarget = 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
 
@@ -395,7 +395,7 @@ export interface Review {
 }
 
 export interface PendingReview {
-  sourceType: 'order' | 'delivery';
+  sourceType: 'order' | 'delivery' | 'pro';
   sourceId: string;
   reference: string;
   targetUserId: string;
@@ -677,4 +677,216 @@ export interface MyAd {
   impressions: number;
   clicks: number;
   price: { amount: number | null; currency: string | null } | null;
+}
+
+// ---------------------------------------------------------------- fiches métiers (artisans)
+export type ProAvailability = 'AVAILABLE_NOW' | 'THIS_WEEK' | 'BUSY';
+export type ProPriceUnit = 'HOUR' | 'DAY' | 'JOB' | 'SQM' | 'QUOTE';
+export type ProUrgency = 'URGENT' | 'THIS_WEEK' | 'FLEXIBLE';
+export type ProProfileStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'PAUSED' | 'REJECTED' | 'SUSPENDED';
+export type ProRequestStatus = 'OPEN' | 'HIRED' | 'CANCELLED' | 'EXPIRED';
+export type ProTargetStatus = 'SENT' | 'VIEWED' | 'ACCEPTED' | 'QUOTED' | 'DECLINED' | 'HIRED' | 'NOT_RETAINED' | 'EXPIRED' | 'WITHDRAWN';
+
+export interface TradeNode {
+  id: string;
+  key: string;
+  name: string;
+  icon: string;
+  count: number;
+  suggestedSkills: string[];
+  suggestedServices: string[];
+}
+export interface TradeGroup {
+  id: string;
+  key: string;
+  name: string;
+  icon: string;
+  count: number;
+  trades: TradeNode[];
+}
+
+export interface ProCard {
+  id: string;
+  userId: string;
+  businessName: string | null;
+  headline: string;
+  user: { id: string; displayName: string; avatarUrl: string | null; identityVerified: boolean; memberSince: string; lastSeenAt: string | null };
+  trade: { id: string; key: string; name: string; icon: string };
+  yearsExperience: number;
+  city: { id: string; name: string } | null;
+  countryCode: string;
+  neighborhood: string | null;
+  price: { from: number | null; unit: ProPriceUnit; currency: string };
+  availability: ProAvailability;
+  emergency: boolean;
+  travels: boolean;
+  skills: string[];
+  rating: { average: number; count: number };
+  stats: { responseRate: number; avgResponseMinutes: number | null; hired: number };
+  cover: string | null;
+  photoCount: number;
+  featured: boolean;
+}
+
+export interface ProPhotoItem { id: string; url: string; thumbUrl: string; caption: string | null; position?: number }
+export interface ProExperienceItem { id?: string; title: string; company: string | null; description: string | null; startYear: number; endYear: number | null }
+export interface ProCertificationItem { id?: string; name: string; issuer: string | null; year: number | null }
+
+export interface ProDetail extends ProCard {
+  about: string;
+  services: string[];
+  languages: string[];
+  teamSize: number;
+  ownTools: boolean;
+  serviceRadiusKm: number | null;
+  availabilityNote: string | null;
+  extraTrades: { id: string; key: string; name: string; icon: string }[];
+  photos: ProPhotoItem[];
+  experiences: ProExperienceItem[];
+  certifications: ProCertificationItem[];
+  reviews: { id: string; rating: number; comment: string | null; reply: string | null; createdAt: string; author: { id: string; displayName: string; avatarUrl: string | null } }[];
+  status: ProProfileStatus;
+}
+
+export type CompletenessKey = 'trade' | 'headline' | 'about' | 'city' | 'skills' | 'photos' | 'experiences' | 'price' | 'whatsapp' | 'languages' | 'certifications' | 'avatar';
+
+export interface MyProProfile extends ProDetail {
+  businessName: string | null;
+  whatsapp: string | null;
+  currencyCode: string;
+  extraTradeIds: string[];
+  rejectionReason: string | null;
+  awaitingIdentity: boolean;
+  publishedAt: string | null;
+  completeness: { score: number; missing: CompletenessKey[]; canPublish: boolean };
+  stats: { views: number; requests: number; responded: number; hired: number; responseRate: number; avgResponseMinutes: number | null };
+}
+
+export interface MyProResponse {
+  profile: MyProProfile | null;
+  pendingRequests: number;
+  identityStatus: string | null;
+  defaults?: { countryCode: string | null; cityId: string | null };
+}
+
+export interface ProProfileInput {
+  primaryTradeId: string;
+  extraTradeIds?: string[];
+  headline: string;
+  about: string;
+  businessName?: string;
+  yearsExperience?: number;
+  teamSize?: number;
+  countryCode: string;
+  cityId?: string;
+  neighborhood?: string;
+  serviceRadiusKm?: number;
+  travels?: boolean;
+  emergency?: boolean;
+  ownTools?: boolean;
+  priceFrom?: number;
+  priceUnit?: ProPriceUnit;
+  currencyCode?: string;
+  availability?: ProAvailability;
+  availabilityNote?: string;
+  languages?: string[];
+  skills?: string[];
+  services?: string[];
+  whatsapp?: string;
+  experiences?: { title: string; company?: string; description?: string; startYear: number; endYear?: number }[];
+  certifications?: { name: string; issuer?: string; year?: number }[];
+}
+
+export interface ProListParams {
+  tradeId?: string;
+  countryCode?: string;
+  cityId?: string;
+  q?: string;
+  availability?: ProAvailability;
+  emergency?: boolean;
+  verifiedOnly?: boolean;
+  minRating?: number;
+  sort?: 'relevance' | 'rating' | 'experience' | 'recent' | 'responsive' | 'price';
+  page?: number;
+  limit?: number;
+}
+
+export interface ProRequestCounts { total: number; waiting: number; accepted: number; quoted: number; declined: number; hired: number }
+
+export interface ProRequestSummary {
+  id: string;
+  reference: string;
+  title: string;
+  status: ProRequestStatus;
+  urgency: ProUrgency;
+  trade: { id: string; key: string; name: string; icon: string };
+  city: { id: string; name: string } | null;
+  createdAt: string;
+  expiresAt: string;
+  counts: ProRequestCounts;
+}
+
+export interface ProRequestTargetView {
+  id: string;
+  status: ProTargetStatus;
+  respondedAt: string | null;
+  viewedAt: string | null;
+  responseMessage: string | null;
+  quote: { amount: number; currency: string } | null;
+  conversationId: string | null;
+  whatsapp: string | null;
+  canReview: boolean;
+  reviewed: boolean;
+  pro: ProCard;
+}
+
+export interface ProRequestDetail extends ProRequestSummary {
+  description: string;
+  countryCode: string;
+  neighborhood: string | null;
+  budgetMax: number | null;
+  currencyCode: string | null;
+  photoUrls: string[];
+  hiredTargetId: string | null;
+  targets: ProRequestTargetView[];
+}
+
+export interface ProRequestInput {
+  tradeId: string;
+  title: string;
+  description: string;
+  urgency?: ProUrgency;
+  countryCode: string;
+  cityId?: string;
+  neighborhood?: string;
+  budgetMax?: number;
+  currencyCode?: string;
+  photoUrls?: string[];
+  profileIds: string[];
+}
+
+export interface ProInboxItem {
+  id: string;
+  status: ProTargetStatus;
+  createdAt: string;
+  respondedAt: string | null;
+  responseMessage: string | null;
+  quote: { amount: number; currency: string } | null;
+  conversationId: string | null;
+  request: {
+    id: string;
+    reference: string;
+    title: string;
+    description: string;
+    status: ProRequestStatus;
+    urgency: ProUrgency;
+    trade: { id: string; key: string; name: string; icon: string };
+    city: { id: string; name: string } | null;
+    neighborhood: string | null;
+    budgetMax: number | null;
+    currencyCode: string | null;
+    photoUrls: string[];
+    expiresAt: string;
+    client: { id: string; displayName: string; avatarUrl: string | null; rating: { average: number; count: number }; identityVerified: boolean; memberSince: string };
+  };
 }

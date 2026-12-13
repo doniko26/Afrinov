@@ -221,6 +221,35 @@
       "notFound": "Conta de recebimento não encontrada.",
       "tooMany": "Pode guardar no máximo 5 contas de recebimento.",
       "methodNotAllowed": "Este meio de recebimento não está disponível no seu país."
+    },
+    "pros": {
+      "disabled": "As fichas profissionais estão temporariamente indisponíveis.",
+      "notFound": "Ficha não encontrada.",
+      "requestNotFound": "Pedido não encontrado.",
+      "targetNotFound": "Pedido não encontrado para este profissional.",
+      "incomplete": "A sua ficha está incompleta: preencha os elementos indicados para a publicar.",
+      "tradeInvalid": "Ofício inválido.",
+      "tradeIsGroup": "Escolha um ofício concreto e não um grupo.",
+      "tradeNotFound": "Ofício não encontrado.",
+      "tradeKeyTaken": "Esta chave de ofício já existe.",
+      "tradeInUse": "Este ofício é usado por fichas ou pedidos: desative-o em vez de o eliminar.",
+      "cityInvalid": "Esta cidade não pertence ao país escolhido.",
+      "noTargets": "Escolha pelo menos um profissional disponível.",
+      "tooManyTargets": "Pode contactar no máximo {max} profissionais de cada vez.",
+      "tooManyOpen": "Já tem {max} pedidos abertos. Feche um antes de criar outro.",
+      "alreadyRequested": "Já tem um pedido em curso com este profissional.",
+      "requestClosed": "Este pedido está concluído.",
+      "notResponded": "Este profissional ainda não respondeu favoravelmente.",
+      "invalidStatus": "Ação impossível no estado atual.",
+      "messageRequired": "Escreva uma pequena mensagem ao cliente.",
+      "quoteRequired": "Indique o valor do orçamento.",
+      "maxPhotos": "Pode adicionar no máximo {count} fotos de trabalhos.",
+      "maxRequestPhotos": "Pode anexar no máximo {count} fotos a um pedido.",
+      "photosInvalid": "Fotos inválidas: envie-as a partir da aplicação.",
+      "photoNotFound": "Foto não encontrada.",
+      "tooManyExperiences": "Pode indicar no máximo {count} experiências.",
+      "suspended": "A sua ficha está suspensa. Contacte o suporte.",
+      "hasOpenRequests": "Há clientes à espera da sua resposta: trate os pedidos antes de eliminar a ficha."
     }
   },
   "notifications": {
@@ -469,6 +498,64 @@
         "title": "A sua semana na Ardoland",
         "body": "{views} visualizações e {contacts} contactos nos seus anúncios nos últimos 7 dias."
       }
+    },
+    "pros": {
+      "newRequest": {
+        "title": "Novo pedido",
+        "body": "{name} procura um(a) {trade}: «{title}»"
+      },
+      "reminder": {
+        "title": "Pedido em espera",
+        "body": "Lembre-se de responder a «{title}»: o cliente aguarda a sua resposta."
+      },
+      "accepted": {
+        "title": "Pedido aceite",
+        "body": "{name} está disponível para «{title}». Abra a conversa."
+      },
+      "quoted": {
+        "title": "Orçamento recebido",
+        "body": "{name} propõe um orçamento de {amount} {currency} para «{title}»."
+      },
+      "declined": {
+        "title": "Resposta recebida",
+        "body": "{name} não está disponível para «{title}». Os outros profissionais ainda podem responder."
+      },
+      "allDeclined": {
+        "title": "Nenhum profissional disponível",
+        "body": "Todos os profissionais contactados para «{title}» recusaram. Adicione outros num gesto."
+      },
+      "nudge": {
+        "title": "Ainda sem resposta?",
+        "body": "Ninguém respondeu ainda a «{title}». Contacte outros profissionais do mesmo ofício."
+      },
+      "expired": {
+        "title": "Pedido expirado",
+        "body": "O seu pedido «{title}» expirou sem profissional escolhido. Pode enviá-lo novamente."
+      },
+      "hired": {
+        "title": "Foi escolhido!",
+        "body": "O cliente escolheu-o para «{title}». Bom trabalho!"
+      },
+      "notRetained": {
+        "title": "Pedido encerrado",
+        "body": "O cliente escolheu outro profissional para «{title}». Obrigado pela rapidez!"
+      },
+      "cancelled": {
+        "title": "Pedido cancelado",
+        "body": "O cliente cancelou «{title}»."
+      },
+      "approved": {
+        "title": "Ficha publicada",
+        "body": "A sua ficha profissional está online: os clientes já o podem encontrar."
+      },
+      "rejected": {
+        "title": "Ficha recusada",
+        "body": "A sua ficha profissional não foi validada: {reason}"
+      },
+      "suspended": {
+        "title": "Ficha suspensa",
+        "body": "A sua ficha profissional foi suspensa: {reason}"
+      }
     }
   },
   "mail": {
@@ -515,6 +602,25 @@
       "REJECTED": "não selecionada",
       "HIRED": "selecionada",
       "WITHDRAWN": "retirada"
+    }
+  },
+  "pros": {
+    "bio": {
+      "intro": "{trade} ao seu serviço.",
+      "introYears": "{trade} com {years} ano(s) de experiência, ao seu serviço.",
+      "where": "Trabalho em {city}.",
+      "services": "Realizo nomeadamente: {list}.",
+      "skills": "Os meus pontos fortes: {list}.",
+      "travels": "Desloco-me a sua casa.",
+      "emergency": "Disponível para reparações urgentes.",
+      "tools": "Levo o meu próprio material.",
+      "closing": "Trabalho cuidado e orçamento claro antes de começar. Escreva-me para falarmos!",
+      "headline": "{trade} — trabalho cuidado, orçamento claro",
+      "headlineYears": "{trade} — {years} ano(s) de experiência"
+    },
+    "chat": {
+      "context": "Pedido {ref}: {title}",
+      "quote": "Orçamento proposto: {amount} {currency}"
     }
   }
 }

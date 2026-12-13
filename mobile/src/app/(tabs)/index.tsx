@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Listings, Notifications } from '@/api/endpoints';
 import type { CategoryNode } from '@/api/types';
 import { useCategories, useCountries } from '@/hooks/useCatalog';
+import { useProLimits } from '@/hooks/usePros';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { usePrefs } from '@/store/prefs';
@@ -30,6 +31,7 @@ export default function Home() {
   const countryCode = usePrefs((s) => s.countryCode);
   const countries = useCountries();
   const categories = useCategories();
+  const prosOn = useProLimits().enabled;
   const [catOpen, setCatOpen] = useState(false);
   const [locOpen, setLocOpen] = useState(false);
   const country = countries.data?.find((c) => c.code === countryCode);
@@ -129,6 +131,36 @@ export default function Home() {
               <MaterialCommunityIcons name="chevron-right" size={28} color={colors.ink} />
             </PressableScale>
           </Animated.View>
+
+          {/* Artisans & services */}
+          {prosOn ? (
+            <Animated.View entering={FadeInDown.delay(160).springify()}>
+              <PressableScale onPress={() => router.navigate('/pros')} scaleTo={0.98} accessibilityRole="button" style={[{ backgroundColor: colors.primary, borderRadius: radius.lg, overflow: 'hidden', padding: 16, gap: 12 }, shadow.card]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialCommunityIcons name="hammer-wrench" size={28} color={colors.white} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="title" color={colors.white} style={{ fontSize: 19, lineHeight: 24, fontFamily: 'Nunito_800ExtraBold' }}>{t('pros.hubTitle')}</AppText>
+                    <AppText variant="small" color="rgba(255,255,255,0.92)">{t('pros.hubBody')}</AppText>
+                  </View>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {(['water-pump', 'flash-outline', 'saw-blade', 'content-cut', 'car-wrench'] as const).map((ic) => (
+                      <View key={ic} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
+                        <MaterialCommunityIcons name={ic} size={18} color={colors.white} />
+                      </View>
+                    ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill }}>
+                    <AppText variant="smallStrong" color={colors.primaryDark}>{t('pros.hubCta')}</AppText>
+                    <MaterialCommunityIcons name="arrow-right" size={16} color={colors.primaryDark} />
+                  </View>
+                </View>
+              </PressableScale>
+            </Animated.View>
+          ) : null}
 
           {/* À la une */}
           {featured.data?.length ? (
