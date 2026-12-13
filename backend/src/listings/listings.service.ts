@@ -21,6 +21,8 @@ import { PacksService } from '../packs/packs.service';
 import { canModerateListings } from './listing.permissions';
 import { LISTING_CARD_INCLUDE, LISTING_DETAIL_INCLUDE, ListingPresenter } from './listing.presenter';
 import { ListingsSearchService } from './listings-search.service';
+import { SavedSearchesService } from './saved-searches.service';
+import { offerSignal } from './wanted.logic';
 import { CreateListingDto, MyListingsDto, ReorderImagesDto, UpdateImageDto, UpdateListingDto } from './dto/listings.dto';
 
 const EDITABLE: ListingStatus[] = [
@@ -51,6 +53,7 @@ export class ListingsService {
     private readonly audit: AuditService,
     private readonly presenter: ListingPresenter,
     private readonly search: ListingsSearchService,
+    private readonly saved: SavedSearchesService,
     private readonly verification: VerificationService,
     private readonly billing: BillingService,
     private readonly stats: StatsService,
@@ -100,10 +103,11 @@ export class ListingsService {
   }
 
   async similar(id: string, lang: Lang, currency?: string, userId?: string) {
-    const base = await this.prisma.listing.findUnique({ where: { id }, select: { categoryId: true, countryCode: true, cityId: true } });
+    const base = await this.prisma.listing.findUnique({ where: { id }, select: { categoryId: true, countryCode: true, cityId: true, type: true } });
     if (!base) throw E.notFound('errors.listing.notFound');
     const rows = await this.prisma.listing.findMany({
-      where: { categoryId: base.categoryId, countryCode: base.countryCode, status: ListingStatus.ACTIVE, deletedAt: null, NOT: { id } },
+      // on ne mélange pas les offres et les demandes
+      where: { categoryId: base.categoryId, countryCode: base.countryCode, type: base.type === ListingType.WANTED ? ListingType.WANTED : { not: ListingType.WANTED }, status: ListingStatus.ACTIVE, deletedAt: null, NOT: { id } },
       include: LISTING_CARD_INCLUDE,
       orderBy: [{ bumpedAt: 'desc' }],
       take: 12,
@@ -138,6 +142,19 @@ export class ListingsService {
       this.prisma.listing.count({ where }),
     ]);
     return paginate(await this.presenter.cards(rows, { lang }), total, q.page, q.limit);
+  }
+
+  /** Offres correspondant à une demande (réservé à son auteur). */
+  async matches(userId: string, id: string, lang: Lang, currency?: string) {
+    const wanted = await this.owned(userId, id);
+    if (wanted.type !== ListingType.WANTED) throw E.badRequest('errors.listing.typeNotAllowed');
+    const where = await this.saved.matchWhere(wanted);
+    const [rows, total] = await Promise.all([
+      this.prisma.listing.findMany({ where, include: LISTING_CARD_INCLUDE, orderBy: { bumpedAt: 'desc' }, take: 40 }),
+      this.prisma.listing.count({ where }),
+    ]);
+    const favoriteIds = await this.search.favoriteSet(userId, rows.map((r) => r.id));
+    return { total, items: await this.presenter.cards(rows, { lang, currency, favoriteIds }) };
   }
 
   // ================================================================ écriture
@@ -251,7 +268,8 @@ export class ListingsService {
 
     const category = await this.categories.assertPublishable(listing.categoryId, listing.type);
     const images = (listing as unknown as { _count: { images: number } })._count.images;
-    if (images < category.minImages) throw E.badRequest('errors.listing.minImages', { count: category.minImages });
+    // une demande (« je recherche ») n'a pas de bien à photographier
+    if (listing.type !== ListingType.WANTED && images < category.minImages) throw E.badRequest('errors.listing.minImages', { count: category.minImages });
     await this.categories.validateAttributes(category.id, listing.attributes as Record<string, unknown>, lang);
     this.assertPrice(category.priceRequired, listing.type, listing.priceAmount === null ? undefined : Number(listing.priceAmount), listing.priceUnit);
 
@@ -287,6 +305,9 @@ export class ListingsService {
         expiresAt: new Date(now.getTime() + days * 86_400_000),
       },
     });
+    if (goesLive && listing.type !== ListingType.WANTED) offerSignal.pending = true;
+    // demande : alerte automatique dès qu'une offre correspond (un échec ne bloque jamais la publication)
+    if (listing.type === ListingType.WANTED) await this.quietly(this.saved.ensureWantedAlert(user.id, listing));
     return { id: updated.id, reference: updated.reference, status: updated.status, expiresAt: updated.expiresAt, awaitingIdentity };
   }
 
@@ -294,6 +315,7 @@ export class ListingsService {
     const listing = await this.owned(user.id, id);
     if (listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.invalidStatus');
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.SOLD, soldAt: new Date() } });
+    await this.quietly(this.saved.removeWantedAlert(user.id, id));
     return { status: ListingStatus.SOLD };
   }
 
@@ -317,12 +339,14 @@ export class ListingsService {
   async archive(user: AuthUser, id: string) {
     await this.owned(user.id, id);
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.ARCHIVED } });
+    await this.quietly(this.saved.removeWantedAlert(user.id, id));
     return { status: ListingStatus.ARCHIVED };
   }
 
   async remove(user: AuthUser, id: string) {
     await this.owned(user.id, id);
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.ARCHIVED, deletedAt: new Date() } });
+    await this.quietly(this.saved.removeWantedAlert(user.id, id));
     return { success: true };
   }
 
@@ -545,6 +569,7 @@ export class ListingsService {
       where: { id },
       data: { ...data, moderatedById: actor.id, moderatedAt: now },
     });
+    if (updated.status === ListingStatus.ACTIVE) offerSignal.pending = true;
     await this.audit.log({ actorId: actor.id, action: `listing.${action}`, entityType: 'Listing', entityId: id, metadata: { reason } });
     if (notifKey) {
       await this.notifications.notify({
@@ -570,6 +595,10 @@ export class ListingsService {
     if (!listing) throw E.notFound('errors.listing.notFound');
     if (listing.sellerId !== userId) throw E.forbidden();
     return listing;
+  }
+
+  private async quietly(task: Promise<unknown>) {
+    await task.catch((e: Error) => new Logger(ListingsService.name).warn(`Alerte de demande : ${e.message}`));
   }
 
   private assertPrice(required: boolean, type: ListingType, amount: number | undefined | null, unit?: PriceUnit) {

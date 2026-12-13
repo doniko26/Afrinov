@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Auth } from '@/api/endpoints';
 import { errorMessage } from '@/api/client';
@@ -18,12 +18,20 @@ export default function Forgot() {
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const send = async () => {
     setLoading(true);
     try {
       await Auth.forgot(email.trim());
       setSent(true);
+      setCooldown(60);
     } catch (e) {
       toast.error(errorMessage(e, t('common.networkError')));
     } finally {
@@ -56,6 +64,8 @@ export default function Forgot() {
           <Input label={t('auth.code')} keyboardType="number-pad" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} />
           <Input label={t('auth.newPassword')} secureTextEntry value={password} onChangeText={setPassword} hint={t('auth.passwordRule')} />
           <Button label={t('auth.reset')} onPress={reset} loading={loading} disabled={code.length !== 6 || !PASSWORD_RULE.test(password)} />
+          <Button variant="ghost" label={cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.resend')} disabled={cooldown > 0 || loading} onPress={send} />
+          <AppText variant="caption" center>{t('auth.spamHint')}</AppText>
         </>
       )}
     </Screen>

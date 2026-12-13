@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import nodemailer, { Transporter } from 'nodemailer';
 import { I18nService, TranslateParams } from '../i18n/i18n.service';
 import type { Lang } from '../common/types';
 import { brandLogoPng } from './brand-logo';
+import { BrevoProvider, GmailConfig, GmailProvider, MailProblem, MailProvider, MailProviderError, OutgoingMail, ProviderName, SmtpConfig, SmtpProvider } from './mail.providers';
 
 export interface MailOptions {
   /** code = e-mail de code à saisir (vérification, mot de passe) ; notice = notification enrichie */
@@ -22,98 +22,166 @@ const TYPE_ICON: Record<string, string> = {
   LISTING: '📢', ACCOUNT: '🔐', PROMOTION: '🚀', SAVED_SEARCH: '🔔', SYSTEM: 'ℹ️',
 };
 
+export interface MailResult {
+  ok: boolean;
+  /** service qui a réellement envoyé ; « console » = développement sans service configuré */
+  provider: ProviderName | 'console' | null;
+  error?: string;
+  problem?: MailProblem;
+}
+
+export interface ProviderStatus {
+  name: ProviderName;
+  from: string;
+  ok: boolean;
+  error?: string;
+  problem?: MailProblem;
+}
+
+export interface MailStatus {
+  ready: boolean;
+  providers: ProviderStatus[];
+  lastSuccessAt: string | null;
+  lastFailure: { at: string; provider: ProviderName | null; error: string; problem: MailProblem } | null;
+}
+
+/** Explication en clair, écrite dans les journaux du serveur. */
+const HINTS: Record<MailProblem, string> = {
+  gmail_token_expired: 'GMAIL_REFRESH_TOKEN expiré ou révoqué : passez l’écran de consentement Google « En production » puis générez un nouveau jeton.',
+  gmail_client_invalid: 'GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET incorrects.',
+  gmail_api_disabled: 'Activez l’API Gmail dans le projet Google Cloud.',
+  gmail_scope: 'Le jeton n’a pas l’autorisation gmail.send : générez-en un nouveau.',
+  brevo_key_invalid: 'BREVO_API_KEY refusée (vérifiez aussi Brevo > Security > Authorised IPs).',
+  brevo_sender_unverified: 'Validez l’adresse d’expédition dans Brevo > Senders.',
+  smtp_blocked: 'Connexion SMTP impossible : Render gratuit bloque le SMTP, utilisez Gmail ou Brevo.',
+  quota: 'Quota d’envoi atteint pour le moment.',
+  unknown: 'Consultez le message d’erreur ci-dessus.',
+};
+
+const CHECK_TTL_OK = 5 * 60_000;
+const CHECK_TTL_KO = 30_000;
+
 @Injectable()
-export class MailService {
+export class MailService implements OnApplicationBootstrap {
   private readonly logger = new Logger(MailService.name);
-  private readonly transporter: Transporter | null;
-  private readonly from: string;
-  private readonly gmail: { clientId: string; clientSecret: string; refreshToken: string; user: string } | null;
-  private accessToken = { value: '', expiresAt: 0 };
+  private readonly providers: MailProvider[] = [];
+  private readonly production: boolean;
+  private readonly checks = new Map<ProviderName, { at: number; status: ProviderStatus }>();
+  private lastSuccessAt: string | null = null;
+  private lastFailure: MailStatus['lastFailure'] = null;
 
   constructor(
     config: ConfigService,
     private readonly i18n: I18nService,
   ) {
+    // Render définit toujours RENDER : sans service configuré, on ne fait pas semblant d'avoir envoyé
+    this.production = config.get<string>('env') === 'production' || Boolean(process.env.RENDER);
+    const from = config.get<string>('mail.from') ?? 'ARDOLAND <no-reply@afrinov.com>';
+    const gmail = config.get<GmailConfig>('mail.gmail');
+    if (gmail?.clientId && gmail.clientSecret && gmail.refreshToken) this.providers.push(new GmailProvider(gmail, from));
+    const brevo = config.get<{ apiKey: string; sender: string }>('mail.brevo');
+    if (brevo?.apiKey && brevo.sender) this.providers.push(new BrevoProvider(brevo.apiKey, brevo.sender));
     const host = config.get<string>('mail.host');
-    const g = config.get<{ clientId: string; clientSecret: string; refreshToken: string; user: string }>('mail.gmail');
-    this.gmail = g?.clientId && g.clientSecret && g.refreshToken ? g : null;
-    // Avec Gmail, l'expéditeur est toujours l'adresse Gmail authentifiée (Google réécrit sinon le champ From)
-    this.from = this.gmail?.user ? `ARDOLAND <${this.gmail.user}>` : (config.get<string>('mail.from') ?? 'ARDOLAND <no-reply@afrinov.com>');
-    this.transporter = host
-      ? nodemailer.createTransport({
-          host,
-          port: config.get<number>('mail.port'),
-          secure: config.get<boolean>('mail.secure'),
-          auth: config.get<string>('mail.user')
-            ? { user: config.get<string>('mail.user'), pass: config.get<string>('mail.pass') }
-            : undefined,
-        })
-      : null;
+    if (host) {
+      const smtp: SmtpConfig = {
+        host,
+        port: config.get<number>('mail.port') ?? 587,
+        secure: config.get<boolean>('mail.secure') ?? false,
+        user: config.get<string>('mail.user') ?? '',
+        pass: config.get<string>('mail.pass') ?? '',
+      };
+      this.providers.push(new SmtpProvider(smtp, from));
+    }
+  }
+
+  /** Au démarrage : le journal Render dit tout de suite si les e-mails partiront (sans bloquer le démarrage). */
+  onApplicationBootstrap(): void {
+    if (!this.providers.length) {
+      const message = 'Aucun service d’envoi configuré (GMAIL_*, BREVO_API_KEY ou SMTP_HOST).';
+      if (this.production) this.logger.error(`E-mails : ${message} Aucun code ne sera envoyé.`);
+      else this.logger.log(`E-mails : ${message} Les e-mails s’affichent dans la console.`);
+      return;
+    }
+    void this.status(true).then((s) => {
+      for (const p of s.providers) {
+        if (p.ok) this.logger.log(`E-mails : ${p.name} prêt (${p.from})`);
+        else this.logger.error(`E-mails : ${p.name} INDISPONIBLE — ${p.error} → ${HINTS[p.problem ?? 'unknown']}`);
+      }
+    });
+  }
+
+  /** État des services d'envoi (identifiants vérifiés, résultat mis en cache). */
+  async status(force = false): Promise<MailStatus> {
+    const providers = await Promise.all(this.providers.map((p) => this.checkProvider(p, force)));
+    const ready = this.providers.length ? providers.some((p) => p.ok) : !this.production;
+    return { ready, providers, lastSuccessAt: this.lastSuccessAt, lastFailure: this.lastFailure };
+  }
+
+  private async checkProvider(p: MailProvider, force: boolean): Promise<ProviderStatus> {
+    const cached = this.checks.get(p.name);
+    if (!force && cached && Date.now() - cached.at < (cached.status.ok ? CHECK_TTL_OK : CHECK_TTL_KO)) return cached.status;
+    let status: ProviderStatus = { name: p.name, from: p.from, ok: true };
+    try {
+      await p.check();
+    } catch (e) {
+      status = { ...status, ok: false, error: (e as Error).message, problem: (e as MailProviderError).problem ?? 'unknown' };
+    }
+    this.checks.set(p.name, { at: Date.now(), status });
+    return status;
   }
 
   /** Envoie un e-mail à partir d'un modèle i18n (mail.<template>.subject / body). */
-  async sendTemplate(to: string, lang: Lang, template: string, params: TranslateParams = {}): Promise<void> {
+  async sendTemplate(to: string, lang: Lang, template: string, params: TranslateParams = {}): Promise<MailResult> {
     const subject = this.i18n.t(`mail.${template}.subject`, lang, params);
     const body = this.i18n.t(`mail.${template}.body`, lang, params);
-    await this.send(to, subject, body, lang);
+    return this.send(to, subject, body, lang);
   }
 
-  async send(to: string, subject: string, text: string, lang: Lang = 'fr', opts: MailOptions = {}): Promise<void> {
+  /** Ne lève jamais : le résultat dit si l'e-mail est parti, à l'appelant de réagir. */
+  async send(to: string, subject: string, text: string, lang: Lang = 'fr', opts: MailOptions = {}): Promise<MailResult> {
+    if (!this.providers.length) {
+      if (!this.production) {
+        this.logger.log(`[DEV e-mail] → ${to} | ${subject} | ${text}`);
+        return { ok: true, provider: 'console' };
+      }
+      return this.failure(null, to, 'aucun service d’envoi configuré', 'unknown');
+    }
     const kind = opts.kind ?? 'code';
     const footer = this.i18n.t(kind === 'notice' ? 'mail.notice.footer' : 'mail.footer', lang);
     const logo = await brandLogoPng();
-    const html = this.layout({ title: subject, text, footer, lang, kind, opts, hasLogo: Boolean(logo) });
-    const attachments = logo ? [{ filename: 'ardo.png', content: logo, cid: LOGO_CID, contentDisposition: 'inline' as const }] : [];
-    if (this.gmail) {
-      try {
-        await this.sendViaGmailApi(to, subject, `${text}\n\n${footer}`, html, attachments);
-      } catch (e) {
-        this.logger.error(`Échec d'envoi Gmail à ${to} : ${(e as Error).message}`);
+    const page = { title: subject, text, footer, lang, kind, opts };
+    const mail: OutgoingMail = {
+      to,
+      subject,
+      text: `${text}\n\n${footer}`,
+      html: this.layout({ ...page, hasLogo: Boolean(logo) }),
+      htmlNoImage: this.layout({ ...page, hasLogo: false }),
+      attachments: logo ? [{ filename: 'ardo.png', content: logo, cid: LOGO_CID, contentDisposition: 'inline' as const }] : [],
+    };
+
+    let last: MailResult = { ok: false, provider: null };
+    for (const provider of this.providers) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          await provider.send(mail);
+          this.lastSuccessAt = new Date().toISOString();
+          this.checks.set(provider.name, { at: Date.now(), status: { name: provider.name, from: provider.from, ok: true } });
+          return { ok: true, provider: provider.name };
+        } catch (e) {
+          const problem = (e as MailProviderError).problem ?? 'unknown';
+          last = this.failure(provider.name, to, (e as Error).message, problem);
+          if (!(e as MailProviderError).transient) break; // erreur de configuration : inutile de réessayer
+          if (attempt === 1) await new Promise((r) => setTimeout(r, 600));
+        }
       }
-      return;
     }
-    if (!this.transporter) {
-      this.logger.log(`[DEV e-mail] → ${to} | ${subject} | ${text}`);
-      return;
-    }
-    try {
-      await this.transporter.sendMail({ from: this.from, to, subject, text: `${text}\n\n${footer}`, html, attachments });
-    } catch (e) {
-      this.logger.error(`Échec d'envoi e-mail à ${to} : ${(e as Error).message}`);
-    }
+    return last;
   }
 
-  private async getAccessToken(): Promise<string> {
-    if (this.accessToken.value && Date.now() < this.accessToken.expiresAt - 60_000) return this.accessToken.value;
-    const g = this.gmail!;
-    const res = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: g.clientId, client_secret: g.clientSecret, refresh_token: g.refreshToken, grant_type: 'refresh_token' }),
-    });
-    const json = (await res.json()) as { access_token?: string; expires_in?: number; error?: string; error_description?: string };
-    if (!res.ok || !json.access_token) throw new Error(`OAuth Google : ${json.error ?? res.status} ${json.error_description ?? ''}`.trim());
-    this.accessToken = { value: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000 };
-    return json.access_token;
-  }
-
-  /** Construit le message MIME avec nodemailer (sans l'envoyer) puis le poste à l'API Gmail en HTTPS. */
-  private async sendViaGmailApi(to: string, subject: string, text: string, html: string, attachments: nodemailer.SendMailOptions['attachments'] = []): Promise<void> {
-    const builder = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'unix' });
-    const info = (await builder.sendMail({ from: this.from, to, subject, text, html, attachments })) as unknown as { message: Buffer };
-    const raw = info.message.toString('base64url');
-    const post = async (token: string) =>
-      fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ raw }),
-      });
-    let res = await post(await this.getAccessToken());
-    if (res.status === 401) {
-      this.accessToken = { value: '', expiresAt: 0 };
-      res = await post(await this.getAccessToken());
-    }
-    if (!res.ok) throw new Error(`Gmail API ${res.status} ${(await res.text()).slice(0, 200)}`);
+  private failure(provider: ProviderName | null, to: string, error: string, problem: MailProblem): MailResult {
+    this.logger.error(`Échec d’envoi${provider ? ` (${provider})` : ''} à ${to} : ${error} → ${HINTS[problem]}`);
+    this.lastFailure = { at: new Date().toISOString(), provider, error, problem };
+    return { ok: false, provider, error, problem };
   }
 
   private layout(a: { title: string; text: string; footer: string; lang: Lang; kind: 'code' | 'notice'; opts: MailOptions; hasLogo: boolean }): string {

@@ -49,13 +49,16 @@ export function ListingGrid({ items, lang }: { items: PublicCard[]; lang: Lang }
                 <img src={l.cover.thumbUrl || l.cover.url} alt={l.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
               ) : null}
               <div className="absolute left-2 top-2 flex flex-wrap gap-1">
+                {l.type === 'WANTED' ? <span className="rounded-full bg-navy px-2 py-0.5 text-[10px] font-extrabold uppercase text-white shadow">{pt(lang, 'wanted')}</span> : null}
                 {l.badges.featured ? <span className="rounded-full bg-orange px-2 py-0.5 text-[10px] font-extrabold text-white shadow">★</span> : null}
                 {l.badges.urgent ? <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] font-extrabold text-white shadow">URGENT</span> : null}
               </div>
             </div>
             <div className="p-3">
               <div className="line-clamp-2 text-sm font-bold text-ink-strong">{l.title}</div>
-              <div className="mt-1 text-base font-extrabold text-navy">{l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '—'}</div>
+              <div className="mt-1 text-base font-extrabold text-navy">{l.type === 'WANTED'
+                ? l.price ? `${pt(lang, 'budget')} : ${formatMoney(l.price.amount, l.price.currency, lang)}` : pt(lang, 'budgetOpen')
+                : l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '—'}</div>
               <div className="mt-0.5 truncate text-xs text-ink-soft">{[l.city?.name, l.category.name].filter(Boolean).join(' · ')}</div>
             </div>
           </Link>

@@ -1,0 +1,50 @@
+ARDO — E-mails de vérification + écran « Zone & tarifs »
+========================================================
+
+APPLIQUER
+1. Dézippez à la racine du projet (remplacer), puis commit / push.
+   Render redéploie l'API, Vercel redéploie le web.
+2. Mobile : refaites un build EAS (le projet n'a pas expo-updates).
+Aucune migration Prisma, aucune nouvelle dépendance.
+
+FAIRE ARRIVER LES E-MAILS (obligatoire : le code seul ne remplace pas vos identifiants)
+---------------------------------------------------------------------------------------
+Après le déploiement, ouvrez l'admin web > Paramètres > carte « Envoi des e-mails ».
+Elle dit quel service est en panne et pourquoi. « Envoyer un test » confirme.
+(Le journal Render affiche aussi « E-mails : ... » au démarrage.)
+
+A) Gmail — cause probable : jeton expiré
+   1. Google Cloud Console (projet « afrinov ») > Google Auth Platform > Audience
+      > « Publish app » (statut « In production »). En « Testing », le jeton meurt au bout de 7 jours.
+   2. Vérifiez que « Gmail API » est activée (APIs & Services > Library).
+   3. Générez un NOUVEAU jeton : https://developers.google.com/oauthplayground
+      - roue dentée > « Use your own OAuth credentials » > votre Client ID / Secret
+        (client de type Web, avec https://developers.google.com/oauthplayground
+         dans « Authorized redirect URIs »)
+      - scope : https://www.googleapis.com/auth/gmail.send
+      - Authorize (si « app non validée » : Paramètres avancés > Continuer)
+      - « Exchange authorization code for tokens » > copiez le Refresh token
+   4. Render > Environment : GMAIL_REFRESH_TOKEN = nouveau jeton (et GMAIL_USER,
+      GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET du même client). Laissez SMTP_HOST vide.
+
+B) Brevo — secours automatique conseillé (gratuit, 300 e-mails/jour)
+   1. Créez un compte sur brevo.com, validez votre adresse dans « Senders ».
+   2. Créez une clé API (xkeysib-...). Dans Security > Authorised IPs, désactivez
+      le blocage des IP inconnues (l'IP de Render change).
+   3. Render > Environment : BREVO_API_KEY (+ BREVO_SENDER_EMAIL si différent de GMAIL_USER).
+   Avec une adresse @gmail.com, Brevo remplace l'adresse d'expédition par une des siennes.
+   Avec votre futur nom de domaine, ce ne sera plus le cas.
+
+CE QUI CHANGE
+-------------
+E-mails
+- Gmail puis Brevo puis SMTP : bascule automatique, second essai si panne passagère.
+- Plus de faux « envoyé » : en cas d'échec l'appli le dit et on peut réessayer tout de suite.
+- Connexion d'un compte non vérifié : le code est maintenant envoyé (avant : rien ne partait).
+- Écran du code : validation automatique au 6e chiffre, rappel « spams ».
+- Mot de passe oublié : bouton « Renvoyer le code ».
+Écrans
+- Boutons du bas : texte réduit, même ligne, plus de « … ».
+- Quartier et Rayon alignés (libellé raccourci « Rayon (km) »).
+- Tarif : par jour / par heure / par prestation, puis par m² / Sur devis.
+- Titres d'en-tête : ils rétrécissent au lieu de toucher « Plus tard ».

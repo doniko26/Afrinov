@@ -7,7 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ListingCard as Card } from '@/api/types';
 import { colors, pastelFor, radius, shadow } from '@/theme';
 import { useT } from '@/i18n';
-import { formatPrice, timeAgo } from '@/utils/format';
+import { formatListingPrice, timeAgo } from '@/utils/format';
 import { categoryIcon } from '@/utils/icons';
 import { AppText, Pill, PressableScale } from '@/components/ui';
 import { FavoriteButton } from './FavoriteButton';
@@ -27,6 +27,7 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
   const { lang, te, t } = useT();
   const bg = item.category.color ?? pastelFor(item.category.slug);
   const applied = Boolean(item.myApplication);
+  const wanted = item.type === 'WANTED';
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 60).springify().damping(17)} style={{ width }}>
       <PressableScale onPress={() => router.push(`/listing/${item.id}`)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={item.title}>
@@ -35,10 +36,11 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
             <Image source={{ uri: item.cover.thumbUrl }} placeholder={{ uri: item.cover.thumbUrl }} style={{ flex: 1 }} contentFit="cover" transition={250} recyclingKey={item.id} />
           ) : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <MaterialCommunityIcons name={categoryIcon(item.category.icon)} size={64} color={colors.white} />
+              <MaterialCommunityIcons name={wanted ? 'magnify' : categoryIcon(item.category.icon)} size={64} color={colors.white} />
             </View>
           )}
           <View style={{ position: 'absolute', top: 10, left: 10, gap: 6 }}>
+            {wanted ? <Pill label={te('listingType.WANTED')} icon="magnify" color={colors.white} bg={colors.navy} /> : null}
             {item.badges.featured ? <Pill label={t('badges.featured')} icon="star-four-points" color={colors.white} bg={colors.primary} /> : null}
             {item.badges.urgent ? <Pill label={t('badges.urgent')} icon="lightning-bolt" color={colors.white} bg={colors.coral} /> : null}
             {showStatus ? <Pill label={te(`status.${item.status}`)} color={colors.inkStrong} bg={colors.white} /> : null}
@@ -70,7 +72,7 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
         </View>
         <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2, opacity: applied ? 0.6 : 1 }}>
           <AppText variant="bodyStrong" numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>{item.title}</AppText>
-          <AppText variant="price" numberOfLines={1}>{formatPrice(lang, item.price, item.priceUnit, item.displayPrice)}</AppText>
+          <AppText variant="price" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{formatListingPrice(lang, item.type, item.price, item.priceUnit, item.displayPrice)}</AppText>
           {item.highlights.length ? (
             <AppText variant="caption" color={colors.inkSoft} numberOfLines={1}>
               {item.highlights.slice(0, 3).map((h) => h.display).join(' · ')}

@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { CurrentUser, ReqLang, RequirePermissions } from '../common/decorators';
@@ -9,6 +10,8 @@ import type { AuthUser, Lang } from '../common/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
+import { MailService } from '../mail/mail.service';
+import { I18nService } from '../i18n/i18n.service';
 import { VerificationQueueDto } from '../verification/verification.dto';
 import { AdminUsersService } from './admin-users.service';
 import { DashboardService } from './dashboard.service';
@@ -19,6 +22,7 @@ import {
   AuditQueryDto,
   BanUserDto,
   IdentityDecisionDto,
+  MailTestDto,
   SetRolesDto,
   SuspendUserDto,
   UpdateSettingDto,
@@ -34,6 +38,8 @@ export class AdminController {
     private readonly settings: SettingsService,
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
+    private readonly i18n: I18nService,
   ) {}
 
   @RequirePermissions(PERMISSIONS.DASHBOARD_VIEW)
@@ -54,6 +60,24 @@ export class AdminController {
     const row = await this.settings.update(key, dto.value, user.id, dto.description, dto.isPublic);
     await this.audit.log({ actorId: user.id, action: 'setting.update', entityType: 'AppSetting', entityId: key, metadata: { value: dto.value as Prisma.InputJsonValue } });
     return row;
+  }
+
+  /** Diagnostic : les e-mails partent-ils ? (« force » revérifie les identifiants) */
+  @RequirePermissions(PERMISSIONS.SETTINGS_MANAGE)
+  @Get('mail/status')
+  mailStatus(@Query('force') force?: string) {
+    return this.mail.status(force === 'true');
+  }
+
+  @RequirePermissions(PERMISSIONS.SETTINGS_MANAGE)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('mail/test')
+  async mailTest(@Body() dto: MailTestDto, @CurrentUser() user: AuthUser, @ReqLang() lang: Lang) {
+    const to = dto.to ?? (await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { email: true } })).email;
+    const result = await this.mail.send(to, this.i18n.t('mail.test.subject', lang), this.i18n.t('mail.test.body', lang), lang, { kind: 'notice' });
+    await this.audit.log({ actorId: user.id, action: 'mail.test', entityType: 'Mail', metadata: { to, ok: result.ok } });
+    return { ...result, to };
   }
 
   @RequirePermissions(PERMISSIONS.AUDIT_VIEW)

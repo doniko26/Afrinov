@@ -31,6 +31,13 @@ export function formatPrice(lang: Lang, price: Money | null, unit: PriceUnit, di
   return `${formatMoney(display ?? price)}${suffix ? ` ${suffix}` : ''}`;
 }
 
+/** Prix d'une annonce : pour une demande (« je recherche »), c'est un budget. */
+export function formatListingPrice(lang: Lang, type: string, price: Money | null, unit: PriceUnit, display?: Money | null): string {
+  if (type !== 'WANTED') return formatPrice(lang, price, unit, display);
+  if (!price) return translate(lang, 'listing.budgetOpen');
+  return translate(lang, 'listing.budget', { price: formatPrice(lang, price, unit === 'ON_QUOTE' ? 'TOTAL' : unit, display) });
+}
+
 export function currencySymbol(code: string): string {
   return SYMBOLS[code] ?? code;
 }

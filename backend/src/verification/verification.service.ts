@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { offerSignal } from '../listings/wanted.logic';
 import { ConfigService } from '@nestjs/config';
 import { AccountType, ListingStatus, NotificationType, VerificationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -152,6 +153,7 @@ export class VerificationService {
         data: { awaitingIdentity: false, ...(goesLive ? { status: ListingStatus.ACTIVE, publishedAt: l.publishedAt ?? now } : {}) },
       });
       if (goesLive) {
+        offerSignal.pending = true;
         await this.notifications.notify({ userId, type: NotificationType.LISTING, key: 'listing.approved', params: { listing: l.title }, data: { listingId: l.id } });
       }
     }

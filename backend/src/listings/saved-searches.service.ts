@@ -1,9 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { NotificationType, Prisma } from '@prisma/client';
+import { ListingStatus, ListingType, NotificationType, Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { E } from '../common/errors';
+import { CategoriesService } from '../categories/categories.service';
+import { wantedMatchWhere } from './wanted.logic';
 import { ListingsSearchService } from './listings-search.service';
 import { SavedSearchDto, SearchListingsDto } from './dto/listings.dto';
 
@@ -17,6 +19,7 @@ export class SavedSearchesService {
     private readonly prisma: PrismaService,
     private readonly search: ListingsSearchService,
     private readonly notifications: NotificationsService,
+    private readonly categories: CategoriesService,
   ) {}
 
   list(userId: string) {
@@ -51,31 +54,88 @@ export class SavedSearchesService {
     return { success: true };
   }
 
-  /** Alertes : prévient l'utilisateur des nouvelles annonces correspondant à ses recherches. */
-  async runAlerts(): Promise<number> {
+  // ---------------------------------------------------------------- demandes (« je recherche »)
+  /** Alerte créée toute seule à la publication d'une demande ; l'utilisateur peut la couper dans ses recherches. */
+  async ensureWantedAlert(userId: string, wanted: { id: string; title: string }) {
+    if (await this.findWantedAlert(userId, wanted.id)) return;
+    await this.prisma.savedSearch.create({
+      data: { userId, name: wanted.title.slice(0, 80), query: { wantedId: wanted.id }, notify: true, lastNotifiedAt: new Date() },
+    });
+  }
+
+  async removeWantedAlert(userId: string, wantedId: string) {
+    const row = await this.findWantedAlert(userId, wantedId);
+    if (row) await this.prisma.savedSearch.deleteMany({ where: { id: row.id } });
+  }
+
+  private findWantedAlert(userId: string, wantedId: string) {
+    return this.prisma.savedSearch.findFirst({ where: { userId, query: { path: ['wantedId'], equals: wantedId } } });
+  }
+
+  /** Filtre des offres qui correspondent à une demande. */
+  async matchWhere(wanted: Parameters<typeof wantedMatchWhere>[0] & { categoryId: string }) {
+    const [category, ids, attributes] = await Promise.all([
+      this.categories.getById(wanted.categoryId),
+      this.categories.descendantIds(wanted.categoryId),
+      this.categories.attributesFor(wanted.categoryId),
+    ]);
+    return wantedMatchWhere(wanted, ids, category.listingTypes, attributes);
+  }
+
+  /**
+   * Alertes. `saved` : recherches enregistrées (chaque matin) ;
+   * `wanted` : demandes publiées, vérifiées toutes les 5 minutes pour prévenir sans attendre.
+   */
+  async runAlerts(kind: 'saved' | 'wanted' = 'saved'): Promise<number> {
     let sent = 0;
-    const searches = await this.prisma.savedSearch.findMany({
+    const all = await this.prisma.savedSearch.findMany({
       where: { notify: true, user: { status: 'ACTIVE' } },
       take: 5000,
     });
+    const searches = all.filter((s) => Boolean((s.query as { wantedId?: string }).wantedId) === (kind === 'wanted'));
+    if (!searches.length) return 0;
+    if (kind === 'wanted') {
+      // aucune nouvelle offre depuis le plus ancien passage : rien à calculer
+      const oldest = new Date(Math.min(...searches.map((s) => (s.lastNotifiedAt ?? s.createdAt).getTime())));
+      const fresh = await this.prisma.listing.count({
+        where: { status: ListingStatus.ACTIVE, deletedAt: null, type: { not: ListingType.WANTED }, publishedAt: { gt: oldest } },
+      });
+      if (!fresh) return 0;
+    }
     for (const s of searches) {
       try {
         const since = s.lastNotifiedAt ?? s.createdAt;
-        const where = await this.search.buildWhere(plainToInstance(SearchListingsDto, s.query as Record<string, unknown>));
-        const count = await this.prisma.listing.count({
-          where: { AND: [where, { publishedAt: { gt: since } }, { NOT: { sellerId: s.userId } }] },
-        });
+        const startedAt = new Date(); // une annonce publiée pendant le calcul sera vue au passage suivant
+        const wantedId = (s.query as { wantedId?: string }).wantedId;
+        let where: Prisma.ListingWhereInput;
+        if (wantedId) {
+          const wanted = await this.prisma.listing.findFirst({ where: { id: wantedId, sellerId: s.userId, deletedAt: null } });
+          if (!wanted || wanted.type !== ListingType.WANTED || wanted.status === ListingStatus.ARCHIVED || wanted.status === ListingStatus.SOLD) {
+            await this.prisma.savedSearch.deleteMany({ where: { id: s.id } });
+            continue;
+          }
+          if (wanted.status !== ListingStatus.ACTIVE) continue; // en attente de validation ou expirée
+          where = await this.matchWhere(wanted);
+        } else {
+          where = {
+            AND: [
+              await this.search.buildWhere(plainToInstance(SearchListingsDto, s.query as Record<string, unknown>)),
+              { NOT: { sellerId: s.userId } },
+            ],
+          };
+        }
+        const count = await this.prisma.listing.count({ where: { AND: [where, { publishedAt: { gt: since, lte: startedAt } }] } });
         if (count > 0) {
           await this.notifications.notify({
             userId: s.userId,
             type: NotificationType.SAVED_SEARCH,
-            key: 'savedSearch.newResults',
+            key: wantedId ? 'savedSearch.wantedMatch' : 'savedSearch.newResults',
             params: { count, name: s.name },
-            data: { savedSearchId: s.id, query: s.query },
+            data: wantedId ? { savedSearchId: s.id, matchesFor: wantedId } : { savedSearchId: s.id, query: s.query },
           });
           sent++;
         }
-        await this.prisma.savedSearch.update({ where: { id: s.id }, data: { lastNotifiedAt: new Date() } });
+        await this.prisma.savedSearch.update({ where: { id: s.id }, data: { lastNotifiedAt: startedAt } });
       } catch (e) {
         this.logger.warn(`Alerte ${s.id} ignorée : ${(e as Error).message}`);
       }

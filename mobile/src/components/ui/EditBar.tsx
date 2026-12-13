@@ -22,10 +22,10 @@ export function EditBar({ editing, saving, canSave = true, onEdit, onCancel, onS
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <View style={{ flex: 1 }}>
-        <Button variant="secondary" label={t('common.cancel')} disabled={saving} onPress={onCancel} />
+        <Button compact variant="secondary" label={t('common.cancel')} disabled={saving} onPress={onCancel} />
       </View>
       <View style={{ flex: 1.6 }}>
-        <Button icon="check" label={t('common.save')} loading={saving} disabled={!canSave} onPress={onSave} />
+        <Button compact icon="check" label={t('common.save')} loading={saving} disabled={!canSave} onPress={onSave} />
       </View>
     </View>
   );

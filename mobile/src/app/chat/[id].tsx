@@ -196,7 +196,7 @@ export default function ChatScreen() {
           {conv.listing.thumbUrl ? <Image source={{ uri: conv.listing.thumbUrl }} style={{ width: 46, height: 46, borderRadius: 10 }} /> : null}
           <View style={{ flex: 1 }}>
             <AppText variant="smallStrong" numberOfLines={1}>{conv.listing.title}</AppText>
-            {conv.listing.price ? <AppText variant="price" style={{ fontSize: 15 }}>{formatMoney(conv.listing.price)}</AppText> : null}
+            {conv.listing.price ? <AppText variant="price" style={{ fontSize: 15 }}>{conv.listing.type === 'WANTED' ? t('listing.budget', { price: formatMoney(conv.listing.price) }) : formatMoney(conv.listing.price)}</AppText> : null}
           </View>
           <MaterialCommunityIcons name="chevron-right" size={24} color={colors.ink} />
         </PressableScale>
@@ -231,7 +231,7 @@ export default function ChatScreen() {
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: (kbOpen ? 0 : insets.bottom) + 10, backgroundColor: colors.white, borderTopWidth: showQuick ? 0 : 1, borderTopColor: colors.border }}>
         <IconButton icon="image-outline" bg={colors.primarySoft} color={colors.primaryDark} size={44} onPress={sendImage} />
-        {iAmBuyer && conv?.listing?.price ? <IconButton icon="cash-multiple" bg={colors.successSoft} color={colors.successDark} size={44} onPress={() => setOfferOpen(true)} accessibilityLabel={t('messages.offer')} /> : null}
+        {iAmBuyer && conv?.listing?.price && conv.listing.type !== 'WANTED' ? <IconButton icon="cash-multiple" bg={colors.successSoft} color={colors.successDark} size={44} onPress={() => setOfferOpen(true)} accessibilityLabel={t('messages.offer')} /> : null}
         <View style={{ flex: 1, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: Platform.OS === 'ios' ? 12 : 6, minHeight: 44, justifyContent: 'center' }}>
           <TextInput
             value={text}

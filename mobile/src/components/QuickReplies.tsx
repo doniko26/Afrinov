@@ -10,6 +10,8 @@ export type QuickRole = 'BUYER' | 'SELLER';
 
 /** Choisit la liste de réponses rapides selon le rôle et le type d'annonce. */
 export function quickRepliesKey(role: QuickRole, listing?: { type?: ListingType; rootCategorySlug?: string } | null): string {
+  // demande : le « vendeur » de la conversation est celui qui cherche
+  if (listing?.type === 'WANTED') return role === 'SELLER' ? 'messages.quickSeeker' : 'messages.quickOfferer';
   if (role === 'SELLER') return 'messages.quickSeller';
   if (listing?.type === 'JOB_OFFER') return 'messages.quickJob';
   if (listing?.type === 'RENT' && listing.rootCategorySlug === 'immobilier') return 'messages.quickHousing';

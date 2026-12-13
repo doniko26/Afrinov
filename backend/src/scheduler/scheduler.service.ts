@@ -4,6 +4,7 @@ import { ListingStatus, NotificationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SavedSearchesService } from '../listings/saved-searches.service';
+import { offerSignal } from '../listings/wanted.logic';
 import { OrdersService } from '../orders/orders.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import { BillingService } from '../billing/billing.service';
@@ -122,8 +123,22 @@ export class SchedulerService {
   @Cron(CronExpression.EVERY_DAY_AT_8AM, { timeZone: 'Africa/Abidjan' })
   async savedSearchAlerts(): Promise<void> {
     if (!this.enabled) return;
-    const n = await this.savedSearches.runAlerts();
+    const n = (await this.savedSearches.runAlerts('saved')) + (await this.savedSearches.runAlerts('wanted'));
     this.logger.log(`${n} alerte(s) de recherche envoyée(s)`);
+  }
+
+  /** Demandes « je recherche » : prévenir dès qu'une offre correspondante est en ligne. */
+  @Cron(CronExpression.EVERY_5_MINUTES)
+  async wantedAlerts(): Promise<void> {
+    if (!this.enabled || !offerSignal.pending) return;
+    offerSignal.pending = false;
+    try {
+      const n = await this.savedSearches.runAlerts('wanted');
+      if (n) this.logger.log(`${n} alerte(s) de demande envoyée(s)`);
+    } catch (e) {
+      offerSignal.pending = true; // base indisponible : on retentera
+      throw e;
+    }
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_3AM)

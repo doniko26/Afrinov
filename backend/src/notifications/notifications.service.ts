@@ -113,9 +113,11 @@ export class NotificationsService {
       ? `chat/${id('conversationId')}`
       : id('orderId')
         ? `orders/${id('orderId')}`
-        : id('listingId')
-          ? `listing/${id('listingId')}`
-          : 'notifications';
+        : id('matchesFor')
+          ? `matches/${id('matchesFor')}`
+          : id('listingId')
+            ? `listing/${id('listingId')}`
+            : 'notifications';
     return `${this.publicApiUrl}/${this.apiPrefix}/open?to=${encodeURIComponent(target)}`;
   }
 

@@ -14,7 +14,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const lang = pickLang((await searchParams).lang);
   const l = await publicApi<PublicDetail>(`/listings/${encodeURIComponent(ref)}?preview=1`, lang);
   if (!l) return { title: pt(lang, 'notFound'), robots: { index: false, follow: false } };
-  const price = l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '';
+  const amount = l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '';
+  const price = l.type === 'WANTED' && amount ? `${pt(lang, 'budget')} : ${amount}` : amount;
   const title = [l.title, price].filter(Boolean).join(' — ');
   const description = snippet(`${l.location.city.name}. ${l.description}`);
   const image = l.images[0]?.url;
@@ -35,17 +36,20 @@ export default async function ListingPage({ params, searchParams }: Props) {
   const lang = pickLang((await searchParams).lang);
   const l = await publicApi<PublicDetail>(`/listings/${encodeURIComponent(ref)}?preview=1`, lang);
   if (!l) notFound();
-  const price = l.price ? formatMoney(l.price.amount, l.price.currency, lang) : null;
+  const wanted = l.type === 'WANTED';
+  const amount = l.price ? formatMoney(l.price.amount, l.price.currency, lang) : null;
+  const price = wanted ? (amount ? `${pt(lang, 'budget')} : ${amount}` : pt(lang, 'budgetOpen')) : amount;
   const sold = l.status === 'SOLD';
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
+    // une demande n'est pas un produit en vente : pas d'offre annoncée aux moteurs de recherche
+    '@type': wanted ? 'Demand' : 'Product',
     name: l.title,
     description: snippet(l.description, 300),
     image: l.images.map((i) => i.url),
     sku: l.reference,
     category: l.category.name,
-    offers: l.price ? { '@type': 'Offer', price: l.price.amount, priceCurrency: l.price.currency, availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: SITE_URL ? `${SITE_URL}/a/${l.reference}` : undefined } : undefined,
+    offers: l.price && !wanted ? { '@type': 'Offer', price: l.price.amount, priceCurrency: l.price.currency, availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: SITE_URL ? `${SITE_URL}/a/${l.reference}` : undefined } : undefined,
   };
 
   return (
@@ -86,14 +90,15 @@ export default async function ListingPage({ params, searchParams }: Props) {
         <aside className="space-y-4" style={{ animation: 'rise .5s ease .08s both' }}>
           <div className="rounded-card bg-white p-5 shadow-card">
             <div className="flex flex-wrap gap-1.5">
+              {wanted ? <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-extrabold uppercase text-white">{pt(lang, 'wanted')}</span> : null}
               {l.badges.featured ? <span className="rounded-full bg-orange px-2.5 py-0.5 text-xs font-extrabold text-white">★</span> : null}
               {l.badges.urgent ? <span className="rounded-full bg-danger px-2.5 py-0.5 text-xs font-extrabold text-white">URGENT</span> : null}
             </div>
             <h1 className="mt-2 text-xl font-extrabold leading-tight text-ink-strong sm:text-2xl">{l.title}</h1>
             {price ? <div className="mt-2 text-3xl font-extrabold text-navy">{price}</div> : null}
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-soft">
-              {l.isNegotiable ? <span>🤝 {pt(lang, 'negotiable')}</span> : null}
-              {l.deliveryAvailable ? <span>🚚 {pt(lang, 'delivery')}</span> : null}
+              {l.isNegotiable && !wanted ? <span>🤝 {pt(lang, 'negotiable')}</span> : null}
+              {l.deliveryAvailable && !wanted ? <span>🚚 {pt(lang, 'delivery')}</span> : null}
             </div>
             <div className="mt-3 text-sm text-ink">
               📍 {[l.location.neighborhood, l.location.city.name, l.location.country.name].filter(Boolean).join(', ')}
@@ -101,7 +106,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
             <div className="mt-1 text-xs text-muted">{l.reference} · {formatDate(l.publishedAt ?? l.updatedAt, lang)}</div>
 
             <a href={openInApp(`listing/${l.id}`)} className="mt-5 block rounded-2xl bg-navy px-5 py-3.5 text-center text-base font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[.98]">
-              {pt(lang, 'download')}
+              {pt(lang, wanted ? 'haveIt' : 'download')}
             </a>
             <p className="mt-3 rounded-xl bg-success-soft px-3 py-2 text-xs font-semibold text-success-dark">🛡️ {pt(lang, 'protect')}</p>
             <p className="mt-2 text-[11px] leading-relaxed text-muted">{pt(lang, 'safety')}</p>

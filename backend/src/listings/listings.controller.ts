@@ -81,6 +81,13 @@ export class ListingsController {
     return this.listings.similar(id, lang, currency, user?.id);
   }
 
+  /** Offres qui correspondent à ma demande (« je recherche »). */
+  @ApiBearerAuth()
+  @Get(':id/matches')
+  matches(@CurrentUser() user: AuthUser, @Param('id') id: string, @ReqLang() lang: Lang, @ReqCurrency() currency: string | undefined) {
+    return this.listings.matches(user.id, id, lang, currency);
+  }
+
   @ApiBearerAuth()
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateListingDto, @ReqLang() lang: Lang) {

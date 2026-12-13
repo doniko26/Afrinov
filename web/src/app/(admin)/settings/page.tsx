@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, EmptyState, ErrorState, Field, ListSkeleton, Modal, PageHeader, InfoBox, SearchField, Switch, Textarea, Toolbar } from '@/components/ui';
+import { MailCard } from '@/components/mail-card';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -36,6 +37,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title={t('settings.title')} />
+      {can('settings.manage') ? <MailCard /> : null}
       <Toolbar>
         <SearchField value={q} onChange={setQ} placeholder={t('settings.search')} />
       </Toolbar>

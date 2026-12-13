@@ -16,8 +16,8 @@ export default function SavedSearches() {
         <Card key={s.id} delay={i * 50}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <AppText variant="title" onPress={() => router.navigate({ pathname: '/search', params: { q: String(s.query.q ?? ''), category: String(s.query.category ?? '') } })}>{s.name}</AppText>
-              <AppText variant="caption">{formatDate(lang, s.createdAt)}</AppText>
+              <AppText variant="title" onPress={() => (s.query.wantedId ? router.push(`/matches/${String(s.query.wantedId)}`) : router.navigate({ pathname: '/search', params: { q: String(s.query.q ?? ''), category: String(s.query.category ?? '') } }))}>{s.name}</AppText>
+              <AppText variant="caption">{s.query.wantedId ? `${t('matches.alert')} · ` : ''}{formatDate(lang, s.createdAt)}</AppText>
             </View>
             <Toggle value={s.notify} onChange={async (v) => { await MeApi.updateSavedSearch(s.id, v); void q.refetch(); }} />
             <IconButton icon="delete-outline" bg="transparent" onPress={async () => { await MeApi.deleteSavedSearch(s.id); void q.refetch(); }} />

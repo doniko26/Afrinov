@@ -25,7 +25,8 @@ import { ProgressBar } from '@/components/pros/ProBits';
 
 type StepKey = 'trade' | 'experience' | 'zone' | 'about' | 'photos';
 const STEPS: StepKey[] = ['trade', 'experience', 'zone', 'about', 'photos'];
-const UNITS: ProPriceUnit[] = ['HOUR', 'DAY', 'JOB', 'SQM', 'QUOTE'];
+// deux rangées fixes : les durées et la prestation, puis le reste
+const UNIT_ROWS: ProPriceUnit[][] = [['DAY', 'HOUR', 'JOB'], ['SQM', 'QUOTE']];
 
 interface Exp { title: string; company: string; description: string; startYear: string; endYear: string }
 interface Cert { name: string; issuer: string; year: string }
@@ -310,7 +311,7 @@ export default function ProEditScreen() {
 
       {visible('experience') ? (
         <Animated.View entering={FadeInDown.springify()} style={{ gap: 14 }}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
             <View style={{ flex: 1 }}><Input label={t('pros.edit.years')} value={form.years} onChangeText={(v) => set('years', v.replace(/\D/g, ''))} keyboardType="number-pad" locked={locked} maxLength={2} suffix={<AppText variant="caption">{t('pros.edit.yearsUnit')}</AppText>} /></View>
             <View style={{ flex: 1 }}><Input label={t('pros.edit.team')} value={form.team} onChangeText={(v) => set('team', v.replace(/\D/g, ''))} keyboardType="number-pad" locked={locked} maxLength={3} /></View>
           </View>
@@ -361,7 +362,7 @@ export default function ProEditScreen() {
             {form.certifications.map((c, i) => (
               <Animated.View key={i} entering={FadeIn} layout={LinearTransition} style={{ marginTop: 14, padding: 12, backgroundColor: colors.bg, borderRadius: radius.md, gap: 8 }}>
                 <Input compact label={t('pros.edit.certName')} value={c.name} onChangeText={(v) => set('certifications', form.certifications.map((e, j) => (j === i ? { ...e, name: v } : e)))} locked={locked} maxLength={100} />
-                <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
                   <View style={{ flex: 2 }}><Input compact label={t('pros.edit.certIssuer')} value={c.issuer} onChangeText={(v) => set('certifications', form.certifications.map((e, j) => (j === i ? { ...e, issuer: v } : e)))} locked={locked} maxLength={100} /></View>
                   <View style={{ flex: 1 }}><Input compact label={t('pros.edit.certYear')} value={c.year} onChangeText={(v) => set('certifications', form.certifications.map((e, j) => (j === i ? { ...e, year: v.replace(/\D/g, '') } : e)))} keyboardType="number-pad" maxLength={4} locked={locked} /></View>
                 </View>
@@ -382,9 +383,9 @@ export default function ProEditScreen() {
               {!locked ? <MaterialCommunityIcons name="chevron-down" size={22} color={colors.mutedSoft} /> : null}
             </PressableScale>
             {errors.city ? <AppText variant="caption" color={colors.danger} style={{ marginTop: 6 }}>{errors.city}</AppText> : null}
-            <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-              <View style={{ flex: 2 }}><Input compact label={t('pros.edit.neighborhood')} value={form.neighborhood} onChangeText={(v) => set('neighborhood', v)} locked={locked} maxLength={80} /></View>
-              <View style={{ flex: 1 }}><Input compact label={t('pros.edit.radius')} value={form.radiusKm} onChangeText={(v) => set('radiusKm', v.replace(/\D/g, ''))} keyboardType="number-pad" locked={locked} maxLength={3} /></View>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 12 }}>
+              <View style={{ flex: 3 }}><Input compact label={t('pros.edit.neighborhood')} value={form.neighborhood} onChangeText={(v) => set('neighborhood', v)} locked={locked} maxLength={80} /></View>
+              <View style={{ flex: 2 }}><Input compact label={t('pros.edit.radius')} value={form.radiusKm} onChangeText={(v) => set('radiusKm', v.replace(/\D/g, ''))} keyboardType="number-pad" locked={locked} maxLength={3} /></View>
             </View>
             {([['travels', 'travels', 'car-outline'], ['emergency', 'emergency', 'lightning-bolt'], ['ownTools', 'ownTools', 'toolbox-outline']] as const).map(([k, label, icon]) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
@@ -397,8 +398,12 @@ export default function ProEditScreen() {
 
           <Card>
             <AppText variant="title">{t('pros.edit.price')}</AppText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-              {UNITS.map((u) => <Chip key={u} label={t(`pros.priceUnit.${u}`)} selected={form.unit === u} onPress={locked ? undefined : () => set('unit', u)} />)}
+            <View style={{ gap: 8, marginTop: 10 }}>
+              {UNIT_ROWS.map((row) => (
+                <View key={row[0]} style={{ flexDirection: 'row', gap: 8 }}>
+                  {row.map((u) => <Chip key={u} fill={u === 'JOB' ? 1.5 : 1} label={t(`pros.priceUnit.${u}`)} selected={form.unit === u} onPress={locked ? undefined : () => set('unit', u)} />)}
+                </View>
+              ))}
             </View>
             {form.unit !== 'QUOTE' ? (
               <View style={{ marginTop: 12 }}>
@@ -448,8 +453,8 @@ export default function ProEditScreen() {
   const footer = wizard ? (
     step < STEPS.length - 1 ? (
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {step > 0 ? <View style={{ flex: 1 }}><Button variant="secondary" label={t('common.previous')} onPress={() => setStep(step - 1)} /></View> : null}
-        <View style={{ flex: 2 }}><Button label={t('pros.edit.saveContinue')} loading={saving} onPress={next} /></View>
+        {step > 0 ? <View style={{ flex: 1 }}><Button compact variant="secondary" label={t('common.previous')} onPress={() => setStep(step - 1)} /></View> : null}
+        <View style={{ flex: 2 }}><Button compact label={t('pros.edit.saveContinue')} loading={saving} onPress={next} /></View>
       </View>
     ) : (
       <View style={{ gap: 8 }}>

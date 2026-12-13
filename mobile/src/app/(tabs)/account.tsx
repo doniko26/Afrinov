@@ -105,7 +105,7 @@ export default function AccountTab() {
       {!user.emailVerified ? (
         <Animated.View entering={FadeInDown} style={{ gap: 10 }}>
           <InfoBox tone="warning" icon="email-alert-outline" text={t('account.verifyEmailBanner')} />
-          <Button small variant="indigo" label={t('account.verifyNow')} onPress={async () => { await Auth.resendEmail().catch(() => undefined); router.push({ pathname: '/auth/verify', params: { email: user.email } }); }} />
+          <Button small variant="indigo" label={t('account.verifyNow')} onPress={() => router.push({ pathname: '/auth/verify', params: { email: user.email, send: 'request' } })} />
         </Animated.View>
       ) : null}
 

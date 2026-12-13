@@ -224,7 +224,7 @@ export default function ProfileEdit() {
 
       <Section icon="account-outline" title={t('profile.identity')} delay={80}>
         <Input compact locked={!editing} label={t('profile.displayName')} value={form.displayName} onChangeText={set('displayName')} maxLength={40} icon="at" error={nameOk ? undefined : t('profile.nameShort')} />
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
           <View style={{ flex: 1 }}><Input compact locked={!editing} label={t('profile.firstName')} value={form.firstName} onChangeText={set('firstName')} /></View>
           <View style={{ flex: 1 }}><Input compact locked={!editing} label={t('profile.lastName')} value={form.lastName} onChangeText={set('lastName')} /></View>
         </View>

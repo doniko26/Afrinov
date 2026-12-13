@@ -74,6 +74,11 @@ const configuration = () => ({
       refreshToken: process.env.GMAIL_REFRESH_TOKEN ?? '',
       user: process.env.GMAIL_USER ?? '',
     },
+    // Brevo (secours, ou service principal) : clé API sans expiration, envoi en HTTPS
+    brevo: {
+      apiKey: (process.env.BREVO_API_KEY ?? '').trim(),
+      sender: (process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || '').trim(),
+    },
   },
   sms: { driver: process.env.SMS_DRIVER ?? 'log' },
   // Paiement en ligne (Mobile Money + carte) : https://cinetpay.com — laisser vide pour rester en paiement manuel

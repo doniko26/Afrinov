@@ -5,8 +5,8 @@ import type { IconName } from '@/utils/icons';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 
-export function Chip({ label, selected, onPress, icon, onRemove }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; onRemove?: () => void }) {
-  return (
+export function Chip({ label, selected, onPress, icon, onRemove, fill }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; onRemove?: () => void; /** part de la ligne occupée : les pastilles d'une rangée se partagent la largeur */ fill?: number }) {
+  const chip = (
     <PressableScale
       onPress={onPress}
       haptic
@@ -15,8 +15,9 @@ export function Chip({ label, selected, onPress, icon, onRemove }: { label: stri
       style={{
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
         gap: 6,
-        paddingHorizontal: 14,
+        paddingHorizontal: fill ? 8 : 14,
         height: 40,
         borderRadius: radius.pill,
         backgroundColor: selected ? colors.primarySoft : colors.white,
@@ -25,10 +26,21 @@ export function Chip({ label, selected, onPress, icon, onRemove }: { label: stri
       }}
     >
       {icon ? <MaterialCommunityIcons name={icon} size={18} color={selected ? colors.primaryDark : colors.inkSoft} /> : null}
-      <AppText variant="smallStrong" color={selected ? colors.primaryDark : colors.ink}>{label}</AppText>
+      <AppText
+        variant="smallStrong"
+        color={selected ? colors.primaryDark : colors.ink}
+        numberOfLines={fill ? 1 : undefined}
+        adjustsFontSizeToFit={Boolean(fill)}
+        minimumFontScale={0.8}
+        maxFontSizeMultiplier={fill ? 1.15 : 1.35}
+        style={fill ? { flexShrink: 1, fontSize: 13.5 } : undefined}
+      >
+        {label}
+      </AppText>
       {onRemove ? <MaterialCommunityIcons name="close" size={16} color={colors.primaryDark} onPress={onRemove} /> : null}
     </PressableScale>
   );
+  return fill ? <View style={{ flexGrow: fill, flexShrink: 1 }}>{chip}</View> : chip;
 }
 
 /** Petite étiquette colorée (statuts, badges). */

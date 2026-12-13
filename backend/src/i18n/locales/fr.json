@@ -1,5 +1,8 @@
 {
   "errors": {
+    "mail": {
+      "unavailable": "Impossible d’envoyer l’e-mail pour le moment. Réessayez dans quelques minutes."
+    },
     "common": {
       "notFound": "Ressource introuvable",
       "forbidden": "Action non autorisée",
@@ -442,6 +445,10 @@
       }
     },
     "savedSearch": {
+      "wantedMatch": {
+        "title": "Des offres pour votre recherche",
+        "body": "{count} offre(s) correspondent à « {name} »"
+      },
       "newResults": {
         "title": "Nouvelles annonces",
         "body": "{count} nouvelle(s) annonce(s) pour « {name} »"
@@ -559,6 +566,10 @@
     }
   },
   "mail": {
+    "test": {
+      "subject": "E-mail de test Ardoland",
+      "body": "Bonne nouvelle : l’envoi des e-mails fonctionne. Les codes de vérification arriveront à vos utilisateurs."
+    },
     "verifyEmail": {
       "subject": "Votre code de confirmation Ardoland",
       "body": "Votre code de confirmation est {code}. Il expire dans {minutes} minutes."

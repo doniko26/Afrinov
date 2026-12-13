@@ -13,8 +13,9 @@ import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
 import { colors, pastelFor, radius, shadow } from '@/theme';
-import { formatDate, formatMoney, formatPrice, timeAgo } from '@/utils/format';
+import { formatDate, formatMoney, formatListingPrice, timeAgo } from '@/utils/format';
 import { AppText, Avatar, Button, Card, Chip, EmptyState, IconButton, InfoBox, Input, ListRow, OptionList, Pill, PressableScale, Sheet, Skeleton, Stars } from '@/components/ui';
+import { MatchesBanner } from '@/components/listing/MatchesBanner';
 import { Gallery } from '@/components/listing/Gallery';
 import { FavoriteButton } from '@/components/listing/FavoriteButton';
 import { ListingCard } from '@/components/listing/ListingCard';
@@ -152,6 +153,7 @@ export default function ListingScreen() {
   const canOrder = !l.isOwner && l.status === 'ACTIVE' && (l.type === 'SALE' || l.type === 'RENT') && l.price && ordersEnabled;
   const canBuy = canOrder;
   const isJob = l.type === 'JOB_OFFER';
+  const wanted = l.type === 'WANTED';
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -164,21 +166,24 @@ export default function ListingScreen() {
               <Pill label={te(`listingType.${l.type}`)} />
               {l.badges.featured ? <Pill label={t('badges.featured')} icon="star-four-points" color={colors.white} bg={colors.primary} /> : null}
               {l.badges.urgent ? <Pill label={t('badges.urgent')} icon="lightning-bolt" color={colors.white} bg={colors.coral} /> : null}
-              {l.deliveryAvailable ? <Pill label={t('badges.delivery')} icon="moped-outline" color={colors.successDark} bg={colors.successSoft} /> : null}
+              {l.deliveryAvailable && !wanted ? <Pill label={t('badges.delivery')} icon="moped-outline" color={colors.successDark} bg={colors.successSoft} /> : null}
               {l.condition ? <Pill label={te(`condition.${l.condition}`)} color={colors.inkStrong} bg={colors.segment} /> : null}
               {l.status !== 'ACTIVE' ? <Pill label={te(`status.${l.status}`)} color={colors.dangerDark} bg={colors.dangerSoft} /> : null}
             </View>
             <AppText variant="h1">{l.title}</AppText>
             <AppText variant="display" color={colors.primaryDark} style={{ fontSize: 27 }}>
-              {formatPrice(lang, l.price, l.priceUnit, l.displayPrice)}
+              {formatListingPrice(lang, l.type, l.price, l.priceUnit, l.displayPrice)}
             </AppText>
             {l.displayPrice && l.price ? <AppText variant="caption">{formatMoney(l.price)}</AppText> : null}
-            {l.isNegotiable ? <AppText variant="smallStrong" color={colors.successDark}>{t('common.negotiable')}</AppText> : null}
+            {l.isNegotiable && !wanted ? <AppText variant="smallStrong" color={colors.successDark}>{t('common.negotiable')}</AppText> : null}
             <AppText variant="small">
               {l.location.city.name}{l.location.neighborhood ? ` · ${l.location.neighborhood}` : ''} · {timeAgo(lang, l.publishedAt ?? l.updatedAt)}
             </AppText>
             {l.moderation?.rejectionReason ? <InfoBox tone="warning" icon="alert" text={t('listing.rejectionReason', { reason: l.moderation.rejectionReason })} /> : null}
           </View>
+
+          {wanted && l.isOwner && l.status === 'ACTIVE' ? <MatchesBanner listingId={l.id} /> : null}
+          {wanted && !l.isOwner ? <InfoBox text={t('listing.wantedIntro')} icon="hand-wave-outline" /> : null}
 
           {l.attributes.length ? (
             <Card delay={60}>
@@ -348,8 +353,8 @@ export default function ListingScreen() {
                 <Button
                   variant={canBuy ? 'secondary' : 'primary'}
                   icon="message-text-outline"
-                  label={canBuy ? t('messages.title') : t('listing.message')}
-                  onPress={() => requireAuth(() => { setMessage(t('messages.firstMessage', { title: l.title })); setSheet('message'); })}
+                  label={canBuy ? t('messages.title') : wanted ? t('listing.haveIt') : t('listing.message')}
+                  onPress={() => requireAuth(() => { setMessage(t(wanted ? 'messages.firstWanted' : 'messages.firstMessage', { title: l.title })); setSheet('message'); })}
                 />
               </View>
             ) : null}
@@ -360,7 +365,7 @@ export default function ListingScreen() {
         )}
       </Animated.View>
 
-      <Sheet visible={sheet === 'message'} onClose={() => setSheet(null)} title={t('listing.message')} footer={<Button label={t('common.send')} icon="send" loading={startChat.isPending} disabled={!message.trim()} onPress={() => startChat.mutate()} />}>
+      <Sheet visible={sheet === 'message'} onClose={() => setSheet(null)} title={wanted ? t('listing.haveIt') : t('listing.message')} footer={<Button label={t('common.send')} icon="send" loading={startChat.isPending} disabled={!message.trim()} onPress={() => startChat.mutate()} />}>
         <AppText variant="smallStrong" color={colors.inkSoft}>{t('messages.quickTitle')}</AppText>
         <QuickReplies role="BUYER" listing={{ type: l.type, rootCategorySlug: l.breadcrumb[0]?.slug }} onPick={setMessage} />
         <Input multiline value={message} onChangeText={setMessage} />
@@ -407,8 +412,8 @@ export default function ListingScreen() {
           {l.status === 'ACTIVE' ? <ListRow icon="rocket-launch-outline" title={t('listing.promote')} onPress={() => setSheet('boost')} /> : null}
           {l.status === 'ACTIVE' && l.type === 'SALE' ? <ListRow icon="check-decagram-outline" title={t('listing.markSold')} onPress={() => owner('sold')} /> : null}
           {['EXPIRED', 'ARCHIVED', 'SOLD', 'ACTIVE'].includes(l.status) ? <ListRow icon="refresh" title={t('listing.renew')} onPress={() => owner('renew')} /> : null}
-          {['DRAFT', 'REJECTED'].includes(l.status) ? <ListRow icon="send-outline" title={t('publish.publishNow')} onPress={async () => { if (l.images.length === 0) { setSheet(null); toast.error(t('publish.minPhotos', { count: 1 })); router.push({ pathname: '/publish/new', params: { id: l.id } }); return; } try { await Listings.publish(l.id); refresh(); setSheet(null); toast.success(t('common.saved')); } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); } }} /> : null}
-          {l.status !== 'ARCHIVED' ? <ListRow icon="archive-outline" title={t('listing.archive')} onPress={() => owner('archive')} /> : null}
+          {['DRAFT', 'REJECTED'].includes(l.status) ? <ListRow icon="send-outline" title={t('publish.publishNow')} onPress={async () => { if (l.images.length === 0 && !wanted) { setSheet(null); toast.error(t('publish.minPhotos', { count: 1 })); router.push({ pathname: '/publish/new', params: { id: l.id } }); return; } try { await Listings.publish(l.id); refresh(); setSheet(null); toast.success(t('common.saved')); } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); } }} /> : null}
+          {l.status !== 'ARCHIVED' ? <ListRow icon={wanted ? 'check-decagram-outline' : 'archive-outline'} title={wanted ? t('listing.found') : t('listing.archive')} onPress={() => owner('archive')} /> : null}
           <ListRow
             icon="delete-outline"
             title={t('common.delete')}

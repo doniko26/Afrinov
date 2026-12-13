@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AccountType, UserStatus, VerificationStatus } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { Allow, ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsOptional, IsString, Length, Matches, MaxLength, IsObject } from 'class-validator';
+import { Allow, ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsOptional, IsString, Length, Matches, MaxLength, IsObject, IsEmail } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
 export class AdminUsersDto extends PaginationDto {
@@ -60,4 +60,11 @@ export class UpdateSettingDto {
   value: unknown;
   @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
   @ApiPropertyOptional() @IsOptional() @Transform(({ value }) => value === true || value === 'true') @IsBoolean() isPublic?: boolean;
+}
+
+export class MailTestDto {
+  /** par défaut : l'adresse de l'administrateur connecté */
+  @IsOptional()
+  @IsEmail()
+  to?: string;
 }

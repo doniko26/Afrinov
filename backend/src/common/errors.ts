@@ -27,6 +27,8 @@ export const E = {
     new AppException(HttpStatus.NOT_FOUND, key, params),
   conflict: (key = 'errors.common.conflict', params?: TranslateParams) =>
     new AppException(HttpStatus.CONFLICT, key, params),
+  unavailable: (key: string, params?: TranslateParams) =>
+    new AppException(HttpStatus.SERVICE_UNAVAILABLE, key, params),
   tooMany: (key = 'errors.common.tooManyRequests', params?: TranslateParams) =>
     new AppException(HttpStatus.TOO_MANY_REQUESTS, key, params),
 };

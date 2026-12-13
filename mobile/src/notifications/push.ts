@@ -50,6 +50,8 @@ export interface PushData {
   deliveryId?: string;
   listingId?: string;
   savedSearchId?: string;
+  /** alerte de demande : offres correspondant à mon annonce « je recherche » */
+  matchesFor?: string;
   reviewId?: string;
   applicationId?: string;
   /** fiches métiers : demande du client, ligne reçue par l'artisan, fiche artisan */
@@ -73,6 +75,7 @@ export function hrefFromData(data: PushData | undefined | null): Href | null {
   if (data.conversationId) return `/chat/${data.conversationId}`;
   if (data.orderId) return `/orders/${data.orderId}`;
   if (data.deliveryId) return `/delivery/${data.deliveryId}`;
+  if (data.matchesFor) return `/matches/${data.matchesFor}`;
   if (data.listingId) return `/listing/${data.listingId}`;
   if (data.savedSearchId) return '/saved-searches';
   if (data.screen === 'referral') return '/referral';

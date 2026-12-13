@@ -89,12 +89,16 @@ export class AuthService {
       },
       include: { roles: { include: { role: true } }, shop: true },
     });
-    await this.sendEmailCode(user.id, user.email, OtpPurpose.EMAIL_VERIFICATION, user.locale as Lang).catch((e) =>
-      this.logger.warn(e.message),
-    );
+    // le compte est créé même si l'envoi échoue ; l'appli le dit et propose de renvoyer
+    const emailSent = await this.sendEmailCode(user.id, user.email, OtpPurpose.EMAIL_VERIFICATION, user.locale as Lang)
+      .then(() => true)
+      .catch((e: Error) => {
+        this.logger.warn(`Code non envoyé à l'inscription : ${e.message}`);
+        return false;
+      });
     await this.audit.log({ actorId: user.id, action: 'auth.register', entityType: 'User', entityId: user.id, ip: meta.ip });
     const tokens = await this.tokens.issue(user, meta);
-    return { user: toPrivateUser(user), tokens };
+    return { user: toPrivateUser(user), tokens, emailSent };
   }
 
   async login(dto: LoginDto, meta: SessionMeta) {
@@ -235,6 +239,8 @@ export class AuthService {
 
   /** Réponse identique que le compte existe ou non (pas d'énumération des e-mails). */
   async forgotPassword(email: string) {
+    // vérifié avant de chercher le compte : la réponse ne révèle pas si l'adresse existe
+    if (!(await this.mail.status()).ready) throw E.unavailable('errors.mail.unavailable');
     const user = await this.prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
     if (user && user.status !== UserStatus.DELETED && user.status !== UserStatus.BANNED) {
       await this.sendEmailCode(user.id, user.email, OtpPurpose.PASSWORD_RESET, user.locale as Lang).catch(() => undefined);
@@ -334,6 +340,10 @@ export class AuthService {
   private async sendEmailCode(userId: string, email: string, purpose: OtpPurpose, lang: Lang): Promise<void> {
     const { code, ttlMinutes } = await this.otp.issue(email, purpose, userId);
     const template = purpose === OtpPurpose.PASSWORD_RESET ? 'resetPassword' : 'verifyEmail';
-    await this.mail.sendTemplate(email, lang, template, { code, minutes: ttlMinutes });
+    const result = await this.mail.sendTemplate(email, lang, template, { code, minutes: ttlMinutes });
+    if (!result.ok) {
+      await this.otp.cancel(email, purpose);
+      throw E.unavailable('errors.mail.unavailable');
+    }
   }
 }

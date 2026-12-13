@@ -62,7 +62,8 @@ export interface ListingInput {
   deliveryAvailable?: boolean;
 }
 
-type AuthResult = { user: Me; tokens: Tokens };
+/** emailSent : renvoyé à l'inscription (faux = le code n'a pas pu partir) */
+type AuthResult = { user: Me; tokens: Tokens; emailSent?: boolean };
 
 export const Auth = {
   checkEmail: (email: string) => api<{ exists: boolean; methods: string[] }>('/auth/check-email', { body: { email }, auth: false }),
@@ -72,7 +73,7 @@ export const Auth = {
   google: (idToken: string, locale: string, countryCode?: string) => api<AuthResult>('/auth/google', { body: { idToken, locale, countryCode }, auth: false }),
   logout: (refreshToken?: string) => api<{ success: boolean }>('/auth/logout', { body: { refreshToken } }),
   verifyEmail: (code: string) => api<{ verified: boolean }>('/auth/email/verify', { body: { code } }),
-  resendEmail: () => api<{ sent?: boolean }>('/auth/email/resend', { body: {} }),
+  resendEmail: () => api<{ sent?: boolean; alreadyVerified?: boolean }>('/auth/email/resend', { body: {} }),
   forgot: (email: string) => api<{ sent: boolean }>('/auth/password/forgot', { body: { email }, auth: false }),
   reset: (email: string, code: string, password: string) => api<{ success: boolean }>('/auth/password/reset', { body: { email, code, password }, auth: false }),
   sendPhoneCode: (phone: string) => api<{ sent: boolean; phone: string }>('/auth/phone/send-code', { body: { phone } }),
@@ -114,6 +115,7 @@ export const Listings = {
   featured: (countryCode?: string) => api<ListingCard[]>('/listings/featured', { query: { countryCode } }),
   detail: (id: string) => api<ListingDetail>(`/listings/${id}`),
   similar: (id: string) => api<ListingCard[]>(`/listings/${id}/similar`),
+  matches: (id: string) => api<{ total: number; items: ListingCard[] }>(`/listings/${id}/matches`),
   create: (body: ListingInput) => api<{ id: string; reference: string; status: ListingStatus }>('/listings', { body }),
   update: (id: string, body: Partial<ListingInput>) => api<ListingDetail>(`/listings/${id}`, { method: 'PATCH', body }),
   uploadImages: (id: string, files: PickedFile[], roomLabels: (string | null)[]) => {

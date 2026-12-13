@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Conversation, ListingStatus, Message, MessageType, NotificationType, OfferStatus, Prisma } from '@prisma/client';
+import { Conversation, ListingStatus, ListingType, Message, MessageType, NotificationType, OfferStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsService } from '../stats/stats.service';
 import { ModerationService } from '../moderation/moderation.service';
@@ -177,6 +177,8 @@ export class MessagingService {
     if (conv.buyerId !== user.id || !conv.listingId) throw E.badRequest('errors.message.offerInvalid');
     const listing = await this.prisma.listing.findUnique({ where: { id: conv.listingId } });
     if (!listing || listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.notActive');
+    // on ne « propose pas un prix » sur une demande : celui qui répond est le vendeur
+    if (listing.type === ListingType.WANTED) throw E.badRequest('errors.message.offerInvalid');
     await this.assertNotBlocked(conv.buyerId, conv.sellerId);
     const message = await this.post(user, conv, MessageType.OFFER, {
       body: note ?? null,

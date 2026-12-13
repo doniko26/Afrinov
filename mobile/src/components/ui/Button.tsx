@@ -15,6 +15,8 @@ interface Props {
   loading?: boolean;
   disabled?: boolean;
   small?: boolean;
+  /** texte réduit : deux boutons côte à côte dans une barre du bas, sans « … » */
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
   full?: boolean;
 }
@@ -28,7 +30,7 @@ const PALETTE: Record<Variant, { bg: string; fg: string; border?: string; shadow
   soft: { bg: colors.primarySoft, fg: colors.primaryDark, shadow: false },
 };
 
-export function Button({ label, onPress, variant = 'primary', icon, loading, disabled, small, style, full = true }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon, loading, disabled, small, compact, style, full = true }: Props) {
   const p = PALETTE[variant];
   const inactive = disabled || loading;
   return (
@@ -39,14 +41,14 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={[
         {
-          height: small ? 42 : 54,
-          paddingHorizontal: small ? 16 : 24,
+          height: small ? 42 : compact ? 50 : 54,
+          paddingHorizontal: compact ? 12 : small ? 16 : 24,
           borderRadius: radius.pill,
           backgroundColor: p.bg,
           alignItems: 'center',
           justifyContent: 'center',
           flexDirection: 'row',
-          gap: 8,
+          gap: compact ? 6 : 8,
           opacity: disabled ? 0.5 : 1,
           alignSelf: full ? 'stretch' : 'flex-start',
           borderWidth: p.border ? 1 : 0,
@@ -60,8 +62,17 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
         <ActivityIndicator color={p.fg} />
       ) : (
         <>
-          {icon ? <MaterialCommunityIcons name={icon} size={small ? 18 : 21} color={p.fg} /> : null}
-          <AppText variant={small ? 'smallStrong' : 'title'} color={p.fg} numberOfLines={1} style={{ fontFamily: 'Nunito_800ExtraBold' }}>
+          {icon ? <MaterialCommunityIcons name={icon} size={small || compact ? 18 : 21} color={p.fg} /> : null}
+          {/* le libellé rétrécit au lieu d'être coupé */}
+          <AppText
+            variant={small ? 'smallStrong' : 'title'}
+            color={p.fg}
+            numberOfLines={1}
+            adjustsFontSizeToFit={full}
+            minimumFontScale={0.7}
+            maxFontSizeMultiplier={1.15}
+            style={[{ fontFamily: 'Nunito_800ExtraBold', flexShrink: 1 }, compact ? { fontSize: 15, lineHeight: 20 } : null]}
+          >
             {label}
           </AppText>
         </>

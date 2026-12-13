@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeInRight, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Listings, ListingInput, PickedFile } from '@/api/endpoints';
 import type { CategoryNode, City, Country, ItemCondition, ListingDetail, ListingImage, ListingType, PriceUnit } from '@/api/types';
 import { ApiError, errorMessage } from '@/api/client';
@@ -18,13 +18,14 @@ import { usePublishDraft } from '@/store/publishDraft';
 import { track } from '@/analytics/track';
 import { toast } from '@/store/toast';
 import { colors, pastelFor, radius, shadow } from '@/theme';
-import { formatPrice, parseAmount } from '@/utils/format';
+import { formatListingPrice, parseAmount } from '@/utils/format';
 import { categoryIcon } from '@/utils/icons';
 import { normalizeAttributes } from '@/utils/attributes';
 import { AppText, Button, Card, Chip, EmptyState, Header, InfoBox, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
 import { CategoryPicker } from '@/components/listing/CategoryPicker';
 import { LocationPicker } from '@/components/listing/LocationPicker';
 import { AttributeField } from '@/components/listing/AttributeField';
+import { IntentSelector } from '@/components/publish/IntentSelector';
 
 type Step = 0 | 1 | 2 | 3 | 4 | 5;
 const TOTAL = 6;
@@ -60,6 +61,15 @@ const UNITS_BY_TYPE: Record<ListingType, PriceUnit[]> = {
   JOB_SEEKING: ['PER_MONTH', 'PER_DAY', 'ON_QUOTE'],
   WANTED: ['TOTAL', 'PER_MONTH'],
 };
+/** Unités proposées : pour une demande, le budget suit ce que la catégorie propose (loyer, prix d'achat, tarif). */
+function unitsFor(ty: ListingType, types: ListingType[] = []): PriceUnit[] {
+  if (ty !== 'WANTED') return UNITS_BY_TYPE[ty];
+  const units = new Set<PriceUnit>();
+  if (types.includes('SALE')) units.add('TOTAL');
+  if (types.includes('RENT')) (['PER_MONTH', 'PER_DAY'] as const).forEach((u) => units.add(u));
+  if (types.includes('SERVICE')) (['TOTAL', 'PER_HOUR', 'PER_DAY'] as const).forEach((u) => units.add(u));
+  return units.size ? [...units] : UNITS_BY_TYPE.WANTED;
+}
 const CONDITIONS: ItemCondition[] = ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'FOR_PARTS'];
 const NO_CONDITION_ROOTS = ['immobilier', 'emploi', 'services', 'alimentation'];
 
@@ -132,6 +142,7 @@ export default function PublishWizard() {
   const isHousing = root?.slug === 'immobilier';
   const showCondition = type === 'SALE' && root && !NO_CONDITION_ROOTS.includes(root.slug);
   const priced = type === 'SALE' || type === 'RENT';
+  const wanted = type === 'WANTED';
 
   // sauvegarde automatique du brouillon (création uniquement)
   useEffect(() => {
@@ -203,7 +214,7 @@ export default function PublishWizard() {
     setAttrs({});
     const firstType = c.listingTypes[0] ?? 'SALE';
     setType(firstType);
-    setUnit(UNITS_BY_TYPE[firstType][0]);
+    setUnit(unitsFor(firstType, c.listingTypes)[0]);
   };
 
   const validate = (s: Step): boolean => {
@@ -221,7 +232,7 @@ export default function PublishWizard() {
     }
     if (s === 2 && priced && cat?.priceRequired && unit !== 'ON_QUOTE' && parseAmount(price) === undefined) e.price = t('publish.required');
     if (s === 3 && !city) e.city = t('publish.required');
-    if (s === 4 && cat && photos.length < cat.minImages) e.photos = t('publish.minPhotos', { count: cat.minImages });
+    if (s === 4 && cat && !wanted && photos.length < cat.minImages) e.photos = t('publish.minPhotos', { count: cat.minImages });
     setErrors(e);
     if (Object.keys(e).length) toast.error(e.photos ?? t('publish.fillRequired'));
     return !Object.keys(e).length;
@@ -300,7 +311,7 @@ export default function PublishWizard() {
       priceAmount: unit === 'ON_QUOTE' ? undefined : parseAmount(price),
       currencyCode: currency ?? undefined,
       priceUnit: unit,
-      isNegotiable: negotiable,
+      isNegotiable: wanted ? false : negotiable,
       condition: showCondition ? condition : undefined,
       attributes: normalizeAttributes(cat?.attributes ?? [], attrs).clean,
       quantity: type === 'SALE' ? Math.max(1, Number(quantity) || 1) : undefined,
@@ -312,7 +323,7 @@ export default function PublishWizard() {
       contactPhone: contactPhone.trim() || undefined,
       showPhone,
       allowMessages,
-      deliveryAvailable: delivery,
+      deliveryAvailable: wanted ? false : delivery,
     };
     track('publish_submit', { photos: photos.length });
     try {
@@ -373,6 +384,9 @@ export default function PublishWizard() {
     }
   };
 
+  // demande publiée : on montre tout de suite les offres qui existent déjà
+  const found = useQuery({ queryKey: ['matches', done?.id], queryFn: () => Listings.matches(done!.id), enabled: Boolean(wanted && done?.live) });
+
   const [barWidth, setBarWidth] = useState(0);
   const progress = useAnimatedStyle(() => ({ width: withTiming(((step + 1) / TOTAL) * barWidth, { duration: 350 }) }));
 
@@ -382,15 +396,15 @@ export default function PublishWizard() {
         <EmptyState
           kind="success"
           title={done.live ? t('publish.successTitle') : t('publish.pendingTitle')}
-          body={done.live ? t('publish.successBody') : done.held ? t('verif.heldBody') : t('publish.pendingBody')}
-          secondary={{ label: t('publish.another'), onPress: () => router.replace('/publish/new') }}
-          action={{ label: t('publish.viewListing'), onPress: () => router.replace(`/listing/${done.id}`) }}
+          body={done.live ? (wanted ? t('publish.wantedSuccessBody') : t('publish.successBody')) : done.held ? t('verif.heldBody') : t('publish.pendingBody')}
+          secondary={found.data?.total ? { label: t('publish.viewListing'), onPress: () => router.replace(`/listing/${done.id}`) } : { label: t('publish.another'), onPress: () => router.replace('/publish/new') }}
+          action={found.data?.total ? { label: t('matches.see', { n: found.data.total }), onPress: () => router.replace(`/matches/${done.id}`) } : { label: t('publish.viewListing'), onPress: () => router.replace(`/listing/${done.id}`) }}
         />
       </Screen>
     );
   }
 
-  const stepTitles = [t('publish.stepCategory'), t('publish.stepDetails'), t('publish.stepPrice'), t('publish.stepLocation'), t('publish.stepPhotos'), t('publish.stepPreview')];
+  const stepTitles = [t('publish.stepCategory'), t('publish.stepDetails'), wanted ? t('publish.budget') : t('publish.stepPrice'), t('publish.stepLocation'), t('publish.stepPhotos'), t('publish.stepPreview')];
   const currencyOptions = Array.from(new Set([country?.currencyCode, currency, 'XOF', 'EUR', 'USD'].filter(Boolean) as string[])).filter((c) => !currencies.data || currencies.data.some((x) => x.code === c));
 
   return (
@@ -406,9 +420,9 @@ export default function PublishWizard() {
       }
       footer={
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}><Button variant="secondary" label={step === 0 ? t('common.cancel') : t('common.previous')} onPress={prev} /></View>
+          <View style={{ flex: 1 }}><Button compact variant="secondary" label={step === 0 ? t('common.cancel') : t('common.previous')} onPress={prev} /></View>
           <View style={{ flex: 1.4 }}>
-            {step < TOTAL - 1 ? <Button label={t('common.next')} onPress={next} /> : <Button icon="send" label={busy ?? t('publish.publishNow')} loading={Boolean(busy)} onPress={submit} />}
+            {step < TOTAL - 1 ? <Button compact label={t('common.next')} onPress={next} /> : <Button compact icon="send" label={busy ?? t('publish.publishNow')} loading={Boolean(busy)} onPress={submit} />}
           </View>
         </View>
       }
@@ -416,7 +430,7 @@ export default function PublishWizard() {
       <Animated.View key={step} entering={FadeInRight.springify().damping(18)} style={{ gap: 16 }}>
         {step === 0 ? (
           <>
-            <AppText variant="h1">{t('publish.chooseCategory')}</AppText>
+            <AppText variant="h1">{wanted ? t('publish.chooseWanted') : t('publish.chooseCategory')}</AppText>
             <Card padded={false} style={{ paddingHorizontal: 16 }}>
               <ListRow
                 icon={categoryIcon(root?.icon ?? cat?.icon)}
@@ -427,23 +441,14 @@ export default function PublishWizard() {
               />
             </Card>
             {errors.category ? <AppText variant="caption" color={colors.dangerDark}>{errors.category}</AppText> : null}
-            {cat ? (
-              <View style={{ gap: 10 }}>
-                <AppText variant="title">{t('publish.chooseType')}</AppText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {cat.listingTypes.map((ty) => (
-                    <Chip key={ty} label={te(`listingType.${ty}`)} selected={type === ty} onPress={() => { setType(ty); setUnit(UNITS_BY_TYPE[ty][0]); }} />
-                  ))}
-                </View>
-              </View>
-            ) : null}
+            {cat ? <IntentSelector types={cat.listingTypes} value={type} onChange={(ty) => { setType(ty); setUnit(unitsFor(ty, cat.listingTypes)[0]); }} /> : null}
           </>
         ) : null}
 
         {step === 1 ? (
           <>
-            <Input label={t('publish.title')} required placeholder={t('publish.titlePlaceholder')} value={title} onChangeText={setTitle} maxLength={120} error={errors.title} />
-            <Input label={t('publish.description')} required multiline placeholder={t('publish.descriptionPlaceholder')} value={description} onChangeText={setDescription} maxLength={6000} error={errors.description} hint={`${description.length}/6000`} />
+            <Input label={t('publish.title')} required placeholder={wanted ? t('publish.wantedTitlePlaceholder') : t('publish.titlePlaceholder')} value={title} onChangeText={setTitle} maxLength={120} error={errors.title} />
+            <Input label={t('publish.description')} required multiline placeholder={wanted ? t('publish.wantedDescriptionPlaceholder') : t('publish.descriptionPlaceholder')} value={description} onChangeText={setDescription} maxLength={6000} error={errors.description} hint={`${description.length}/6000`} />
             {showCondition ? (
               <View style={{ gap: 8 }}>
                 <AppText variant="smallStrong">{t('publish.condition')}</AppText>
@@ -461,7 +466,7 @@ export default function PublishWizard() {
         {step === 2 && type ? (
           <>
             <Input
-              label={t('publish.price')}
+              label={wanted ? t('publish.budgetMax') : t('publish.price')}
               required={priced && cat?.priceRequired && unit !== 'ON_QUOTE'}
               keyboardType="numeric"
               value={price}
@@ -474,14 +479,18 @@ export default function PublishWizard() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {currencyOptions.map((c) => <Chip key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />)}
             </View>
-            <AppText variant="smallStrong">{t('publish.priceUnit')}</AppText>
+            <AppText variant="smallStrong">{wanted ? t('publish.budgetUnit') : t('publish.priceUnit')}</AppText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {UNITS_BY_TYPE[type].map((u) => <Chip key={u} label={te(`priceUnitLabel.${u}`)} selected={unit === u} onPress={() => setUnit(u)} />)}
+              {unitsFor(type, cat?.listingTypes).map((u) => <Chip key={u} label={te(`priceUnitLabel.${u}`)} selected={unit === u} onPress={() => setUnit(u)} />)}
             </View>
-            <Card padded={false} style={{ paddingHorizontal: 16 }}>
-              <ListRow title={t('publish.negotiable')} chevron={false} right={<Toggle value={negotiable} onChange={setNegotiable} />} divider={type === 'SALE'} />
-              {type === 'SALE' ? <ListRow title={t('publish.quantity')} chevron={false} divider={false} right={<View style={{ width: 110 }}><Input keyboardType="number-pad" value={quantity} onChangeText={setQuantity} /></View>} /> : null}
-            </Card>
+            {wanted ? (
+              <InfoBox text={t('publish.budgetHint')} icon="wallet-outline" />
+            ) : (
+              <Card padded={false} style={{ paddingHorizontal: 16 }}>
+                <ListRow title={t('publish.negotiable')} chevron={false} right={<Toggle value={negotiable} onChange={setNegotiable} />} divider={type === 'SALE'} />
+                {type === 'SALE' ? <ListRow title={t('publish.quantity')} chevron={false} divider={false} right={<View style={{ width: 110 }}><Input keyboardType="number-pad" value={quantity} onChangeText={setQuantity} /></View>} /> : null}
+              </Card>
+            )}
           </>
         ) : null}
 
@@ -491,29 +500,33 @@ export default function PublishWizard() {
               <ListRow icon="map-marker-outline" title={city?.name ?? t('search.city')} subtitle={country ? `${country.flag ?? ''} ${country.name}` : undefined} divider={false} onPress={() => setPicker('location')} />
             </Card>
             {errors.city ? <AppText variant="caption" color={colors.dangerDark}>{errors.city}</AppText> : null}
-            <Input label={t('publish.neighborhood')} placeholder={t('publish.neighborhoodPlaceholder')} value={neighborhood} onChangeText={setNeighborhood} />
-            <Input label={t('publish.landmark')} placeholder={t('publish.landmarkPlaceholder')} value={landmark} onChangeText={setLandmark} />
-            <Button
-              variant="soft"
-              icon={coords ? 'check-circle' : 'crosshairs-gps'}
-              label={coords ? t('publish.locationSet') : t('publish.useMyLocation')}
-              onPress={async () => {
-                const p = await currentPosition();
-                if (p) setCoords(p);
-              }}
-            />
+            <Input label={wanted ? t('publish.wantedArea') : t('publish.neighborhood')} placeholder={t('publish.neighborhoodPlaceholder')} value={neighborhood} onChangeText={setNeighborhood} />
+            {wanted ? null : (
+              <>
+                <Input label={t('publish.landmark')} placeholder={t('publish.landmarkPlaceholder')} value={landmark} onChangeText={setLandmark} />
+                <Button
+                  variant="soft"
+                  icon={coords ? 'check-circle' : 'crosshairs-gps'}
+                  label={coords ? t('publish.locationSet') : t('publish.useMyLocation')}
+                  onPress={async () => {
+                    const p = await currentPosition();
+                    if (p) setCoords(p);
+                  }}
+                />
+              </>
+            )}
             <Card padded={false} style={{ paddingHorizontal: 16 }}>
               <ListRow title={t('publish.showPhone')} chevron={false} right={<Toggle value={showPhone} onChange={setShowPhone} />} />
               {showPhone ? <View style={{ paddingVertical: 12 }}><Input label={t('publish.contactPhone')} keyboardType="phone-pad" value={contactPhone} onChangeText={setContactPhone} placeholder={country?.dialCode} /></View> : null}
-              <ListRow title={t('publish.allowMessages')} chevron={false} right={<Toggle value={allowMessages} onChange={setAllowMessages} />} />
-              <ListRow title={t('publish.deliveryAvailable')} chevron={false} divider={false} right={<Toggle value={delivery} onChange={setDelivery} />} />
+              <ListRow title={t('publish.allowMessages')} chevron={false} divider={!wanted} right={<Toggle value={allowMessages} onChange={setAllowMessages} />} />
+              {wanted ? null : <ListRow title={t('publish.deliveryAvailable')} chevron={false} divider={false} right={<Toggle value={delivery} onChange={setDelivery} />} />}
             </Card>
           </>
         ) : null}
 
         {step === 4 ? (
           <>
-            <InfoBox text={t('publish.photosHint')} icon="camera-outline" />
+            <InfoBox text={wanted ? t('publish.photosOptional') : t('publish.photosHint')} icon="camera-outline" />
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ flex: 1 }}><Button variant="secondary" icon="image-multiple-outline" label={t('common.gallery')} onPress={() => addPhotos(false)} /></View>
               <View style={{ flex: 1 }}><Button variant="secondary" icon="camera-outline" label={t('common.camera')} onPress={() => addPhotos(true)} /></View>
@@ -557,7 +570,7 @@ export default function PublishWizard() {
             <AppText variant="caption">{cat.name} · {te(`listingType.${type}`)}</AppText>
             <AppText variant="h2">{title}</AppText>
             <AppText variant="display" color={colors.primaryDark} style={{ fontSize: 24 }}>
-              {formatPrice(lang, parseAmount(price) !== undefined ? { amount: parseAmount(price)!, currency: currency ?? 'XOF' } : null, unit)}
+              {formatListingPrice(lang, type, parseAmount(price) !== undefined && unit !== 'ON_QUOTE' ? { amount: parseAmount(price)!, currency: currency ?? 'XOF' } : null, unit)}
             </AppText>
             <AppText variant="small">{city?.name}{neighborhood ? ` · ${neighborhood}` : ''}</AppText>
             <AppText variant="body" numberOfLines={5} style={{ marginTop: 8 }}>{description}</AppText>

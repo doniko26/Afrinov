@@ -1,5 +1,8 @@
 {
   "errors": {
+    "mail": {
+      "unavailable": "We can’t send the e-mail right now. Please try again in a few minutes."
+    },
     "common": {
       "notFound": "Resource not found",
       "forbidden": "Action not allowed",
@@ -442,6 +445,10 @@
       }
     },
     "savedSearch": {
+      "wantedMatch": {
+        "title": "Offers for your request",
+        "body": "{count} offer(s) match \"{name}\""
+      },
       "newResults": {
         "title": "New listings",
         "body": "{count} new listing(s) for \"{name}\""
@@ -559,6 +566,10 @@
     }
   },
   "mail": {
+    "test": {
+      "subject": "Ardoland test e-mail",
+      "body": "Good news: e-mail delivery works. Verification codes will reach your users."
+    },
     "verifyEmail": {
       "subject": "Your Ardoland confirmation code",
       "body": "Your confirmation code is {code}. It expires in {minutes} minutes."

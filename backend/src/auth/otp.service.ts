@@ -46,6 +46,11 @@ export class OtpService {
     return { code, ttlMinutes };
   }
 
+  /** Annule le code en cours (e-mail non parti) : l'utilisateur peut réessayer sans attendre. */
+  async cancel(target: string, purpose: OtpPurpose): Promise<void> {
+    await this.prisma.otpCode.updateMany({ where: { target, purpose, consumedAt: null }, data: { consumedAt: new Date() } });
+  }
+
   /** Vérifie et consomme le code. */
   async verify(target: string, purpose: OtpPurpose, code: string): Promise<void> {
     const otp = await this.prisma.otpCode.findFirst({
