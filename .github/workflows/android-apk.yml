@@ -1,0 +1,99 @@
+# Construit l'APK Android d'Ardoland sur les serveurs de GitHub (`eas build --local`).
+# Ce build ne consomme PAS le quota de builds EAS et garde la même clé de signature (stockée sur Expo).
+# Lancement : GitHub > onglet « Actions » > « APK Android » > « Run workflow ».
+# Secret obligatoire : EXPO_TOKEN (jeton du compte propriétaire du projet Expo).
+# Secret facultatif : GOOGLE_SERVICES_JSON (contenu du fichier google-services.json, pour les notifications push).
+name: APK Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Profil de build (eas.json)
+        type: choice
+        options:
+          - preview
+          - development
+        default: preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Vérifier le jeton Expo
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Ajoutez le secret EXPO_TOKEN (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Installer Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Installer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Réutiliser le cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Installer EAS CLI
+        run: npm install -g eas-cli
+
+      - name: Préparer google-services.json (si le secret existe)
+        env:
+          GOOGLE_SERVICES_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_CONTENT" ]; then
+            printf '%s' "$GOOGLE_SERVICES_CONTENT" > "$RUNNER_TEMP/google-services.json"
+            echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret GOOGLE_SERVICES_JSON absent : vérifiez que les notifications push fonctionnent."
+          fi
+
+      - name: Construire l'APK
+        run: |
+          eas build --local --non-interactive \
+            --platform android \
+            --profile "${{ inputs.profile }}" \
+            --output "$RUNNER_TEMP/ardoland-${{ inputs.profile }}-${{ github.run_number }}.apk"
+
+      - name: Mettre l'APK à disposition
+        uses: actions/upload-artifact@v4
+        with:
+          name: ardoland-${{ inputs.profile }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/ardoland-*.apk
+          if-no-files-found: error
+          retention-days: 14
