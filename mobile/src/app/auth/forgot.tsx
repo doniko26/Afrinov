@@ -5,7 +5,7 @@ import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
 import { colors } from '@/theme';
-import { AppText, Button, Header, Input, Screen } from '@/components/ui';
+import { AppText, Button, CodeInput, Header, Input, Screen } from '@/components/ui';
 import { Illustration } from '@/components/illustrations/Illustration';
 
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;
@@ -61,7 +61,7 @@ export default function Forgot() {
         <Button label={t('auth.sendCode')} onPress={send} loading={loading} disabled={!/^\S+@\S+\.\S+$/.test(email)} />
       ) : (
         <>
-          <Input label={t('auth.code')} keyboardType="number-pad" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} />
+          <CodeInput value={code} onChange={setCode} />
           <Input label={t('auth.newPassword')} secureTextEntry value={password} onChangeText={setPassword} hint={t('auth.passwordRule')} />
           <Button label={t('auth.reset')} onPress={reset} loading={loading} disabled={code.length !== 6 || !PASSWORD_RULE.test(password)} />
           <Button variant="ghost" label={cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.resend')} disabled={cooldown > 0 || loading} onPress={send} />

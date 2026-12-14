@@ -81,6 +81,7 @@ export const fr = {
   },
   auth: {
     sendFailed: "Le code n’a pas pu être envoyé à {email}. Touchez « Renvoyer le code » dans quelques instants.", spamHint: "Rien reçu ? Regardez dans les courriers indésirables (spam).", sending: "Envoi du code…", codeSent: "Code envoyé. Vérifiez votre boîte de réception.",
+    pasteCode: 'Coller le code', nothingToPaste: 'Aucun code à 6 chiffres n’a été copié.', copyHint: 'Copiez le code dans l’e-mail puis revenez ici : il se remplit tout seul.',
     welcomeTitle: 'Connectez-vous ou créez votre compte Ardoland', email: 'E-mail', orContinueWith: 'Ou', google: 'Continuer avec Google',
     password: 'Mot de passe', login: 'Se connecter', forgot: 'Mot de passe oublié ?', welcomeBack: 'Ravi de vous revoir !', createTitle: 'Créez votre compte',
     displayName: 'Pseudo', displayNameHint: 'Visible sur vos annonces', accountType: 'Vous êtes', personal: 'Particulier', professional: 'Professionnel',

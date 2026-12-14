@@ -83,6 +83,7 @@ export const en: Dictionary = {
   },
   auth: {
     sendFailed: "We couldn’t send the code to {email}. Tap “Resend code” in a moment.", spamHint: "Nothing received? Check your spam folder.", sending: "Sending the code…", codeSent: "Code sent. Check your inbox.",
+    pasteCode: 'Paste code', nothingToPaste: 'No 6-digit code has been copied.', copyHint: 'Copy the code from the e-mail, then come back: it fills in by itself.',
     welcomeTitle: 'Sign in or create your Ardoland account', email: 'Email', orContinueWith: 'Or', google: 'Continue with Google',
     password: 'Password', login: 'Sign in', forgot: 'Forgot password?', welcomeBack: 'Good to see you again!', createTitle: 'Create your account',
     displayName: 'Username', displayNameHint: 'Shown on your listings', accountType: 'You are', personal: 'Private', professional: 'Professional',

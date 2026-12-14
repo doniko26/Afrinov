@@ -6,8 +6,8 @@ import { ApiError, errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
-import { colors, fonts } from '@/theme';
-import { AppText, Button, Header, InfoBox, Input, Screen } from '@/components/ui';
+import { colors } from '@/theme';
+import { AppText, Button, CodeInput, Header, InfoBox, Screen } from '@/components/ui';
 import { Illustration } from '@/components/illustrations/Illustration';
 
 const COOLDOWN = 60;
@@ -95,20 +95,13 @@ export default function VerifyEmail() {
       ) : (
         <AppText variant="body" center>{state === 'sending' ? t('auth.sending') : t('auth.verifyBody', { email })}</AppText>
       )}
-      <Input
+      <CodeInput
+        autoFocus
         value={code}
-        onChangeText={(v) => {
-          const next = v.replace(/\D/g, '').slice(0, 6);
+        onChange={(next) => {
           setCode(next);
           if (next.length === 6) void submit(next); // validation automatique au 6e chiffre
         }}
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        autoFocus
-        placeholder="••••••"
-        style={{ fontFamily: fonts.extrabold, fontSize: 28, letterSpacing: 10, textAlign: 'center' }}
-        onSubmitEditing={() => void submit()}
       />
       <Button label={t('auth.verify')} onPress={() => void submit()} loading={loading} disabled={code.length !== 6} />
       <Button
