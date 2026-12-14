@@ -144,6 +144,8 @@ export class AdminUsersService {
     if (dto.displayName) data.displayName = dto.displayName;
     if (dto.accountType) data.accountType = dto.accountType;
     if (dto.emailVerified !== undefined) data.emailVerifiedAt = dto.emailVerified ? new Date() : null;
+    // le badge public « Numéro vérifié » n'a de sens que s'il y a un numéro
+    if (dto.phoneVerified && !(await this.prisma.user.findUnique({ where: { id }, select: { phone: true } }))?.phone) throw E.badRequest('errors.auth.phoneRequired');
     if (dto.phoneVerified !== undefined) data.phoneVerifiedAt = dto.phoneVerified ? new Date() : null;
     const user = await this.prisma.user.update({ where: { id }, data });
     if (dto.emailVerified && user.status === UserStatus.PENDING_VERIFICATION) {

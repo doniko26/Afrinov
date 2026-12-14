@@ -29,9 +29,14 @@
       "googleInvalid": "Início de sessão Google inválido",
       "wrongPassword": "Palavra-passe atual incorreta",
       "noPassword": "Esta conta utiliza o início de sessão Google",
-      "phoneNotVerified": "Confirme o seu número de telefone para publicar",
+      "phoneNotVerified": "Confirme o seu número de telefone para continuar",
       "adminOnly": "Esta conta não tem acesso à administração",
-      "adminCodeLimit": "Demasiados códigos ou tentativas. Tente novamente dentro de uma hora."
+      "adminCodeLimit": "Demasiados códigos ou tentativas. Tente novamente dentro de uma hora.",
+      "countryRequired": "Escolha o seu país",
+      "phoneRequired": "Indique o seu número de telefone",
+      "phoneCountry": "Introduza um número válido do seu país (indicativo {dialCode})",
+      "phoneVerificationUnavailable": "A verificação por WhatsApp não está disponível de momento",
+      "whatsappSendFailed": "A mensagem WhatsApp não foi enviada. Verifique se este número tem WhatsApp e tente novamente."
     },
     "user": {
       "notFound": "Utilizador não encontrado",
@@ -129,7 +134,9 @@
     },
     "geo": {
       "countryNotFound": "País não encontrado",
-      "cityNotFound": "Cidade não encontrada"
+      "cityNotFound": "Cidade não encontrada",
+      "countryLocked": "A sua conta está ligada a um país. Use “Mudei de país” para o alterar.",
+      "otherCountry": "Isto está num país diferente do da sua conta."
     },
     "currency": {
       "notFound": "Moeda não encontrada",
@@ -258,6 +265,13 @@
       "tooManyExperiences": "Pode indicar no máximo {count} experiências.",
       "suspended": "A sua ficha está suspensa. Contacte o suporte.",
       "hasOpenRequests": "Há clientes à espera da sua resposta: trate os pedidos antes de eliminar a ficha."
+    },
+    "account": {
+      "sameCountry": "A sua conta já está ligada a este país.",
+      "countryCooldown": "Mudou de país recentemente. Pode mudar de novo dentro de {days} dia(s)."
+    },
+    "admin": {
+      "whatsappNotConfigured": "O WhatsApp não está configurado no servidor (variáveis em falta: {missing})"
     }
   },
   "notifications": {
@@ -615,9 +629,6 @@
       "body": "O seu código de acesso à administração é {code}. Expira em {minutes} minutos. Pedido feito a partir de {device} (IP {ip}). Se não foi você, altere imediatamente a sua palavra-passe."
     }
   },
-  "sms": {
-    "verifyPhone": "Ardoland: o seu código é {code}"
-  },
   "enums": {
     "ApplicationStatus": {
       "SUBMITTED": "enviada",
@@ -646,5 +657,13 @@
       "context": "Pedido {ref}: {title}",
       "quote": "Orçamento proposto: {amount} {currency}"
     }
+  },
+  "whatsapp": {
+    "prefill": "Ardoland: confirmo que este número é meu. Código {code}",
+    "verified": "✅ Número confirmado para a conta Ardoland de {name}. Volte à aplicação.\n\nNão foi você? Escreva para {support}.",
+    "wrongNumber": "Este código foi pedido para o {phone}, mas está a escrever de outro número. Volte à aplicação: poderá escolher este.",
+    "expired": "Este código já não é válido. Volte ao Ardoland e toque em «Abrir WhatsApp».",
+    "shareContact": "Para confirmar, toque no botão abaixo e partilhe o seu número.",
+    "taken": "Este número já está confirmado noutra conta Ardoland. Escreva para {support}."
   }
 }

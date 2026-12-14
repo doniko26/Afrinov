@@ -10,6 +10,7 @@ export * from './ListRow';
 export * from './Segmented';
 export * from './Toggle';
 export * from './Chip';
+export * from './VerifiedPhone';
 export * from './Avatar';
 export * from './Stars';
 export * from './InfoBox';

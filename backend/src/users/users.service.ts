@@ -5,15 +5,17 @@ import { StorageService } from '../storage/storage.service';
 import { CurrenciesService } from '../currencies/currencies.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { PacksService } from '../packs/packs.service';
+import { SettingsService } from '../settings/settings.service';
 import { AccessControlService } from '../auth/access-control.service';
 import { TokenService } from '../auth/token.service';
 import { AuditService } from '../audit/audit.service';
 import { VerificationService } from '../verification/verification.service';
 import { E } from '../common/errors';
-import { normalizePhone, slugify } from '../common/utils/text.util';
+import { normalizePhone, phoneMatchesCountry, slugify } from '../common/utils/text.util';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { randomToken } from '../common/utils/crypto.util';
 import { toPrivateUser, toPublicUser, USER_PUBLIC_SELECT } from './user.mapper';
-import { IdentityDto, UpdateMeDto, UpsertShopDto } from './dto/users.dto';
+import { ChangeCountryDto, IdentityDto, UpdateMeDto, UpsertShopDto } from './dto/users.dto';
 
 @Injectable()
 export class UsersService {
@@ -27,6 +29,8 @@ export class UsersService {
     private readonly audit: AuditService,
     private readonly verification: VerificationService,
     private readonly packs: PacksService,
+    private readonly settings: SettingsService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   /** `sessionPermissions` : droits de la session en cours (vides tant que le code e-mail n'a pas été validé). */
@@ -35,11 +39,18 @@ export class UsersService {
       where: { id: userId },
       include: { roles: { include: { role: true } }, shop: true, city: { select: { id: true, name: true } } },
     });
-    const permissions = sessionPermissions ?? (await this.access.get(userId))?.permissions ?? [];
-    return { ...toPrivateUser(user), permissions };
+    const state = await this.access.get(userId);
+    const permissions = sessionPermissions ?? state?.permissions ?? [];
+    const staff = Boolean(state && this.access.isStaff(state));
+    return {
+      ...toPrivateUser(user),
+      permissions,
+      lockedCountryCode: await this.packs.lockedCountry(user.countryCode),
+      ...(await this.whatsapp.userFlags(Boolean(user.phoneVerifiedAt), staff)),
+    };
   }
 
-  async updateMe(userId: string, dto: UpdateMeDto) {
+  async updateMe(userId: string, dto: UpdateMeDto, staff = false) {
     const { phone, ...rest } = dto;
     const data: Record<string, unknown> = { ...rest };
     // champs texte optionnels : une chaîne vide efface la valeur ; le reste est nettoyé des espaces
@@ -47,21 +58,31 @@ export class UsersService {
       if (typeof dto[key] === 'string') data[key] = dto[key]!.trim() || null;
     }
     if (typeof dto.displayName === 'string') data.displayName = dto.displayName.trim();
-    if (dto.countryCode) {
+    // Le pays du compte ne se change pas ici (voir changeCountry : nouveau numéro obligatoire),
+    // sauf s'il n'est pas encore renseigné, ou pour un administrateur depuis le back-office.
+    delete data.countryCode;
+    const account = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { country: true } });
+    const free = staff || !account.countryCode;
+    let countryCode = account.countryCode;
+    if (dto.countryCode && dto.countryCode.toUpperCase() !== countryCode) {
+      if (!free) throw E.badRequest('errors.geo.countryLocked');
       const country = await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } });
       if (!country) throw E.badRequest('errors.geo.countryNotFound');
-      const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { countryCode: true } });
-      if (current?.countryCode !== country.code && !this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
-      data.countryCode = country.code;
+      if (!staff && !this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
+      countryCode = country.code;
+      data.countryCode = countryCode;
+      data.cityId = null; // l'ancienne ville appartient à l'ancien pays
     }
     if (dto.cityId === '') {
       data.cityId = null;
     } else if (dto.cityId) {
       const city = await this.prisma.city.findUnique({ where: { id: dto.cityId } });
       if (!city) throw E.badRequest('errors.listing.cityInvalid');
-      const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { countryCode: true } });
-      if (current?.countryCode !== city.countryCode && !this.packs.allows(await this.packs.get(city.countryCode), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
-      data.countryCode = city.countryCode;
+      if (countryCode !== city.countryCode) {
+        if (!free) throw E.badRequest('errors.geo.countryLocked');
+        data.countryCode = city.countryCode;
+      }
+      data.cityId = city.id;
     }
     if (dto.preferredCurrencyCode) {
       data.preferredCurrencyCode = dto.preferredCurrencyCode.toUpperCase();
@@ -69,10 +90,10 @@ export class UsersService {
     }
     if (typeof data.whatsappNumber === 'string') data.whatsappNumber = normalizePhone(data.whatsappNumber);
     if (typeof phone === 'string') {
-      const current = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { country: true } });
-      const next = phone.trim() ? normalizePhone(phone, current.country?.dialCode) : null;
-      if (next !== current.phone) {
+      const next = phone.trim() ? normalizePhone(phone, account.country?.dialCode) : null;
+      if (next !== account.phone) {
         if (next) {
+          if (!staff && account.country && !phoneMatchesCountry(next, account.country)) throw E.badRequest('errors.auth.phoneCountry', { dialCode: account.country.dialCode });
           const taken = await this.prisma.user.findFirst({ where: { phone: next, NOT: { id: userId } }, select: { id: true } });
           if (taken) throw E.conflict('errors.auth.phoneTaken');
         }
@@ -81,8 +102,86 @@ export class UsersService {
       }
     }
     await this.prisma.user.update({ where: { id: userId }, data });
+    if ('phoneVerifiedAt' in data) this.access.invalidate(userId);
     await this.audit.log({ actorId: userId, action: 'account.profile.update', entityType: 'User', entityId: userId, metadata: { fields: Object.keys(dto) } });
     return this.me(userId);
+  }
+
+  /**
+   * Rattache le compte à un pays : premier choix, ou déménagement.
+   * Un déménagement exige un numéro du nouveau pays et respecte un délai (réglage account.countryChangeDays),
+   * pour que personne ne change de pays juste pour regarder ailleurs.
+   * Si la vérification du numéro est exigée, il ne s'applique qu'une fois ce numéro prouvé (voir PhoneService).
+   */
+  async changeCountry(userId: string, dto: ChangeCountryDto, sessionPermissions?: string[]) {
+    const plan = await this.prepareCountryChange(userId, dto.countryCode, dto.phone);
+    const state = await this.access.get(userId);
+    if (plan.moving && !(state && this.access.isStaff(state)) && (await this.whatsapp.required())) {
+      return { ...(await this.me(userId, sessionPermissions)), pendingVerification: { countryCode: plan.country.code, phone: plan.phone } };
+    }
+    await this.applyCountry(userId, plan.country.code, plan.phone);
+    return this.me(userId, sessionPermissions);
+  }
+
+  /** Contrôles d'un changement de pays, sans rien modifier. */
+  async prepareCountryChange(userId: string, countryCode: string, rawPhone: string) {
+    const country = await this.prisma.country.findUnique({ where: { code: countryCode.toUpperCase() } });
+    if (!country || !country.isActive) throw E.badRequest('errors.geo.countryNotFound');
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const moving = Boolean(user.countryCode) && user.countryCode !== country.code;
+    if (user.countryCode === country.code && user.phone) throw E.badRequest('errors.account.sameCountry');
+    if (!this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
+
+    const phone = normalizePhone(rawPhone, country.dialCode);
+    if (!phoneMatchesCountry(phone, country)) throw E.badRequest('errors.auth.phoneCountry', { dialCode: country.dialCode });
+    // quand le numéro sera prouvé par WhatsApp, seul un compte qui l'a lui aussi prouvé peut s'y opposer
+    const provedLater = moving && (await this.whatsapp.required());
+    const taken = await this.prisma.user.findFirst({
+      where: { phone, NOT: { id: userId }, ...(provedLater ? { phoneVerifiedAt: { not: null } } : {}) },
+      select: { id: true },
+    });
+    if (taken) throw E.conflict('errors.auth.phoneTaken');
+
+    if (moving) {
+      const days = await this.settings.number('account.countryChangeDays');
+      const last = days > 0
+        ? await this.prisma.auditLog.findFirst({
+            where: { actorId: userId, action: 'account.country.change', createdAt: { gt: new Date(Date.now() - days * 86_400_000) } },
+            orderBy: { createdAt: 'desc' },
+            select: { createdAt: true },
+          })
+        : null;
+      if (last) {
+        const left = Math.ceil((last.createdAt.getTime() + days * 86_400_000 - Date.now()) / 86_400_000);
+        throw E.badRequest('errors.account.countryCooldown', { days: left });
+      }
+    }
+    return { country, phone, moving };
+  }
+
+  /** Applique un pays et son numéro (`verified` : numéro prouvé par WhatsApp). */
+  async applyCountry(userId: string, countryCode: string, phone: string, verified = false) {
+    const country = await this.prisma.country.findUniqueOrThrow({ where: { code: countryCode } });
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const moving = Boolean(user.countryCode) && user.countryCode !== country.code;
+    const phoneData = verified ? { phone, phoneVerifiedAt: new Date() } : phone !== user.phone ? { phone, phoneVerifiedAt: null } : {};
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        countryCode: country.code,
+        preferredCurrencyCode: country.currencyCode,
+        ...phoneData,
+        // l'ancienne adresse n'a plus de sens dans le nouveau pays
+        ...(moving ? { cityId: null, neighborhood: null, addressLine: null, postalCode: null } : {}),
+      },
+    });
+    // un livreur ne reste pas « disponible » dans la ville qu'il a quittée
+    if (moving) await this.prisma.courierProfile.updateMany({ where: { userId }, data: { isAvailable: false } });
+    // fiche artisan mise en pause et CV détaché de l'ancienne ville : les clients du pays quitté ne doivent plus le solliciter
+    if (moving) await this.prisma.proProfile.updateMany({ where: { userId, status: 'PUBLISHED' }, data: { status: 'PAUSED' } });
+    if (moving) await this.prisma.professionalProfile.updateMany({ where: { userId }, data: { cityId: null } });
+    this.access.invalidate(userId);
+    await this.audit.log({ actorId: userId, action: moving ? 'account.country.change' : 'account.country.set', entityType: 'User', entityId: userId, metadata: { from: user.countryCode, to: country.code } });
   }
 
   /** Dernières actions effectuées par le compte (journal personnel). */
@@ -150,6 +249,7 @@ export class UsersService {
           deletedAt: new Date(),
           email: anon,
           phone: null,
+          phoneVerifiedAt: null,
           whatsappNumber: null,
           googleId: null,
           passwordHash: null,
@@ -165,6 +265,7 @@ export class UsersService {
         },
       }),
       this.prisma.pushToken.deleteMany({ where: { userId } }),
+      this.prisma.phoneVerification.deleteMany({ where: { userId } }),
     ]);
     await this.tokens.revokeAll(userId);
     this.access.invalidate(userId);

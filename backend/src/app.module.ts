@@ -13,6 +13,8 @@ import { SettingsModule } from './settings/settings.module';
 import { AuditModule } from './audit/audit.module';
 import { MailModule } from './mail/mail.module';
 import { SmsModule } from './sms/sms.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
+import { PhoneModule } from './phone/phone.module';
 import { StorageModule } from './storage/storage.module';
 import { CurrenciesModule } from './currencies/currencies.module';
 import { GeoModule } from './geo/geo.module';
@@ -57,6 +59,7 @@ import { HealthController } from './health/health.controller';
     AuditModule,
     MailModule,
     SmsModule,
+    WhatsappModule,
     StorageModule,
     CurrenciesModule,
     GeoModule,
@@ -75,6 +78,7 @@ import { HealthController } from './health/health.controller';
     BillingModule,
     // métier
     UsersModule,
+    PhoneModule,
     ListingsModule,
     MessagingModule,
     OrdersModule,

@@ -3,6 +3,7 @@ import { ListingStatus, ListingType, NotificationType, Prisma } from '@prisma/cl
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PacksService } from '../packs/packs.service';
 import { E } from '../common/errors';
 import { CategoriesService } from '../categories/categories.service';
 import { wantedMatchWhere } from './wanted.logic';
@@ -20,6 +21,7 @@ export class SavedSearchesService {
     private readonly search: ListingsSearchService,
     private readonly notifications: NotificationsService,
     private readonly categories: CategoriesService,
+    private readonly packs: PacksService,
   ) {}
 
   list(userId: string) {
@@ -124,6 +126,8 @@ export class SavedSearchesService {
             ],
           };
         }
+        const locked = await this.packs.userLock(s.userId);
+        if (locked) where = { AND: [where, { countryCode: locked }] };
         const count = await this.prisma.listing.count({ where: { AND: [where, { publishedAt: { gt: since, lte: startedAt } }] } });
         if (count > 0) {
           await this.notifications.notify({

@@ -148,6 +148,7 @@ export class SchedulerService {
     const [sessions, otps] = await Promise.all([
       this.prisma.session.deleteMany({ where: { OR: [{ expiresAt: { lt: new Date() } }, { revokedAt: { lt: old } }] } }),
       this.prisma.otpCode.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } }),
+      this.prisma.phoneVerification.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } }),
     ]);
     const [events, nudges, stats] = await Promise.all([this.analytics.purge(), this.nudges.purge(), this.stats.purge()]);
     this.logger.log(`Nettoyage : ${sessions.count} session(s), ${otps.count} code(s), ${events.count} événement(s), ${nudges.count} relance(s), ${stats.count} stat(s)`);

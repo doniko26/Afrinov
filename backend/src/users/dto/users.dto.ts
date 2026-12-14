@@ -20,6 +20,12 @@ export class UpdateMeDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) postalCode?: string;
 }
 
+/** Pays du compte : premier choix, ou déménagement (avec un numéro du nouveau pays). */
+export class ChangeCountryDto {
+  @ApiPropertyOptional({ example: 'SN' }) @IsString() @Length(2, 2) countryCode: string;
+  @ApiPropertyOptional({ example: '+221770000000' }) @IsString() @MaxLength(30) phone: string;
+}
+
 export class UpsertShopDto {
   @ApiPropertyOptional() @IsString() @Length(2, 60) name: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) description?: string;

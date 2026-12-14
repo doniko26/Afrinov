@@ -100,3 +100,23 @@ jobs:
           path: ${{ runner.temp }}/ardoland-*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Envoie l'APK sur Expo pour obtenir un lien d'installation à ouvrir sur le téléphone.
+      # Un échec ici n'annule pas le build : l'APK reste disponible dans « Artifacts ».
+      - name: Créer le lien d'installation (Expo)
+        continue-on-error: true
+        run: |
+          apk=$(ls "$RUNNER_TEMP"/ardoland-*.apk | head -n 1)
+          eas upload --platform android --build-path "$apk" --non-interactive 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          url=$(grep -oE 'https://expo\.dev/[A-Za-z0-9_./@?=&%-]+' "$RUNNER_TEMP/upload.log" | tail -n 1)
+          if [ -z "$url" ]; then
+            echo "::warning::Lien Expo introuvable : téléchargez l'APK dans Artifacts."
+            exit 1
+          fi
+          {
+            echo "## APK Ardoland prêt"
+            echo
+            echo "[Ouvrir la page d'installation]($url)"
+            echo
+            echo "$url"
+          } >> "$GITHUB_STEP_SUMMARY"

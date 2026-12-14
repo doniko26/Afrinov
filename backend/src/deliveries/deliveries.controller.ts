@@ -1,7 +1,7 @@
 import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, Public, RequirePermissions } from '../common/decorators';
+import { CurrentUser, Public, RequirePermissions, SkipPhoneCheck } from '../common/decorators';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
@@ -98,38 +98,45 @@ export class DeliveriesController {
   }
 
   @Post(':id/decline')
+  @SkipPhoneCheck()
   decline(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.deliveries.decline(user, id);
   }
 
   @Post(':id/pickup')
+  @SkipPhoneCheck()
   pickup(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.deliveries.pickup(user, id);
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post(':id/deliver')
+  @SkipPhoneCheck()
   deliver(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: DeliverDto) {
     return this.deliveries.deliver(user, id, dto.code);
   }
 
   @Post(':id/fail')
+  @SkipPhoneCheck()
   fail(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: NoteDto) {
     return this.deliveries.fail(user, id, dto.note);
   }
 
   @Post(':id/cancel')
+  @SkipPhoneCheck()
   cancel(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: NoteDto) {
     return this.deliveries.cancel(user, id, dto.note);
   }
 
   @Post(':id/location')
+  @SkipPhoneCheck()
   location(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: LocationDto) {
     return this.deliveries.location(user, id, dto.latitude, dto.longitude);
   }
 
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post(':id/resend-code')
+  @SkipPhoneCheck()
   resendCode(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.deliveries.resendCode(user, id);
   }

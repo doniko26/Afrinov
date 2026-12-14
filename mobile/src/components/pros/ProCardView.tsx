@@ -6,7 +6,7 @@ import type { ProCard } from '@/api/types';
 import { useT } from '@/i18n';
 import { colors, radius, shadow } from '@/theme';
 import { proPrice, responseTimeLabel, tradeIcon } from '@/utils/pros';
-import { AppText, Avatar, Pill, PressableScale, Stars } from '@/components/ui';
+import { AppText, Avatar, Pill, PressableScale, Stars, VerifiedPhone } from '@/components/ui';
 import { AvailabilityBadge } from './ProBits';
 
 interface Props {
@@ -84,6 +84,7 @@ export function ProCardView({ pro, index = 0, selectable, selected, onToggle, on
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
             <AvailabilityBadge value={pro.availability} short />
+            {pro.user.phoneVerified ? <VerifiedPhone small /> : null}
             {pro.city ? <Pill label={pro.city.name} icon="map-marker-outline" color={colors.inkStrong} bg={colors.blob} /> : null}
             {pro.yearsExperience > 0 ? <Pill label={t('pros.years', { n: pro.yearsExperience })} icon="briefcase-outline" color={colors.inkStrong} bg={colors.blob} /> : null}
             {pro.emergency ? <Pill label={t('pros.emergency')} icon="lightning-bolt" color={colors.dangerDark} bg={colors.dangerSoft} /> : null}

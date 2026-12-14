@@ -12,9 +12,10 @@ import { usePublicSettings } from '@/hooks/useCatalog';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
+import { useAuth } from '@/store/auth';
 import { colors, pastelFor, radius, shadow } from '@/theme';
 import { formatDate, formatMoney, formatListingPrice, timeAgo } from '@/utils/format';
-import { AppText, Avatar, Button, Card, Chip, EmptyState, IconButton, InfoBox, Input, ListRow, OptionList, Pill, PressableScale, Sheet, Skeleton, Stars } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Chip, EmptyState, IconButton, InfoBox, Input, ListRow, OptionList, Pill, PressableScale, Sheet, Skeleton, Stars, VerifiedPhone } from '@/components/ui';
 import { MatchesBanner } from '@/components/listing/MatchesBanner';
 import { Gallery } from '@/components/listing/Gallery';
 import { FavoriteButton } from '@/components/listing/FavoriteButton';
@@ -40,12 +41,13 @@ export default function ListingScreen() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const requireAuth = useRequireAuth();
+  const me = useAuth((s) => s.user);
   const settings = usePublicSettings();
   const [sheet, setSheet] = useState<'message' | 'phone' | 'report' | 'manage' | 'boost' | 'apply' | null>(null);
   const [message, setMessage] = useState('');
   const [reason, setReason] = useState<ReportReason>('SCAM');
   const [details, setDetails] = useState('');
-  const [phone, setPhone] = useState<{ phone: string; whatsappUrl: string | null } | null>(null);
+  const [phone, setPhone] = useState<{ phone: string; verified?: boolean; whatsappUrl: string | null } | null>(null);
   const [expanded, setExpanded] = useState(false);
 
   const q = useQuery({ queryKey: ['listing', id], queryFn: () => Listings.detail(id) });
@@ -245,12 +247,30 @@ export default function ListingScreen() {
               </View>
               <MaterialCommunityIcons name="chevron-right" size={28} color={colors.ink} />
             </PressableScale>
+            {/* pas de ligne vide quand le vendeur n'a aucun badge */}
+            {l.seller.accountType === 'PROFESSIONAL' || l.seller.badges.identityVerified || l.seller.badges.phoneVerified ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
               {l.seller.accountType === 'PROFESSIONAL' ? <Pill label={t('badges.pro')} icon="storefront-outline" /> : null}
               {l.seller.badges.identityVerified ? <Pill label={t('account.identityVerified')} icon="shield-check" color={colors.successDark} bg={colors.successSoft} /> : null}
-              {l.seller.badges.phoneVerified ? <Pill label="☎︎ ✓" color={colors.successDark} bg={colors.successSoft} /> : null}
+              {l.seller.badges.phoneVerified ? <VerifiedPhone explain /> : null}
             </View>
+            ) : null}
           </Card>
+
+          {l.isOwner && !l.seller.badges.phoneVerified && me?.phoneVerificationAvailable ? (
+            <Card delay={200}>
+              <PressableScale onPress={() => router.push('/verify-phone')} scaleTo={0.98} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <MaterialCommunityIcons name="phone-check" size={24} color={colors.successDark} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <AppText variant="bodyStrong">{t('verified.nudge')}</AppText>
+                  <AppText variant="caption">{t('verified.nudgeBody')}</AppText>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={26} color={colors.ink} />
+              </PressableScale>
+            </Card>
+          ) : null}
 
           <InfoBox text={t('messages.safety')} icon="shield-alert-outline" />
 
@@ -375,6 +395,8 @@ export default function ListingScreen() {
 
       <Sheet visible={sheet === 'phone'} onClose={() => setSheet(null)} title={l.seller.displayName}>
         <AppText variant="display" center color={colors.primaryDark}>{phone?.phone}</AppText>
+        {phone?.verified ? <View style={{ alignItems: 'center' }}><VerifiedPhone /></View> : null}
+        {phone && phone.verified === false && l.seller.badges.phoneVerified ? <InfoBox text={t('verified.otherNumber')} icon="phone-alert-outline" tone="warning" /> : null}
         <Button icon="phone" label={t('listing.call')} onPress={() => phone && Linking.openURL(`tel:${phone.phone}`)} />
         {phone?.whatsappUrl ? <Button variant="secondary" icon="whatsapp" label={t('listing.whatsapp')} onPress={() => Linking.openURL(phone.whatsappUrl!)} /> : null}
         <InfoBox text={t('home.tip1Body')} icon="shield-alert-outline" tone="warning" />

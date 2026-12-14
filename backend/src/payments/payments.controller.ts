@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestj
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
-import { CurrentUser, Public, RequirePermissions } from '../common/decorators';
+import { CurrentUser, Public, RequirePermissions, SkipPhoneCheck } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
 import { PaymentsService } from './payments.service';
@@ -64,6 +64,7 @@ export class PaymentsController {
 
   @ApiBearerAuth()
   @Post(':id/declare')
+  @SkipPhoneCheck()
   declare(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: DeclareTransferDto) {
     return this.payments.declareTransfer(user.id, id, dto.proofRef);
   }

@@ -12,7 +12,7 @@ import { toast } from '@/store/toast';
 import { colors, radius } from '@/theme';
 import { formatMoney, parseAmount, timeAgo } from '@/utils/format';
 import { tradeIcon, URGENCY_TONE } from '@/utils/pros';
-import { AppText, Avatar, Button, Card, Chip, EmptyState, Header, InfoBox, Input, Pill, Screen, Skeleton, Stars } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Chip, EmptyState, Header, InfoBox, Input, Pill, Screen, Skeleton, Stars, VerifiedPhone } from '@/components/ui';
 import { TargetStatusPill } from '@/components/pros/ProBits';
 
 type Action = 'ACCEPT' | 'QUOTE' | 'DECLINE';
@@ -76,6 +76,7 @@ export default function ProInboxItemScreen() {
               {r.client.identityVerified ? <MaterialCommunityIcons name="check-decagram" size={16} color={colors.success} /> : null}
               <AppText variant="caption">{timeAgo(lang, it.createdAt)}</AppText>
             </View>
+            {r.client.phoneVerified ? <View style={{ marginTop: 4 }}><VerifiedPhone explain /></View> : null}
             <View style={{ marginTop: 4 }}><TargetStatusPill status={it.status} /></View>
           </View>
         </View>

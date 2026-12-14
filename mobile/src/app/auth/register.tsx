@@ -28,7 +28,9 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const country = countries.data?.find((c) => c.code === countryCode);
-  const valid = displayName.trim().length >= 2 && PASSWORD_RULE.test(password) && terms;
+  // chaque compte est rattaché à un pays et à un numéro de ce pays
+  const phoneOk = phone.replace(/\D/g, '').length >= 8;
+  const valid = displayName.trim().length >= 2 && PASSWORD_RULE.test(password) && Boolean(country) && phoneOk && terms;
 
   const submit = async () => {
     if (!valid) return;
@@ -41,7 +43,7 @@ export default function Register() {
         displayName: displayName.trim(),
         accountType,
         countryCode: countryCode ?? undefined,
-        phone: phone.trim() || undefined,
+        phone: phone.trim(),
         locale: lang,
         acceptTerms: true,
       });
@@ -61,11 +63,11 @@ export default function Register() {
       <Input label={t('auth.password')} required secureTextEntry value={password} onChangeText={setPassword} hint={t('auth.passwordRule')} error={password && !PASSWORD_RULE.test(password) ? t('auth.passwordRule') : null} autoComplete="new-password" />
       <AppText variant="smallStrong">{t('auth.accountType')}</AppText>
       <Segmented options={[{ value: 'PERSONAL', label: t('auth.personal') }, { value: 'PROFESSIONAL', label: t('auth.professional') }]} value={accountType} onChange={setAccountType} />
-      <AppText variant="smallStrong">{t('auth.country')}</AppText>
+      <AppText variant="smallStrong">{t('auth.country')} *</AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {(countries.data ?? []).map((c) => <Chip key={c.code} label={`${c.flag ?? ''} ${c.name}`} selected={c.code === countryCode} onPress={() => setCountryCode(c.code)} />)}
       </ScrollView>
-      <Input label={`${t('auth.phone')} (${t('common.optional')})`} keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholder={country?.dialCode ?? '+224'} />
+      <Input label={t('auth.phone')} required keyboardType="phone-pad" autoComplete="tel" value={phone} onChangeText={setPhone} placeholder={country?.dialCode ?? '+224'} hint={country ? t('country.phoneHint', { dialCode: country.dialCode }) : undefined} />
       <Pressable onPress={() => setTerms((v) => !v)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }} accessibilityRole="checkbox" accessibilityState={{ checked: terms }}>
         <MaterialCommunityIcons name={terms ? 'checkbox-marked' : 'checkbox-blank-outline'} size={26} color={terms ? colors.success : colors.muted} />
         <AppText variant="body" style={{ flex: 1 }}>{t('auth.acceptTerms')}</AppText>

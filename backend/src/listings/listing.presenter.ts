@@ -21,6 +21,7 @@ export const LISTING_CARD_INCLUDE = {
       ratingAvg: true,
       ratingCount: true,
       identityStatus: true,
+      phoneVerifiedAt: true,
     },
   },
 } satisfies Prisma.ListingInclude;
@@ -127,6 +128,7 @@ export class ListingPresenter {
         delivery: l.deliveryAvailable,
         pro: l.seller.accountType === 'PROFESSIONAL',
         verifiedSeller: l.seller.identityStatus === 'VERIFIED',
+        verifiedPhone: Boolean(l.seller.phoneVerifiedAt),
       },
       seller: {
         id: l.seller.id,

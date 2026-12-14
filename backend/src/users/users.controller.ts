@@ -1,22 +1,11 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Put,
-  UploadedFile,
-  UploadedFiles,
-  UseInterceptors,
-} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UploadedFile, UploadedFiles, UseInterceptors, HttpCode } from '@nestjs/common';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { AllowUnverified, CurrentUser, Public } from '../common/decorators';
 import type { AuthUser } from '../common/types';
 import { documentUpload, imageUpload } from '../storage/upload.options';
-import { IdentityDto, UpdateMeDto, UpsertShopDto } from './dto/users.dto';
+import { IdentityDto, UpdateMeDto, UpsertShopDto, ChangeCountryDto } from './dto/users.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('Mon compte')
@@ -34,7 +23,16 @@ export class MeController {
   @AllowUnverified()
   @Patch()
   update(@CurrentUser() user: AuthUser, @Body() dto: UpdateMeDto) {
-    return this.users.updateMe(user.id, dto);
+    // les droits ne sont présents que sur une session administrateur confirmée par code (voir la garde)
+    return this.users.updateMe(user.id, dto, user.permissions.length > 0);
+  }
+
+  @AllowUnverified()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('country')
+  changeCountry(@CurrentUser() user: AuthUser, @Body() dto: ChangeCountryDto) {
+    return this.users.changeCountry(user.id, dto, user.permissions);
   }
 
   @AllowUnverified()

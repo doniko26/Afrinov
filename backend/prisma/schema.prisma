@@ -480,6 +480,7 @@ model User {
   roles               UserRole[]
   sessions            Session[]
   otpCodes            OtpCode[]
+  phoneVerifications  PhoneVerification[]
   shop                Shop?
   identityDocuments   IdentityDocument[]
   listings            Listing[]            @relation("ListingSeller")
@@ -602,6 +603,26 @@ model OtpCode {
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([target, purpose])
+}
+
+/// Vérification d'un numéro par WhatsApp (et changement de pays en attente de cette preuve)
+model PhoneVerification {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone         String    // numéro saisi (E.164)
+  countryCode   String?   // pays à appliquer une fois le numéro prouvé (déménagement)
+  channel       String    // user_sends | business_sends
+  codeHash      String    // code que l'utilisateur envoie (vide si c'est nous qui l'envoyons)
+  senderId      String?   // identifiant WhatsApp quand le numéro n'est pas transmis (nom d'utilisateur)
+  mismatchPhone String?   // numéro réellement vu par WhatsApp s'il diffère
+  expiresAt     DateTime
+  verifiedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([codeHash])
+  @@index([senderId])
 }
 
 /// Vérification d'identité (badge "Identité vérifiée")

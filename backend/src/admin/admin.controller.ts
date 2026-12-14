@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { CurrentUser, ReqLang, RequirePermissions } from '../common/decorators';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
@@ -12,6 +12,8 @@ import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../mail/mail.service';
 import { I18nService } from '../i18n/i18n.service';
+import { E } from '../common/errors';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { VerificationQueueDto } from '../verification/verification.dto';
 import { AdminUsersService } from './admin-users.service';
 import { DashboardService } from './dashboard.service';
@@ -40,6 +42,7 @@ export class AdminController {
     private readonly audit: AuditService,
     private readonly mail: MailService,
     private readonly i18n: I18nService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   @RequirePermissions(PERMISSIONS.DASHBOARD_VIEW)
@@ -57,9 +60,45 @@ export class AdminController {
   @RequirePermissions(PERMISSIONS.SETTINGS_MANAGE)
   @Patch('settings/:key')
   async updateSetting(@Param('key') key: string, @Body() dto: UpdateSettingDto, @CurrentUser() user: AuthUser) {
+    await this.assertWhatsappReady(key, dto.value);
     const row = await this.settings.update(key, dto.value, user.id, dto.description, dto.isPublic);
     await this.audit.log({ actorId: user.id, action: 'setting.update', entityType: 'AppSetting', entityId: key, metadata: { value: dto.value as Prisma.InputJsonValue } });
     return row;
+  }
+
+  /** Vérification du numéro par WhatsApp : configuration, adresse à déclarer chez Meta, derniers échanges. */
+  @RequirePermissions(PERMISSIONS.SETTINGS_MANAGE)
+  @Get('whatsapp/status')
+  async whatsappStatus(@Req() req: Request) {
+    const [mode, enabled, verified, unverified] = await Promise.all([
+      this.whatsapp.mode(),
+      this.settings.bool('account.phoneVerification'),
+      this.prisma.user.count({ where: { phoneVerifiedAt: { not: null }, status: 'ACTIVE' } }),
+      this.prisma.user.count({ where: { phoneVerifiedAt: null, status: 'ACTIVE' } }),
+    ]);
+    // chemin de cette route, privé de sa fin : on retrouve le préfixe de l'API sans le recopier ici
+    const base = `${req.protocol}://${req.get('host')}${req.originalUrl.replace(/\/admin\/whatsapp\/status.*$/, '')}`;
+    return {
+      enabled,
+      mode,
+      missing: { user_sends: this.whatsapp.missing('user_sends'), business_sends: this.whatsapp.missing('business_sends') },
+      businessNumber: this.whatsapp.businessNumber ? `+${this.whatsapp.businessNumber}` : null,
+      webhookUrl: `${base}/whatsapp/webhook`,
+      lastWebhookAt: this.whatsapp.lastWebhookAt,
+      lastError: this.whatsapp.lastError,
+      users: { verified, unverified },
+    };
+  }
+
+  /** La vérification ne peut être activée que si WhatsApp est réellement configuré. */
+  private async assertWhatsappReady(key: string, value: unknown): Promise<void> {
+    if (key !== 'account.phoneVerification' && key !== 'account.phoneVerificationMode') return;
+    if (key === 'account.phoneVerificationMode' && value !== 'user_sends' && value !== 'business_sends') throw E.badRequest('errors.common.validation');
+    const enabled = key === 'account.phoneVerification' ? Boolean(value) : await this.settings.bool('account.phoneVerification');
+    if (!enabled) return;
+    const mode = key === 'account.phoneVerificationMode' ? (value as 'user_sends' | 'business_sends') : await this.whatsapp.mode();
+    const missing = this.whatsapp.missing(mode);
+    if (missing.length) throw E.badRequest('errors.admin.whatsappNotConfigured', { missing: missing.join(', ') });
   }
 
   /** Diagnostic : les e-mails partent-ils ? (« force » revérifie les identifiants) */

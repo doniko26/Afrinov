@@ -16,6 +16,10 @@ export const ALLOW_UNVERIFIED_KEY = 'allowUnverified';
 /** Autorise un compte dont l'e-mail n'est pas encore vérifié. */
 export const AllowUnverified = () => SetMetadata(ALLOW_UNVERIFIED_KEY, true);
 
+/** Reste possible sans numéro vérifié : terminer ce qui est commencé, lire ses notifications… */
+export const SKIP_PHONE_CHECK_KEY = 'skipPhoneCheck';
+export const SkipPhoneCheck = () => SetMetadata(SKIP_PHONE_CHECK_KEY, true);
+
 /** Utilisateur connecté (ou undefined sur une route publique). */
 export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthUser | undefined =>

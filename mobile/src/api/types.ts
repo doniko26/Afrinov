@@ -61,6 +61,13 @@ export interface Me {
   locale: 'fr' | 'en' | 'pt';
   preferredCurrencyCode: string | null;
   countryCode: string | null;
+  /** pays auquel le compte est limité (null pour la diaspora) */
+  lockedCountryCode?: string | null;
+  /** numéro à prouver par WhatsApp avant de publier, écrire ou acheter */
+  phoneVerificationRequired?: boolean;
+  phoneVerificationAvailable?: boolean;
+  /** réponse à un changement de pays qui attend la preuve du nouveau numéro */
+  pendingVerification?: { countryCode: string; phone: string };
   cityId: string | null;
   city?: { id: string; name: string } | null;
   showPhone: boolean;
@@ -186,7 +193,7 @@ export interface ListingCard {
   city: { id: string; name: string };
   neighborhood: string | null;
   highlights: Highlight[];
-  badges: { featured: boolean; urgent: boolean; delivery: boolean; pro: boolean; verifiedSeller: boolean };
+  badges: { featured: boolean; urgent: boolean; delivery: boolean; pro: boolean; verifiedSeller: boolean; verifiedPhone?: boolean };
   seller: { id: string; displayName: string; avatarUrl: string | null; rating: Rating };
   isFavorite: boolean;
   /** Candidature du visiteur (offres d'emploi) : sert au macaron « Candidature envoyée » */
@@ -256,7 +263,7 @@ export interface ListingDetail {
 export interface Conversation {
   id: string;
   role: 'BUYER' | 'SELLER';
-  other: { id: string; displayName: string; avatarUrl: string | null; ratingAvg: number; ratingCount: number; lastSeenAt: string | null; isOnline: boolean };
+  other: { id: string; displayName: string; avatarUrl: string | null; ratingAvg: number; ratingCount: number; lastSeenAt: string | null; isOnline: boolean; phoneVerified?: boolean };
   listing: {
     id: string;
     reference: string;
@@ -710,7 +717,7 @@ export interface ProCard {
   userId: string;
   businessName: string | null;
   headline: string;
-  user: { id: string; displayName: string; avatarUrl: string | null; identityVerified: boolean; memberSince: string; lastSeenAt: string | null };
+  user: { id: string; displayName: string; avatarUrl: string | null; identityVerified: boolean; phoneVerified?: boolean; memberSince: string; lastSeenAt: string | null };
   trade: { id: string; key: string; name: string; icon: string };
   yearsExperience: number;
   city: { id: string; name: string } | null;
@@ -887,6 +894,31 @@ export interface ProInboxItem {
     currencyCode: string | null;
     photoUrls: string[];
     expiresAt: string;
-    client: { id: string; displayName: string; avatarUrl: string | null; rating: { average: number; count: number }; identityVerified: boolean; memberSince: string };
+    client: { id: string; displayName: string; avatarUrl: string | null; rating: { average: number; count: number }; identityVerified: boolean; phoneVerified?: boolean; memberSince: string };
   };
+}
+
+export type PhoneCheckMode = 'user_sends' | 'business_sends';
+
+export interface PhoneSession {
+  status: 'waiting' | 'verified';
+  id: string;
+  mode: PhoneCheckMode;
+  phone: string;
+  countryCode: string | null;
+  /** mode gratuit : ce que l'utilisateur envoie sur WhatsApp */
+  code?: string;
+  message?: string;
+  link?: string;
+  businessNumber?: string;
+  /** mode payant : délai avant un nouvel envoi */
+  resendSeconds?: number;
+  user?: Me;
+}
+
+export interface PhoneStatus {
+  status: 'waiting' | 'verified' | 'expired' | 'taken';
+  mismatchPhone?: string | null;
+  needsContact?: boolean;
+  user?: Me;
 }

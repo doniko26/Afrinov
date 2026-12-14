@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CourierStatus, NotificationType, Prisma } from '@prisma/client';
+import { PacksService } from '../packs/packs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrenciesService } from '../currencies/currencies.service';
 import { GeoService } from '../geo/geo.service';
@@ -27,6 +28,7 @@ export class CouriersService {
     private readonly geo: GeoService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly packs: PacksService,
   ) {}
 
   present(c: CourierRow, withPrivate = false) {
@@ -55,6 +57,7 @@ export class CouriersService {
     if (!u.phoneVerifiedAt) throw E.forbidden('errors.auth.phoneNotVerified');
     const city = await this.geo.getCity(dto.baseCityId);
     const country = await this.geo.getCountry(city.countryCode);
+    await this.packs.assertSameCountry(user.id, city.countryCode);
     const currencyCode = (dto.currencyCode ?? country.currencyCode).toUpperCase();
     await this.currencies.assertSupported(currencyCode);
     const zones = await this.validZones(dto.zoneCityIds ?? [], city.id);
@@ -84,7 +87,9 @@ export class CouriersService {
   async updateMe(userId: string, dto: CourierUpdateDto) {
     const current = await this.prisma.courierProfile.findUnique({ where: { userId } });
     if (!current) throw E.notFound('errors.courier.notFound');
-    const baseCityId = dto.baseCityId ? (await this.geo.getCity(dto.baseCityId)).id : current.baseCityId;
+    const nextCity = dto.baseCityId ? await this.geo.getCity(dto.baseCityId) : null;
+    if (nextCity && nextCity.id !== current.baseCityId) await this.packs.assertSameCountry(userId, nextCity.countryCode);
+    const baseCityId = nextCity?.id ?? current.baseCityId;
     const { zoneCityIds, ...rest } = dto;
     await this.prisma.$transaction(async (tx) => {
       await tx.courierProfile.update({ where: { userId }, data: { ...rest, baseCityId } });
@@ -98,6 +103,10 @@ export class CouriersService {
   }
 
   async setAvailability(userId: string, isAvailable: boolean) {
+    if (isAvailable) {
+      const current = await this.prisma.courierProfile.findUnique({ where: { userId }, select: { baseCity: { select: { countryCode: true } } } });
+      if (current?.baseCity) await this.packs.assertSameCountry(userId, current.baseCity.countryCode);
+    }
     const res = await this.prisma.courierProfile.updateMany({ where: { userId }, data: { isAvailable } });
     if (!res.count) throw E.notFound('errors.courier.notFound');
     return { isAvailable };

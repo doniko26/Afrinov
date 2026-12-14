@@ -35,7 +35,7 @@ function Box({ digit, active }: { digit?: string; active: boolean }) {
  * attend un SMS sans fin). À la place, le code copié dans la messagerie est repris au retour dans l'appli.
  * iOS propose lui-même le code reçu dans Mail au-dessus du clavier (textContentType).
  */
-export function CodeInput({ value, onChange, autoFocus }: { value: string; onChange: (code: string) => void; autoFocus?: boolean }) {
+export function CodeInput({ value, onChange, autoFocus, hint }: { value: string; onChange: (code: string) => void; autoFocus?: boolean; hint?: string }) {
   const { t } = useT();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
@@ -103,7 +103,7 @@ export function CodeInput({ value, onChange, autoFocus }: { value: string; onCha
         />
       </Pressable>
       <Button variant="ghost" small icon="content-paste" label={t('auth.pasteCode')} onPress={() => void paste(true)} />
-      {Platform.OS === 'android' ? <AppText variant="caption" center>{t('auth.copyHint')}</AppText> : null}
+      {Platform.OS === 'android' ? <AppText variant="caption" center>{hint ?? t('auth.copyHint')}</AppText> : null}
     </View>
   );
 }

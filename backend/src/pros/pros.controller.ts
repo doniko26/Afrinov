@@ -1,7 +1,8 @@
+import { PacksService } from '../packs/packs.service';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, Public, ReqLang, RequirePermissions } from '../common/decorators';
+import { CurrentUser, Public, ReqLang, RequirePermissions, SkipPhoneCheck } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser, Lang } from '../common/types';
 import { imageUpload } from '../storage/upload.options';
@@ -34,14 +35,16 @@ export class ProsController {
     private readonly pros: ProsService,
     private readonly requests: ProRequestsService,
     private readonly trades: TradesService,
+    private readonly packs: PacksService,
   ) {}
 
   // ---------------------------------------------------------------- catalogue & annuaire (public)
   /** Métiers regroupés (Bâtiment, Auto…) avec le nombre de fiches publiées. */
   @Public()
   @Get('trades')
-  tradeTree(@ReqLang() lang: Lang, @Query('countryCode') countryCode?: string, @Query('cityId') cityId?: string) {
-    return this.trades.tree(lang, countryCode, cityId);
+  async tradeTree(@ReqLang() lang: Lang, @Query('countryCode') countryCode?: string, @Query('cityId') cityId?: string, @CurrentUser() user?: AuthUser) {
+    // les compteurs suivent la même règle que l'annuaire : un compte lié à un pays ne compte que ce pays
+    return this.trades.tree(lang, (await this.packs.userLock(user?.id)) ?? countryCode, cityId);
   }
 
   @Public()
@@ -77,6 +80,7 @@ export class ProsController {
 
   @ApiBearerAuth()
   @Post('me/pause')
+  @SkipPhoneCheck()
   pause(@CurrentUser() user: AuthUser, @ReqLang() lang: Lang) {
     return this.pros.pause(user, lang);
   }
@@ -168,6 +172,7 @@ export class ProsController {
 
   @ApiBearerAuth()
   @Post('requests/:id/cancel')
+  @SkipPhoneCheck()
   cancel(@CurrentUser() user: AuthUser, @Param('id') id: string, @ReqLang() lang: Lang) {
     return this.requests.cancel(user, id, lang);
   }

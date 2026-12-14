@@ -6,11 +6,11 @@ import { OAuth2Client } from 'google-auth-library';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { MailService } from '../mail/mail.service';
-import { SmsService } from '../sms/sms.service';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { I18nService } from '../i18n/i18n.service';
 import { AuditService } from '../audit/audit.service';
 import { E } from '../common/errors';
-import { normalizeEmail, normalizePhone } from '../common/utils/text.util';
+import { normalizeEmail, normalizePhone, phoneMatchesCountry } from '../common/utils/text.util';
 import type { Lang } from '../common/types';
 import { toPrivateUser } from '../users/user.mapper';
 import { PacksService } from '../packs/packs.service';
@@ -46,7 +46,7 @@ export class AuthService {
     private readonly otp: OtpService,
     private readonly settings: SettingsService,
     private readonly mail: MailService,
-    private readonly sms: SmsService,
+    private readonly whatsapp: WhatsappService,
     private readonly i18n: I18nService,
     private readonly audit: AuditService,
     private readonly access: AccessControlService,
@@ -75,20 +75,19 @@ export class AuthService {
     const email = normalizeEmail(dto.email);
     if (await this.prisma.user.findUnique({ where: { email } })) throw E.conflict('errors.auth.emailTaken');
 
-    let countryCode: string | undefined;
-    let phone: string | undefined;
-    let currency: string | undefined;
-    if (dto.countryCode) {
-      const country = await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } });
-      if (!country) throw E.badRequest('errors.geo.countryNotFound');
-      if (!this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
-      countryCode = country.code;
-      currency = country.currencyCode;
-      if (dto.phone) phone = normalizePhone(dto.phone, country.dialCode);
-    } else if (dto.phone) {
-      phone = normalizePhone(dto.phone);
-    }
-    if (phone && (await this.prisma.user.findUnique({ where: { phone } }))) throw E.conflict('errors.auth.phoneTaken');
+    // chaque compte est rattaché à un pays et à un numéro de ce pays
+    if (!dto.countryCode) throw E.badRequest('errors.auth.countryRequired');
+    if (!dto.phone) throw E.badRequest('errors.auth.phoneRequired');
+    const country = await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } });
+    if (!country) throw E.badRequest('errors.geo.countryNotFound');
+    if (!this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
+    const countryCode = country.code;
+    const currency = country.currencyCode;
+    const phone = normalizePhone(dto.phone, country.dialCode);
+    if (!phoneMatchesCountry(phone, country)) throw E.badRequest('errors.auth.phoneCountry', { dialCode: country.dialCode });
+    // un numéro saisi ailleurs sans être vérifié ne bloque pas son propriétaire : il le prouvera par WhatsApp
+    const holder = await this.prisma.user.findUnique({ where: { phone }, select: { phoneVerifiedAt: true } });
+    if (holder && (holder.phoneVerifiedAt || !(await this.whatsapp.required()))) throw E.conflict('errors.auth.phoneTaken');
 
     const user = await this.prisma.user.create({
       data: {
@@ -97,7 +96,7 @@ export class AuthService {
         displayName: dto.displayName.trim(),
         accountType: dto.accountType ?? AccountType.PERSONAL,
         countryCode,
-        phone,
+        phone: holder ? null : phone,
         preferredCurrencyCode: currency,
         locale: dto.locale ?? (lang as Locale),
         status: UserStatus.PENDING_VERIFICATION,
@@ -113,7 +112,7 @@ export class AuthService {
       });
     await this.audit.log({ actorId: user.id, action: 'auth.register', entityType: 'User', entityId: user.id, ip: meta.ip });
     const tokens = await this.tokens.issue(user, meta);
-    return { user: toPrivateUser(user), tokens, emailSent };
+    return { user: await this.privateUser(user), tokens, emailSent };
   }
 
   async login(dto: LoginDto, meta: SessionMeta) {
@@ -168,6 +167,7 @@ export class AuthService {
 
     const email = normalizeEmail(payload.email);
     const include = { roles: { include: { role: true } }, shop: true } as const;
+    let isNew = false;
     let user =
       (await this.prisma.user.findUnique({ where: { googleId: payload.sub }, include })) ??
       (await this.prisma.user.findUnique({ where: { email }, include }));
@@ -212,10 +212,11 @@ export class AuthService {
         },
         include: { roles: { include: { role: true } }, shop: true },
       });
+      isNew = true;
       await this.audit.log({ actorId: user.id, action: 'auth.register.google', entityType: 'User', entityId: user.id, ip: meta.ip });
     }
     this.access.invalidate(user.id);
-    return { user: toPrivateUser(user), tokens: await this.tokens.issue(user, meta) };
+    return { user: await this.privateUser(user), tokens: await this.tokens.issue(user, meta), isNew };
   }
 
   async refresh(refreshToken: string, meta: SessionMeta) {
@@ -309,25 +310,6 @@ export class AuthService {
     return { success: true };
   }
 
-  // ---------------------------------------------------------------- téléphone
-  async sendPhoneCode(userId: string, rawPhone: string) {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { country: true } });
-    const phone = normalizePhone(rawPhone, user.country?.dialCode);
-    const taken = await this.prisma.user.findFirst({ where: { phone, NOT: { id: userId } } });
-    if (taken) throw E.conflict('errors.auth.phoneTaken');
-    const { code } = await this.otp.issue(phone, OtpPurpose.PHONE_VERIFICATION, userId);
-    await this.sms.send(phone, this.i18n.t('sms.verifyPhone', user.locale as Lang, { code }));
-    return { sent: true, phone };
-  }
-
-  async verifyPhone(userId: string, rawPhone: string, code: string) {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { country: true } });
-    const phone = normalizePhone(rawPhone, user.country?.dialCode);
-    await this.otp.verify(phone, OtpPurpose.PHONE_VERIFICATION, code);
-    await this.prisma.user.update({ where: { id: userId }, data: { phone, phoneVerifiedAt: new Date() } });
-    return { verified: true, phone };
-  }
-
   sessions(userId: string, family?: string) {
     return this.tokens.activeSessions(userId, family);
   }
@@ -350,6 +332,17 @@ export class AuthService {
   }
 
   // ---------------------------------------------------------------- helpers
+  /** Profil renvoyé à la connexion, avec le pays auquel le compte est limité. */
+  private async privateUser(user: Parameters<typeof toPrivateUser>[0]) {
+    // seuls les comptes ayant un rôle peuvent être du personnel : inutile de charger (et mettre en cache) les droits des autres
+    const state = user.roles?.length ? await this.access.get(user.id) : null;
+    return {
+      ...toPrivateUser(user),
+      lockedCountryCode: await this.packs.lockedCountry(user.countryCode),
+      ...(await this.whatsapp.userFlags(Boolean(user.phoneVerifiedAt), Boolean(state && this.access.isStaff(state)))),
+    };
+  }
+
   private assertCanSignIn(status: UserStatus, suspendedUntil: Date | null): void {
     if (status === UserStatus.BANNED) throw E.forbidden('errors.auth.accountBanned');
     if (status === UserStatus.SUSPENDED && (!suspendedUntil || suspendedUntil > new Date())) {
@@ -394,7 +387,7 @@ export class AuthService {
       include: { roles: { include: { role: true } }, shop: true },
     });
     await this.audit.log({ actorId: user.id, action: mfaAt ? 'auth.admin.login' : 'auth.login', entityType: 'User', entityId: user.id, ip: meta.ip, userAgent: meta.userAgent });
-    return { user: toPrivateUser(user), tokens: await this.tokens.issue(user, meta, undefined, mfaAt) };
+    return { user: await this.privateUser(user), tokens: await this.tokens.issue(user, meta, undefined, mfaAt) };
   }
 
   private async sendAdminCode(user: { id: string; email: string; locale: string }, meta: SessionMeta) {

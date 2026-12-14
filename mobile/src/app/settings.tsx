@@ -5,7 +5,9 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCountries, useCurrencies } from '@/hooks/useCatalog';
 import { LANGS, useT } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
-import { AppText, Card, Chip, Header, Logo, Screen } from '@/components/ui';
+import { AppText, Button, Card, Chip, Header, Logo, Screen } from '@/components/ui';
+import { router } from 'expo-router';
+import { useLockedCountry } from '@/hooks/useCountryLock';
 import { PushSettingRow } from '@/components/PushBanner';
 import { useAuth } from '@/store/auth';
 import { MeApi } from '@/api/endpoints';
@@ -36,6 +38,7 @@ export default function Settings() {
   const countries = useCountries();
   const authed = useAuth((s) => s.status === 'authed');
   const qc = useQueryClient();
+  const lock = useLockedCountry();
 
   const deleteAccount = () =>
     Alert.alert(t('settings.deleteTitle'), t('settings.deleteBody'), [
@@ -79,10 +82,12 @@ export default function Settings() {
 
       <AppText variant="title">{t('settings.country')}</AppText>
       <View style={wrap}>
-        {(countries.data ?? []).map((c) => (
-          <Chip key={c.code} label={`${c.flag ?? ''} ${c.name}`} selected={prefs.countryCode === c.code} onPress={() => prefs.set({ countryCode: c.code })} />
+        {(countries.data ?? []).filter((c) => !lock || c.code === lock).map((c) => (
+          <Chip key={c.code} label={`${c.flag ?? ''} ${c.name}`} selected={prefs.countryCode === c.code} onPress={lock ? undefined : () => prefs.set({ countryCode: c.code })} />
         ))}
       </View>
+      {lock ? <AppText variant="caption">{t('country.locked')}</AppText> : null}
+      {authed ? <Button variant="soft" small full={false} icon="airplane" label={t('country.moved')} onPress={() => router.push({ pathname: '/country', params: { mode: 'change' } })} /> : null}
 
       {authed ? (
         <Card animated={false} style={{ paddingVertical: 0 }}>

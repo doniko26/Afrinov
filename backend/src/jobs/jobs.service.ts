@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ApplicationStatus, ListingStatus, ListingType, NotificationType, Prisma } from '@prisma/client';
+import { PacksService } from '../packs/packs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsService } from '../stats/stats.service';
 import { StorageService } from '../storage/storage.service';
@@ -35,6 +36,7 @@ export class JobsService {
     private readonly i18n: I18nService,
     private readonly billing: BillingService,
     private readonly stats: StatsService,
+    private readonly packs: PacksService,
   ) {}
 
   private present(p: ProfileRow, full = false, unlocked = true) {
@@ -73,6 +75,7 @@ export class JobsService {
     if (dto.cityId) {
       const city = await this.prisma.city.findUnique({ where: { id: dto.cityId } });
       if (!city) throw E.badRequest('errors.listing.cityInvalid');
+      await this.packs.assertSameCountry(userId, city.countryCode);
     }
     const { experiences, educations, ...rest } = dto;
     const clean = {
@@ -124,12 +127,13 @@ export class JobsService {
   /** Annuaire public des talents (recruteurs, particuliers cherchant un technicien…). */
   async talents(q: TalentSearchDto, viewer?: AuthUser) {
     const viewerId = viewer?.id;
+    const countryCode = (await this.packs.userLock(viewerId)) ?? q.countryCode;
     const and: Prisma.ProfessionalProfileWhereInput[] = [{ isPublic: true, user: { status: 'ACTIVE' } }];
     // un recruteur ne doit pas se voir lui-même parmi les candidats
     if (viewerId) and.push({ userId: { not: viewerId } });
     if (q.openToWork !== undefined) and.push({ isOpenToWork: q.openToWork });
     if (q.cityId) and.push({ cityId: q.cityId });
-    if (q.countryCode) and.push({ city: { countryCode: q.countryCode.toUpperCase() } });
+    if (countryCode) and.push({ city: { countryCode: countryCode.toUpperCase() } });
     if (q.trade) and.push({ trades: { has: q.trade.trim().toLowerCase() } });
     if (q.minExperience !== undefined) and.push({ experienceYears: { gte: q.minExperience } });
     if (q.educationLevel) and.push({ educationLevel: q.educationLevel });

@@ -143,6 +143,28 @@ export class PacksService {
     return { allow, deny };
   }
 
+  /**
+   * Pays auquel un compte est limité : il ne voit que les annonces, les villes et les professionnels de ce pays.
+   * null = compte sans pays, ou pays de la diaspora (on n'y publie pas : il faut pouvoir voir les pays d'Afrique).
+   */
+  async lockedCountry(countryCode?: string | null): Promise<string | null> {
+    if (!countryCode) return null;
+    return (await this.get(countryCode)).listingEnabled ? countryCode.toUpperCase() : null;
+  }
+
+  /** Même règle à partir de l'identifiant du compte. null aussi pour un visiteur. */
+  async userLock(userId?: string | null): Promise<string | null> {
+    if (!userId) return null;
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { countryCode: true } });
+    return this.lockedCountry(user?.countryCode);
+  }
+
+  /** Refuse une action (publier, contacter, commander…) hors du pays du compte. */
+  async assertSameCountry(userId: string, countryCode: string): Promise<void> {
+    const locked = await this.userLock(userId);
+    if (locked && locked !== countryCode.toUpperCase()) throw E.forbidden('errors.geo.otherCountry');
+  }
+
   async assertListingAllowed(countryCode: string): Promise<void> {
     const pack = await this.get(countryCode);
     if (!this.allows(pack, 'listing')) throw E.forbidden('errors.pack.listingClosed');

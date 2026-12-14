@@ -29,9 +29,14 @@
       "googleInvalid": "Invalid Google sign-in",
       "wrongPassword": "Current password is incorrect",
       "noPassword": "This account uses Google sign-in",
-      "phoneNotVerified": "Please confirm your phone number to publish",
+      "phoneNotVerified": "Confirm your phone number to continue",
       "adminOnly": "This account has no access to the administration",
-      "adminCodeLimit": "Too many codes or attempts. Try again in an hour."
+      "adminCodeLimit": "Too many codes or attempts. Try again in an hour.",
+      "countryRequired": "Choose your country",
+      "phoneRequired": "Enter your phone number",
+      "phoneCountry": "Enter a valid number from your country (code {dialCode})",
+      "phoneVerificationUnavailable": "WhatsApp verification is not available right now",
+      "whatsappSendFailed": "The WhatsApp message was not sent. Check that this number has WhatsApp, then try again."
     },
     "user": {
       "notFound": "User not found",
@@ -129,7 +134,9 @@
     },
     "geo": {
       "countryNotFound": "Country not found",
-      "cityNotFound": "City not found"
+      "cityNotFound": "City not found",
+      "countryLocked": "Your account is linked to one country. Use “I moved to another country” to change it.",
+      "otherCountry": "This is in a different country from your account."
     },
     "currency": {
       "notFound": "Currency not found",
@@ -258,6 +265,13 @@
       "tooManyExperiences": "You can list at most {count} experiences.",
       "suspended": "Your profile is suspended. Please contact support.",
       "hasOpenRequests": "Clients are still waiting for your reply: handle your requests before deleting the profile."
+    },
+    "account": {
+      "sameCountry": "Your account is already linked to this country.",
+      "countryCooldown": "You changed country recently. You can change again in {days} day(s)."
+    },
+    "admin": {
+      "whatsappNotConfigured": "WhatsApp is not configured on the server (missing variables: {missing})"
     }
   },
   "notifications": {
@@ -615,9 +629,6 @@
       "body": "Your admin sign-in code is {code}. It expires in {minutes} minutes. Requested from {device} (IP {ip}). If this wasn't you, change your password immediately."
     }
   },
-  "sms": {
-    "verifyPhone": "Ardoland: your code is {code}"
-  },
   "enums": {
     "ApplicationStatus": {
       "SUBMITTED": "sent",
@@ -646,5 +657,13 @@
       "context": "Request {ref}: {title}",
       "quote": "Quote offered: {amount} {currency}"
     }
+  },
+  "whatsapp": {
+    "prefill": "Ardoland: I confirm this number is mine. Code {code}",
+    "verified": "✅ Number confirmed for {name}’s Ardoland account. Go back to the app.\n\nNot you? Write to {support}.",
+    "wrongNumber": "This code was requested for {phone}, but you are writing from another number. Go back to the app: you can choose this one.",
+    "expired": "This code is no longer valid. Go back to Ardoland and tap “Open WhatsApp”.",
+    "shareContact": "To confirm, tap the button below and share your number.",
+    "taken": "This number is already confirmed on another Ardoland account. Write to {support}."
   }
 }

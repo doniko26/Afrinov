@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, RequirePermissions } from '../common/decorators';
+import { CurrentUser, RequirePermissions, SkipPhoneCheck } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
 import { OrdersService } from './orders.service';
@@ -33,37 +33,44 @@ export class OrdersController {
   }
 
   @Post(':id/reject')
+  @SkipPhoneCheck()
   reject(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: ReasonDto) {
     return this.orders.reject(user, id, dto.reason);
   }
 
   @Post(':id/cancel')
+  @SkipPhoneCheck()
   cancel(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: ReasonDto) {
     return this.orders.cancel(user, id, dto.reason);
   }
 
   @Post(':id/ship')
+  @SkipPhoneCheck()
   ship(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.orders.ship(user, id);
   }
 
   @Post(':id/delivered')
+  @SkipPhoneCheck()
   delivered(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.orders.markDelivered(user, id);
   }
 
   @Post(':id/confirm')
+  @SkipPhoneCheck()
   confirm(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.orders.confirm(user, id);
   }
 
   @Post(':id/dispute')
+  @SkipPhoneCheck()
   dispute(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: ReasonDto) {
     return this.orders.dispute(user, id, dto.reason);
   }
 
   /** Achat protégé : l'acheteur paie en ligne ; Ardoland garde les fonds jusqu'à la réception. */
   @Post(':id/pay')
+  @SkipPhoneCheck()
   pay(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: PayOrderDto) {
     return this.orders.payOnline(user, id, dto);
   }
@@ -76,6 +83,7 @@ export class OrdersController {
 
   /** Le vendeur saisit le code donné par l'acheteur : la remise est prouvée. */
   @Post(':id/handover')
+  @SkipPhoneCheck()
   confirmHandover(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: HandoverDto) {
     return this.orders.confirmHandover(user, id, dto.code);
   }

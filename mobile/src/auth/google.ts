@@ -84,6 +84,9 @@ export async function signInWithGoogle(): Promise<GoogleResult> {
   }
 }
 
+/** Bouton officiel Google (couleurs et logo de la marque) ; null sur le web et dans Expo Go. */
+export const getGoogleButton = () => load()?.GoogleSigninButton ?? null;
+
 /** Déconnexion Google locale (le compte n'est plus pré-sélectionné). */
 export async function signOutGoogle(): Promise<void> {
   const m = load();

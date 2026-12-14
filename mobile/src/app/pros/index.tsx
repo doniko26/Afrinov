@@ -11,6 +11,7 @@ import { useCountries } from '@/hooks/useCatalog';
 import { useProLimits } from '@/hooks/usePros';
 import { useT } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
+import { useLockedCountry } from '@/hooks/useCountryLock';
 import { useProSelection } from '@/store/proSelection';
 import { toast } from '@/store/toast';
 import { colors, radius, shadow } from '@/theme';
@@ -50,7 +51,8 @@ export default function ProsDirectory() {
   const [adding, setAdding] = useState(false);
 
   const sel = useProSelection();
-  const countryCode = country ?? countries.data?.[0]?.code ?? undefined;
+  const lockedCountry = useLockedCountry();
+  const countryCode = lockedCountry ?? country ?? countries.data?.[0]?.code ?? undefined;
 
   const trades = useQuery({ queryKey: ['pro-trades', countryCode, city?.id], queryFn: () => Pros.trades(countryCode, city?.id), staleTime: 5 * 60_000 });
   const groups = trades.data ?? [];

@@ -3,10 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { UserStatus } from '@prisma/client';
-import { ALLOW_UNVERIFIED_KEY, IS_PUBLIC_KEY } from '../../common/decorators';
+import { ALLOW_UNVERIFIED_KEY, IS_PUBLIC_KEY, SKIP_PHONE_CHECK_KEY } from '../../common/decorators';
 import { E } from '../../common/errors';
 import type { AppRequest } from '../../common/types';
 import { SettingsService } from '../../settings/settings.service';
+import { WhatsappService } from '../../whatsapp/whatsapp.service';
 import { AccessControlService } from '../access-control.service';
 
 export interface AccessTokenPayload {
@@ -21,6 +22,7 @@ export interface AccessTokenPayload {
  * Garde globale :
  *  - routes @Public() : accessibles aux visiteurs, l'utilisateur est attaché si un token valide est fourni
  *  - autres routes : token obligatoire, compte actif, e-mail confirmé (sauf @AllowUnverified())
+ *  - numéro vérifié (si l'administrateur l'exige) pour toute action qui crée ou modifie ; lire et retirer restent libres
  *  - rôles et permissions : accordés uniquement aux sessions validées par code e-mail (ADMIN_2FA).
  *    Sans code (appli mobile, Google, ancienne session…), un administrateur est un utilisateur ordinaire.
  */
@@ -32,6 +34,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly access: AccessControlService,
     private readonly settings: SettingsService,
     private readonly config: ConfigService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -83,6 +86,11 @@ export class JwtAuthGuard implements CanActivate {
     if (!isPublic && !allowUnverified && !state.emailVerified && !this.access.isStaff(state)) {
       const required = await this.settings.bool('auth.requireVerifiedEmail');
       if (required) throw E.forbidden('errors.auth.emailNotVerified');
+    }
+    const writes = !['GET', 'HEAD', 'OPTIONS', 'DELETE'].includes(req.method);
+    const skipPhone = this.reflector.getAllAndOverride<boolean>(SKIP_PHONE_CHECK_KEY, targets) ?? false;
+    if (writes && !isPublic && !allowUnverified && !skipPhone && !state.phoneVerified && !this.access.isStaff(state)) {
+      if (await this.whatsapp.required()) throw E.forbidden('errors.auth.phoneNotVerified');
     }
     return true;
   }

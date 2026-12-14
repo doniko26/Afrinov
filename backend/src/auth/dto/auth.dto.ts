@@ -113,11 +113,3 @@ export class ChangePasswordDto {
   @ApiProperty() @Matches(PASSWORD_REGEX, { message: 'password: 8 caractères minimum avec au moins une lettre et un chiffre' })
   newPassword: string;
 }
-
-export class PhoneDto {
-  @ApiProperty({ example: '+224620000000' }) @IsString() @MaxLength(20) phone: string;
-}
-
-export class VerifyPhoneDto extends PhoneDto {
-  @ApiProperty() @Matches(/^\d{6}$/) code: string;
-}

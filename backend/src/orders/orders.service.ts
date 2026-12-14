@@ -17,6 +17,7 @@ import {
   PaymentStatus,
   Prisma,
 } from '@prisma/client';
+import { PacksService } from '../packs/packs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -75,6 +76,7 @@ export class OrdersService implements OnModuleInit {
     private readonly geo: GeoService,
     private readonly payments: PaymentsService,
     private readonly diaspora: DiasporaService,
+    private readonly packs: PacksService,
   ) {}
 
   onModuleInit(): void {
@@ -92,6 +94,7 @@ export class OrdersService implements OnModuleInit {
     if (listing.priceAmount === null) throw E.badRequest('errors.order.notPurchasable');
     this.diaspora.assertKindMatches(kind, listing.type);
     if (listing.sellerId === buyer.id) throw E.badRequest('errors.listing.ownListing');
+    await this.packs.assertSameCountry(buyer.id, listing.countryCode);
     const rentLike = listing.type === ListingType.RENT;
     const quantity = rentLike ? 1 : dto.quantity ?? 1;
     const periods = rentLike ? dto.periods ?? 1 : 1;

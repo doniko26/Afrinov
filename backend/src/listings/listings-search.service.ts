@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ApplicationStatus, AttributeType, CategoryAttribute, ListingStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { PacksService } from '../packs/packs.service';
 import { CategoriesService } from '../categories/categories.service';
 import { CurrenciesService } from '../currencies/currencies.service';
 import { E } from '../common/errors';
@@ -23,6 +24,7 @@ export class ListingsSearchService {
     private readonly categories: CategoriesService,
     private readonly currencies: CurrenciesService,
     private readonly presenter: ListingPresenter,
+    private readonly packs: PacksService,
   ) {}
 
   async buildWhere(q: SearchListingsDto, defaultCurrency?: string): Promise<Prisma.ListingWhereInput> {
@@ -139,6 +141,9 @@ export class ListingsSearchService {
   }
 
   async search(q: SearchListingsDto, ctx: { lang: Lang; currency?: string; userId?: string }) {
+    // compte lié à un pays : la recherche ne sort jamais de ce pays, quoi que demande l'appli
+    const locked = await this.packs.userLock(ctx.userId);
+    if (locked) q = Object.assign(new SearchListingsDto(), q, { countryCode: locked });
     const where = await this.buildWhere(q, ctx.currency);
     const origin = q.lat !== undefined && q.lng !== undefined ? { lat: q.lat, lng: q.lng } : undefined;
     const page = q.page ?? 1;

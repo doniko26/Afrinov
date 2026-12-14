@@ -17,7 +17,7 @@ import { toast } from '@/store/toast';
 import { colors, radius, shadow } from '@/theme';
 import { formatDate } from '@/utils/format';
 import { proPrice, responseTimeLabel, tradeIcon } from '@/utils/pros';
-import { AppText, Avatar, Button, Card, EmptyState, Header, IconButton, Input, OptionList, Pill, PressableScale, Screen, SectionTitle, Sheet, Skeleton, Stars } from '@/components/ui';
+import { AppText, Avatar, Button, Card, EmptyState, Header, IconButton, Input, OptionList, Pill, PressableScale, Screen, SectionTitle, Sheet, Skeleton, Stars, VerifiedPhone } from '@/components/ui';
 import { AvailabilityBadge, StatTile } from '@/components/pros/ProBits';
 
 const REASONS: ReportReason[] = ['SCAM', 'INAPPROPRIATE', 'HARASSMENT', 'OTHER'];
@@ -133,6 +133,7 @@ export default function ProDetailScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
           <AvailabilityBadge value={p.availability} />
           {p.user.identityVerified ? <Pill label={t('pros.verified')} icon="check-decagram" color={colors.successDark} bg={colors.successSoft} /> : null}
+          {p.user.phoneVerified ? <VerifiedPhone explain /> : null}
           {p.emergency ? <Pill label={t('pros.emergency')} icon="lightning-bolt" color={colors.dangerDark} bg={colors.dangerSoft} /> : null}
           {p.travels ? <Pill label={t('pros.travels')} icon="car-outline" color={colors.inkStrong} bg={colors.blob} /> : null}
           {p.ownTools ? <Pill label={t('pros.ownTools')} icon="toolbox-outline" color={colors.inkStrong} bg={colors.blob} /> : null}

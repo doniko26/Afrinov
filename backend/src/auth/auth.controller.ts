@@ -14,12 +14,10 @@ import {
   ForgotPasswordDto,
   GoogleLoginDto,
   LoginDto,
-  PhoneDto,
   RefreshDto,
   RegisterDto,
   ResetPasswordDto,
   VerifyCodeDto,
-  VerifyPhoneDto,
 } from './dto/auth.dto';
 
 class LogoutDto {
@@ -143,24 +141,6 @@ export class AuthController {
   @Post('password/change')
   changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto) {
     return this.auth.changePassword(user.id, dto, user.sessionFamily);
-  }
-
-  @ApiBearerAuth()
-  @AllowUnverified()
-  @Throttle(VERY_STRICT)
-  @HttpCode(200)
-  @Post('phone/send-code')
-  sendPhone(@CurrentUser() user: AuthUser, @Body() dto: PhoneDto) {
-    return this.auth.sendPhoneCode(user.id, dto.phone);
-  }
-
-  @ApiBearerAuth()
-  @AllowUnverified()
-  @Throttle(STRICT)
-  @HttpCode(200)
-  @Post('phone/verify')
-  verifyPhone(@CurrentUser() user: AuthUser, @Body() dto: VerifyPhoneDto) {
-    return this.auth.verifyPhone(user.id, dto.phone, dto.code);
   }
 
   @ApiBearerAuth()

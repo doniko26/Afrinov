@@ -15,6 +15,7 @@ import { useProLimits } from '@/hooks/usePros';
 import { useT } from '@/i18n';
 import type { TKey } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
+import { useLockedCountry } from '@/hooks/useCountryLock';
 import { toast } from '@/store/toast';
 import { colors, radius } from '@/theme';
 import { parseAmount } from '@/utils/format';
@@ -158,6 +159,14 @@ export default function ProEditScreen() {
     }
     setLoaded(true);
   }, [me.data, profile, loaded, prefCountry, countries.data]);
+
+  // compte lié à un pays : la fiche suit ce pays (après un déménagement, la ville est à choisir de nouveau)
+  const lockedCountry = useLockedCountry();
+  useEffect(() => {
+    if (!loaded || !lockedCountry || !countries.data || form.countryCode === lockedCountry) return;
+    const currency = countries.data.find((c) => c.code === lockedCountry)?.currencyCode;
+    setForm((f) => ({ ...f, countryCode: lockedCountry, city: null, currency: currency ?? f.currency }));
+  }, [loaded, lockedCountry, countries.data, form.countryCode]);
 
   const locked = !wizard && !editing;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));

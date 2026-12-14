@@ -9,7 +9,7 @@ import { colors, pastelFor, radius, shadow } from '@/theme';
 import { useT } from '@/i18n';
 import { formatListingPrice, timeAgo } from '@/utils/format';
 import { categoryIcon } from '@/utils/icons';
-import { AppText, Pill, PressableScale } from '@/components/ui';
+import { AppText, Pill, PressableScale, VerifiedPhone } from '@/components/ui';
 import { FavoriteButton } from './FavoriteButton';
 
 interface Props {
@@ -85,6 +85,7 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
             {item.city.name}
             {item.distanceKm !== null ? ` · ${t('common.km', { n: item.distanceKm })}` : ''} · {timeAgo(lang, item.publishedAt ?? item.bumpedAt)}
           </AppText>
+          {item.badges.verifiedPhone ? <View style={{ marginTop: 4 }}><VerifiedPhone small /></View> : null}
         </View>
       </PressableScale>
     </Animated.View>

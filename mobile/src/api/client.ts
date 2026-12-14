@@ -26,6 +26,12 @@ export function setApiErrorReporter(fn: typeof reporter): void {
   reporter = fn;
 }
 
+let phoneRequired: (() => void) | null = null;
+/** Action refusée faute de numéro vérifié : l'application ouvre l'écran de vérification. */
+export function setPhoneRequiredHandler(fn: typeof phoneRequired): void {
+  phoneRequired = fn;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -161,6 +167,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   }
   if (!res.ok) {
     const err = (data ?? {}) as Partial<ApiErrorBody>;
+    if (err.code === 'errors.auth.phoneNotVerified') phoneRequired?.();
     if (res.status >= 500) reporter?.(err.code ?? `HTTP ${res.status}`, { path: path.split('?')[0], status: res.status });
     throw new ApiError(res.status, err.code ?? 'error', err.message ?? res.statusText, err.details);
   }

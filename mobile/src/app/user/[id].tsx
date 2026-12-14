@@ -6,7 +6,7 @@ import { Users } from '@/api/endpoints';
 import { useT } from '@/i18n';
 import { colors, radius } from '@/theme';
 import { formatDate, timeAgo } from '@/utils/format';
-import { AppText, Avatar, Card, CardGridSkeleton, EmptyState, Header, Pill, Screen, Segmented, Stars } from '@/components/ui';
+import { AppText, Avatar, Card, CardGridSkeleton, EmptyState, Header, Pill, Screen, Segmented, Stars, VerifiedPhone } from '@/components/ui';
 import { ListingGrid } from '@/components/listing/ListingCard';
 
 export default function PublicProfile() {
@@ -28,11 +28,12 @@ export default function PublicProfile() {
             <AppText variant="h1" center>{p.shop?.name ?? p.displayName}</AppText>
             <Stars value={p.rating.average} count={p.rating.count} size={20} />
             <AppText variant="caption">
-              {p.isOnline ? t('listing.online') : p.lastSeenAt ? t('listing.lastSeen', { when: timeAgo(lang, p.lastSeenAt) }) : ''} · {t('listing.memberSince', { date: formatDate(lang, p.memberSince) })}
+              {[p.isOnline ? t('listing.online') : p.lastSeenAt ? t('listing.lastSeen', { when: timeAgo(lang, p.lastSeenAt) }) : null, t('listing.memberSince', { date: formatDate(lang, p.memberSince) })].filter(Boolean).join(' · ')}
             </AppText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
               {p.accountType === 'PROFESSIONAL' ? <Pill label={t('badges.pro')} icon="storefront-outline" /> : null}
               {p.badges.identityVerified ? <Pill label={t('account.identityVerified')} icon="shield-check" color={colors.successDark} bg={colors.successSoft} /> : null}
+              {p.badges.phoneVerified ? <VerifiedPhone explain /> : null}
               {p.city ? <Pill label={p.city.name} icon="map-marker-outline" color={colors.inkStrong} bg={colors.segment} /> : null}
             </View>
             {p.bio ? <AppText variant="body" center>{p.bio}</AppText> : null}

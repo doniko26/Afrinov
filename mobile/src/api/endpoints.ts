@@ -5,7 +5,10 @@ import type {
   PaymentMethod, PaymentStatus, PendingReview, PromotionPlan, PublicProfile, ReportReason, ReportTarget, Review,
   ReviewContext, SavedSearch, Talent, Tokens, VehicleType, ItemCondition, PriceUnit,
   HandoverInfo, OrderKind, OrderPayOptions, PackInfo, PayChannel, PayEstimate, PayerCountry, PayoutAccount, PayoutMethod,
-  AdBanner, AdPlacement, BillingConfig, MyAd, PaymentInit, PaymentState, PromoQuote, ReferralInfo, SellerStats, BusinessDocType, Entitlements, IdentityDocType, MySubscription, SubscriptionPlan, VerificationInfo, MyProResponse, ProAvailability, ProCard, ProDetail, ProInboxItem, ProListParams, ProPhotoItem, ProProfileInput, ProRequestDetail, ProRequestInput, ProRequestSummary, TradeGroup } from './types';
+  AdBanner, AdPlacement, BillingConfig, MyAd, PaymentInit, PaymentState, PromoQuote, ReferralInfo, SellerStats, BusinessDocType, Entitlements, IdentityDocType, MySubscription, SubscriptionPlan, VerificationInfo, MyProResponse, ProAvailability, ProCard, ProDetail, ProInboxItem, ProListParams, ProPhotoItem, ProProfileInput, ProRequestDetail, ProRequestInput, ProRequestSummary, TradeGroup,
+  PhoneSession,
+  PhoneStatus,
+} from './types';
 
 export interface PayOptions { online?: boolean; promoCode?: string; useCredit?: boolean }
 
@@ -63,27 +66,35 @@ export interface ListingInput {
 }
 
 /** emailSent : renvoyé à l'inscription (faux = le code n'a pas pu partir) */
-type AuthResult = { user: Me; tokens: Tokens; emailSent?: boolean };
+type AuthResult = { user: Me; tokens: Tokens; emailSent?: boolean; isNew?: boolean };
 
 export const Auth = {
   checkEmail: (email: string) => api<{ exists: boolean; methods: string[] }>('/auth/check-email', { body: { email }, auth: false }),
   login: (email: string, password: string) => api<AuthResult>('/auth/login', { body: { email, password }, auth: false }),
-  register: (body: { email: string; password: string; displayName: string; accountType: 'PERSONAL' | 'PROFESSIONAL'; countryCode?: string; phone?: string; locale: string; acceptTerms: true }) =>
+  register: (body: { email: string; password: string; displayName: string; accountType: 'PERSONAL' | 'PROFESSIONAL'; countryCode?: string; phone: string; locale: string; acceptTerms: true }) =>
     api<AuthResult>('/auth/register', { body, auth: false }),
-  google: (idToken: string, locale: string, countryCode?: string) => api<AuthResult>('/auth/google', { body: { idToken, locale, countryCode }, auth: false }),
+  google: (idToken: string, locale: string) => api<AuthResult>('/auth/google', { body: { idToken, locale }, auth: false }),
   logout: (refreshToken?: string) => api<{ success: boolean }>('/auth/logout', { body: { refreshToken } }),
   verifyEmail: (code: string) => api<{ verified: boolean }>('/auth/email/verify', { body: { code } }),
   resendEmail: () => api<{ sent?: boolean; alreadyVerified?: boolean }>('/auth/email/resend', { body: {} }),
   forgot: (email: string) => api<{ sent: boolean }>('/auth/password/forgot', { body: { email }, auth: false }),
   reset: (email: string, code: string, password: string) => api<{ success: boolean }>('/auth/password/reset', { body: { email, code, password }, auth: false }),
-  sendPhoneCode: (phone: string) => api<{ sent: boolean; phone: string }>('/auth/phone/send-code', { body: { phone } }),
-  verifyPhone: (phone: string, code: string) => api<{ verified: boolean }>('/auth/phone/verify', { body: { phone, code } }),
+};
+
+/** Numéro de téléphone prouvé par WhatsApp. */
+export const PhoneApi = {
+  start: (phone: string, countryCode?: string) => api<PhoneSession>('/auth/phone/start', { body: { phone, ...(countryCode ? { countryCode } : {}) } }),
+  status: (id: string) => api<PhoneStatus>(`/auth/phone/${id}`),
+  confirm: (id: string, code: string) => api<PhoneStatus>(`/auth/phone/${id}/confirm`, { body: { code } }),
+  useSenderNumber: (id: string) => api<PhoneStatus>(`/auth/phone/${id}/use-sender-number`, { method: 'POST' }),
 };
 
 export const MeApi = {
   get: () => api<Me>('/me'),
+  /** premier choix du pays, ou déménagement (numéro du nouveau pays obligatoire) */
+  changeCountry: (countryCode: string, phone: string) => api<Me>('/me/country', { body: { countryCode, phone } }),
   deleteAccount: () => api<unknown>('/me', { method: 'DELETE' }),
-  update: (body: Partial<Pick<Me, 'displayName' | 'firstName' | 'lastName' | 'bio' | 'locale' | 'preferredCurrencyCode' | 'countryCode' | 'cityId' | 'showPhone' | 'whatsappNumber' | 'addressLine' | 'neighborhood' | 'postalCode'>>) =>
+  update: (body: Partial<Pick<Me, 'displayName' | 'firstName' | 'lastName' | 'bio' | 'locale' | 'preferredCurrencyCode' | 'countryCode' | 'cityId' | 'showPhone' | 'whatsappNumber' | 'addressLine' | 'neighborhood' | 'postalCode'> & { phone: string }>) =>
     api<Me>('/me', { method: 'PATCH', body }),
   avatar: (file: PickedFile) => {
     const form = new FormData();
@@ -130,7 +141,7 @@ export const Listings = {
   renew: (id: string) => api(`/listings/${id}/renew`, { body: {} }),
   archive: (id: string) => api(`/listings/${id}/archive`, { body: {} }),
   remove: (id: string) => api(`/listings/${id}`, { method: 'DELETE' }),
-  revealPhone: (id: string) => api<{ phone: string; whatsapp: string | null; whatsappUrl: string | null }>(`/listings/${id}/reveal-phone`, { body: {} }),
+  revealPhone: (id: string) => api<{ phone: string; verified?: boolean; whatsapp: string | null; whatsappUrl: string | null }>(`/listings/${id}/reveal-phone`, { body: {} }),
   favorite: (id: string, on: boolean) => api<{ isFavorite: boolean }>(`/listings/${id}/favorite`, { method: on ? 'POST' : 'DELETE' }),
   apply: (id: string, coverLetter?: string) => {
     const form = new FormData();

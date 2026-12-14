@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, EmptyState, ErrorState, Field, ListSkeleton, Modal, PageHeader, InfoBox, SearchField, Switch, Textarea, Toolbar } from '@/components/ui';
 import { MailCard } from '@/components/mail-card';
+import { WhatsappCard } from '@/components/whatsapp-card';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -27,7 +28,8 @@ export default function SettingsPage() {
   // regroupe par préfixe (« listings.maxImages » → « listings »)
   const groups = useMemo(() => {
     const m = new Map<string, SettingRow[]>();
-    for (const s of (list.data ?? []).filter((x) => x.key.toLowerCase().includes(q.toLowerCase()) || (x.description ?? '').toLowerCase().includes(q.toLowerCase()))) {
+    // la vérification WhatsApp a sa propre carte ci-dessus
+    for (const s of (list.data ?? []).filter((x) => !x.key.startsWith('account.phoneVerification') && (x.key.toLowerCase().includes(q.toLowerCase()) || (x.description ?? '').toLowerCase().includes(q.toLowerCase())))) {
       const g = s.key.split('.')[0];
       m.set(g, [...(m.get(g) ?? []), s]);
     }
@@ -37,7 +39,12 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title={t('settings.title')} />
-      {can('settings.manage') ? <MailCard /> : null}
+      {can('settings.manage') ? (
+        <>
+          <WhatsappCard />
+          <MailCard />
+        </>
+      ) : null}
       <Toolbar>
         <SearchField value={q} onChange={setQ} placeholder={t('settings.search')} />
       </Toolbar>

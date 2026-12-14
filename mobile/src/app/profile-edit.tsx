@@ -5,7 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Auth, MeApi } from '@/api/endpoints';
+import { MeApi } from '@/api/endpoints';
 import type { City, Country } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
@@ -13,7 +13,7 @@ import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { colors, radius, shadow } from '@/theme';
 import type { IconName } from '@/utils/icons';
-import { AppText, Avatar, Button, Card, Chip, EditBar, Header, Input, ListRow, PressableScale, Screen, Sheet, Toggle } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Chip, EditBar, Header, Input, ListRow, PressableScale, Screen, Toggle } from '@/components/ui';
 import { useResidenceCountries } from '@/hooks/useCatalog';
 import { LocationPicker } from '@/components/listing/LocationPicker';
 
@@ -73,6 +73,7 @@ function buildForm(u: NonNullable<ReturnType<typeof useAuth.getState>['user']>) 
     firstName: u.firstName ?? '',
     lastName: u.lastName ?? '',
     bio: u.bio ?? '',
+    phone: u.phone ?? '',
     whatsappNumber: u.whatsappNumber ?? '',
     addressLine: u.addressLine ?? '',
     neighborhood: u.neighborhood ?? '',
@@ -92,14 +93,29 @@ export default function ProfileEdit() {
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [phoneSheet, setPhoneSheet] = useState(false);
   const [cityPicker, setCityPicker] = useState(false);
   const [cityLabel, setCityLabel] = useState<{ name: string; country?: string } | null>(user.city ? { name: user.city.name } : null);
-  const [phone, setPhone] = useState(user.phone ?? '');
-  const [code, setCode] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
   const residence = useResidenceCountries();
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+
+  // après un changement de pays : le formulaire repart du compte à jour (l'ancienne ville n'existe plus)
+  useEffect(() => {
+    if (user.countryCode === (initial.countryCode || null)) return;
+    const next = buildForm(user);
+    setInitial(next);
+    setForm(next);
+    setCityLabel(user.city ? { name: user.city.name } : null);
+    setEditing(false);
+  }, [user, initial.countryCode]);
+
+  // numéro prouvé sur l'écran WhatsApp : le formulaire le reprend
+  useEffect(() => {
+    const phone = user.phone ?? '';
+    if (phone === initial.phone) return;
+    setInitial((v) => ({ ...v, phone }));
+    setForm((v) => ({ ...v, phone }));
+  }, [user.phone, initial.phone]);
+  const canVerify = Boolean(user.phoneVerificationAvailable);
 
   const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => form[k] !== initial[k]);
   const cancel = () => {
@@ -116,7 +132,7 @@ export default function ProfileEdit() {
     Boolean(form.lastName.trim()),
     Boolean(form.bio.trim()),
     Boolean(form.whatsappNumber.trim()),
-    user.phoneVerified,
+    canVerify ? user.phoneVerified : Boolean(form.phone.trim()),
     Boolean(form.addressLine.trim()),
     Boolean(form.cityId),
     Boolean(form.neighborhood.trim() || form.postalCode.trim()),
@@ -161,11 +177,10 @@ export default function ProfileEdit() {
         lastName: form.lastName.trim(),
         bio: form.bio.trim(),
         whatsappNumber: form.whatsappNumber.trim(),
+        ...(form.phone !== initial.phone ? { phone: form.phone.trim() } : {}),
         addressLine: form.addressLine.trim(),
         neighborhood: form.neighborhood.trim(),
         postalCode: form.postalCode.trim(),
-        // changement de pays de résidence : la ville de l'ancien pays est effacée
-        ...(form.countryCode && form.countryCode !== initial.countryCode ? { countryCode: form.countryCode } : {}),
         // la ville porte aussi le pays côté serveur
         ...(form.cityId ? { cityId: form.cityId } : form.cityId !== initial.cityId ? { cityId: '' } : {}),
         showPhone: form.showPhone,
@@ -232,43 +247,33 @@ export default function ProfileEdit() {
       </Section>
 
       <Section icon="phone-outline" title={t('profile.contact')} delay={140}>
+        {canVerify ? null : <Input compact locked={!editing} label={t('profile.phone')} keyboardType="phone-pad" value={form.phone} onChangeText={set('phone')} icon="phone-outline" />}
         <Input compact locked={!editing} label={t('profile.whatsapp')} keyboardType="phone-pad" value={form.whatsappNumber} onChangeText={set('whatsappNumber')} icon="whatsapp" />
         <View style={{ marginHorizontal: -4 }}>
           <ListRow compact title={t('profile.showPhone')} chevron={false} right={<Toggle value={form.showPhone} onChange={set('showPhone')} disabled={!editing} />} />
-          <ListRow
-            compact
-            icon={user.phoneVerified ? 'phone-check' : 'phone-alert-outline'}
-            iconColor={user.phoneVerified ? colors.successDark : colors.warning}
-            iconBg={user.phoneVerified ? colors.successSoft : colors.warningSoft}
-            title={user.phoneVerified ? t('profile.phoneVerified') : t('profile.verifyPhone')}
-            subtitle={user.phone ?? undefined}
-            divider={false}
-            onPress={() => setPhoneSheet(true)}
-          />
+          {canVerify ? (
+            <ListRow
+              compact
+              icon={user.phoneVerified ? 'phone-check' : 'phone-alert-outline'}
+              iconColor={user.phoneVerified ? colors.successDark : colors.warning}
+              iconBg={user.phoneVerified ? colors.successSoft : colors.warningSoft}
+              title={user.phoneVerified ? t('profile.phoneVerified') : user.phoneVerificationRequired ? t('phoneCheck.required') : t('profile.verifyPhone')}
+              subtitle={user.phoneVerificationRequired ? `${user.phone ?? ''} · ${t('phoneCheck.requiredHint')}` : user.phone ?? undefined}
+              divider={false}
+              onPress={() => router.push('/verify-phone')}
+            />
+          ) : null}
         </View>
       </Section>
 
       <Section icon="earth" title={t('diaspora.residence')} delay={180}>
         <AppText variant="caption">{t('diaspora.residenceHint')}</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {/* le pays ne se modifie pas ici : un déménagement demande un numéro du nouveau pays */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           {(residence.data ?? [])
-            .filter((c) => editing || c.code === form.countryCode)
-            .map((c) => (
-              <Chip
-                key={c.code}
-                label={`${c.flag ?? ''} ${c.name}`.trim()}
-                selected={c.code === form.countryCode}
-                onPress={
-                  editing
-                    ? () => {
-                        if (c.code === form.countryCode) return;
-                        setForm((f) => ({ ...f, countryCode: c.code, cityId: c.code === initial.countryCode ? initial.cityId : '' }));
-                        setCityLabel(c.code === initial.countryCode && user.city ? { name: user.city.name } : null);
-                      }
-                    : undefined
-                }
-              />
-            ))}
+            .filter((c) => c.code === user.countryCode)
+            .map((c) => <Chip key={c.code} label={`${c.flag ?? ''} ${c.name}`.trim()} selected />)}
+          <Button variant="soft" small full={false} icon="airplane" label={t('country.moved')} onPress={() => router.push({ pathname: '/country', params: { mode: 'change' } })} />
         </View>
       </Section>
 
@@ -313,7 +318,8 @@ export default function ProfileEdit() {
       <LocationPicker
         visible={cityPicker}
         onClose={() => setCityPicker(false)}
-        countryCode={form.countryCode || user.countryCode}
+        countryCode={user.countryCode}
+        only={user.countryCode}
         onSelect={(country: Country, city: City | null) => {
           if (city) {
             setForm((f) => ({ ...f, cityId: city.id }));
@@ -322,41 +328,6 @@ export default function ProfileEdit() {
           setCityPicker(false);
         }}
       />
-
-      <Sheet visible={phoneSheet} onClose={() => setPhoneSheet(false)} title={t('profile.verifyPhone')}>
-        <Input label={t('profile.phone')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} editable={!codeSent} />
-        {codeSent ? <Input label={t('auth.code')} keyboardType="number-pad" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} /> : null}
-        {!codeSent ? (
-          <Button
-            label={t('auth.sendCode')}
-            onPress={async () => {
-              try {
-                const res = await Auth.sendPhoneCode(phone);
-                setPhone(res.phone);
-                setCodeSent(true);
-              } catch (e) {
-                toast.error(errorMessage(e, t('common.unknownError')));
-              }
-            }}
-          />
-        ) : (
-          <Button
-            label={t('auth.verify')}
-            disabled={code.length !== 6}
-            onPress={async () => {
-              try {
-                await Auth.verifyPhone(phone, code);
-                useAuth.getState().setUser(await MeApi.get());
-                setPhoneSheet(false);
-                toast.success(t('profile.phoneVerified'));
-              } catch (e) {
-                toast.error(errorMessage(e, t('common.unknownError')));
-              }
-            }}
-          />
-        )}
-        <AppText variant="caption">{t('courier.phoneRequired')}</AppText>
-      </Sheet>
     </Screen>
   );
 }

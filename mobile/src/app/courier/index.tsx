@@ -71,7 +71,7 @@ export default function CourierSpace() {
         {!user?.phoneVerified ? (
           <>
             <InfoBox tone="warning" icon="phone-alert-outline" text={t('courier.phoneRequired')} />
-            <Button variant="indigo" label={t('profile.verifyPhone')} onPress={() => router.push('/profile-edit')} />
+            <Button variant="indigo" label={t('profile.verifyPhone')} onPress={() => router.push('/verify-phone')} />
           </>
         ) : (
           <>

@@ -87,6 +87,16 @@ const configuration = () => ({
     },
   },
   sms: { driver: process.env.SMS_DRIVER ?? 'log' },
+  // Vérification du numéro par WhatsApp (API Cloud de Meta). Laisser vide = fonction désactivée.
+  whatsapp: {
+    businessNumber: env('WHATSAPP_NUMBER').replace(/\D/g, ''), // numéro WhatsApp d'Ardoland, avec indicatif
+    phoneNumberId: env('WHATSAPP_PHONE_NUMBER_ID'),
+    token: env('WHATSAPP_TOKEN'),
+    appSecret: env('WHATSAPP_APP_SECRET'),
+    verifyToken: env('WHATSAPP_VERIFY_TOKEN'),
+    template: env('WHATSAPP_TEMPLATE'), // modèle « Authentification » (mode payant seulement)
+    apiUrl: (env('WHATSAPP_API_URL') || 'https://graph.facebook.com/v26.0').replace(/\/$/, ''),
+  },
   // Paiement en ligne (Mobile Money + carte) : https://cinetpay.com — laisser vide pour rester en paiement manuel
   cinetpay: {
     apiKey: process.env.CINETPAY_API_KEY ?? '',

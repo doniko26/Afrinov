@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/commo
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsObject, IsOptional, IsString, Length } from 'class-validator';
-import { AllowUnverified, CurrentUser, RequirePermissions } from '../common/decorators';
+import { AllowUnverified, CurrentUser, RequirePermissions, SkipPhoneCheck } from '../common/decorators';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
@@ -47,16 +47,19 @@ export class NotificationsController {
   }
 
   @Post(':id/read')
+  @SkipPhoneCheck()
   read(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.notifications.markRead(user.id, id);
   }
 
   @Post('read-all')
+  @SkipPhoneCheck()
   readAll(@CurrentUser() user: AuthUser) {
     return this.notifications.markAllRead(user.id);
   }
 
   @Post('push-tokens')
+  @SkipPhoneCheck()
   registerToken(@CurrentUser() user: AuthUser, @Body() dto: PushTokenDto) {
     return this.notifications.registerPushToken(user.id, dto.token, dto.platform);
   }

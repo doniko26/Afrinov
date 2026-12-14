@@ -15,7 +15,7 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { AllowUnverified, CurrentUser, Public, ReqCurrency, ReqLang, RequirePermissions } from '../common/decorators';
+import { AllowUnverified, CurrentUser, Public, ReqCurrency, ReqLang, RequirePermissions, SkipPhoneCheck } from '../common/decorators';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser, Lang } from '../common/types';
@@ -108,6 +108,7 @@ export class ListingsController {
 
   @ApiBearerAuth()
   @Post(':id/sold')
+  @SkipPhoneCheck()
   sold(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.listings.markSold(user, id);
   }
@@ -120,6 +121,7 @@ export class ListingsController {
 
   @ApiBearerAuth()
   @Post(':id/archive')
+  @SkipPhoneCheck()
   archive(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.listings.archive(user, id);
   }

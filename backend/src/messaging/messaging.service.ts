@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Conversation, ListingStatus, ListingType, Message, MessageType, NotificationType, OfferStatus, Prisma } from '@prisma/client';
+import { PacksService } from '../packs/packs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsService } from '../stats/stats.service';
 import { ModerationService } from '../moderation/moderation.service';
@@ -13,7 +14,7 @@ import { toNumber } from '../common/utils/decimal.util';
 import type { AuthUser } from '../common/types';
 import { ListConversationsDto, ListMessagesDto, StartConversationDto } from './dto/messaging.dto';
 
-const PARTY_SELECT = { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, lastSeenAt: true } as const;
+const PARTY_SELECT = { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, lastSeenAt: true, phoneVerifiedAt: true } as const;
 
 const CONVERSATION_INCLUDE = {
   buyer: { select: PARTY_SELECT },
@@ -39,6 +40,7 @@ export class MessagingService {
     private readonly storage: StorageService,
     private readonly currencies: CurrenciesService,
     private readonly stats: StatsService,
+    private readonly packs: PacksService,
   ) {}
 
   // ---------------------------------------------------------------- conversations
@@ -51,6 +53,10 @@ export class MessagingService {
       if (!listing || listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.notActive');
       if (!listing.allowMessages) throw E.forbidden('errors.message.notAllowed');
       if (listing.sellerId === user.id) throw E.badRequest('errors.listing.ownListing');
+      // nouvelle conversation : seulement dans son pays (une conversation déjà ouverte reste utilisable)
+      if (!(await this.prisma.conversation.findUnique({ where: { listingId_buyerId: { listingId: listing.id, buyerId: user.id } } }))) {
+        await this.packs.assertSameCountry(user.id, listing.countryCode);
+      }
       sellerId = listing.sellerId;
       listingId = listing.id;
     } else if (dto.recipientId) {
@@ -115,11 +121,11 @@ export class MessagingService {
 
   private presentConversation(c: ConversationWithParties, userId: string) {
     const iAmBuyer = c.buyerId === userId;
-    const other = iAmBuyer ? c.seller : c.buyer;
+    const { phoneVerifiedAt, ...other } = iAmBuyer ? c.seller : c.buyer;
     return {
       id: c.id,
       role: iAmBuyer ? 'BUYER' : 'SELLER',
-      other: { ...other, isOnline: this.realtime.isOnline(other.id) },
+      other: { ...other, phoneVerified: Boolean(phoneVerifiedAt), isOnline: this.realtime.isOnline(other.id) },
       listing: c.listing
         ? {
             id: c.listing.id,

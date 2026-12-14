@@ -16,7 +16,7 @@ import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { colors, fonts, radius, shadow } from '@/theme';
 import { clockTime, formatMoney, parseAmount } from '@/utils/format';
-import { AppText, Avatar, Button, Header, IconButton, InfoBox, Input, PressableScale, Sheet } from '@/components/ui';
+import { AppText, Avatar, Button, Header, IconButton, InfoBox, Input, PressableScale, Sheet, VerifiedPhone } from '@/components/ui';
 import { QuickReplies } from '@/components/QuickReplies';
 import { setActiveConversation } from '@/notifications/push';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
@@ -191,6 +191,9 @@ export default function ChatScreen() {
         title={conv?.other.displayName ?? t('messages.title')}
         right={conv ? <Avatar name={conv.other.displayName} url={conv.other.avatarUrl} size={40} online={conv.other.isOnline} /> : null}
       />
+      {conv?.other.phoneVerified ? (
+        <View style={{ alignItems: 'center', marginBottom: 8 }}><VerifiedPhone explain /></View>
+      ) : null}
       {conv?.listing ? (
         <PressableScale onPress={() => router.push(`/listing/${conv.listing!.id}`)} scaleTo={0.98} style={[{ marginHorizontal: 16, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, borderRadius: radius.md, padding: 10 }, shadow.soft]}>
           {conv.listing.thumbUrl ? <Image source={{ uri: conv.listing.thumbUrl }} style={{ width: 46, height: 46, borderRadius: 10 }} /> : null}

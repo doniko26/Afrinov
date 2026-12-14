@@ -9,7 +9,7 @@ import { AppModule } from './app.module';
 import { StorageService } from './storage/storage.service';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true, rawBody: true }); // corps brut : signature des webhooks
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 

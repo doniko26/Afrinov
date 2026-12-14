@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { NotificationType, Prisma, ProProfileStatus, ProRequestStatus, ProTargetStatus } from '@prisma/client';
+import { PacksService } from '../packs/packs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { ModerationService } from '../moderation/moderation.service';
@@ -29,7 +30,7 @@ import {
 const TARGET_INCLUDE = {
   profile: {
     include: {
-      user: { select: { id: true, displayName: true, avatarUrl: true, identityStatus: true, createdAt: true, lastSeenAt: true, status: true } },
+      user: { select: { id: true, displayName: true, avatarUrl: true, identityStatus: true, phoneVerifiedAt: true, createdAt: true, lastSeenAt: true, status: true } },
       primaryTrade: { select: { id: true, key: true, name: true, icon: true } },
       city: { select: { id: true, name: true } },
       photos: { orderBy: { position: 'asc' }, take: 1, select: { id: true, url: true, thumbUrl: true, caption: true } },
@@ -63,6 +64,7 @@ export class ProRequestsService {
     private readonly storage: StorageService,
     private readonly i18n: I18nService,
     private readonly pros: ProsService,
+    private readonly packs: PacksService,
   ) {}
 
   // ================================================================ client
@@ -96,6 +98,7 @@ export class ProRequestsService {
     const trade = await this.prisma.tradeCategory.findUnique({ where: { id: dto.tradeId } });
     if (!trade || !trade.isActive || !trade.parentId) throw E.badRequest('errors.pros.tradeInvalid');
     const country = dto.countryCode.toUpperCase();
+    await this.packs.assertSameCountry(user.id, country);
     if (dto.cityId) {
       const city = await this.prisma.city.findUnique({ where: { id: dto.cityId }, select: { countryCode: true } });
       if (!city || city.countryCode !== country) throw E.badRequest('errors.pros.cityInvalid');
@@ -268,7 +271,7 @@ export class ProRequestsService {
         OR: [{ primaryTradeId: req.tradeId }, { extraTradeIds: { has: req.tradeId } }],
       },
       include: {
-        user: { select: { id: true, displayName: true, avatarUrl: true, identityStatus: true, createdAt: true, lastSeenAt: true, status: true } },
+        user: { select: { id: true, displayName: true, avatarUrl: true, identityStatus: true, phoneVerifiedAt: true, createdAt: true, lastSeenAt: true, status: true } },
         primaryTrade: { select: { id: true, key: true, name: true, icon: true } },
         city: { select: { id: true, name: true } },
         photos: { orderBy: { position: 'asc' }, take: 6, select: { id: true, url: true, thumbUrl: true, caption: true } },
@@ -546,7 +549,7 @@ export class ProRequestsService {
     return {
       trade: { select: { id: true, key: true, name: true, icon: true } },
       city: { select: { id: true, name: true } },
-      client: { select: { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, identityStatus: true, createdAt: true } },
+      client: { select: { id: true, displayName: true, avatarUrl: true, ratingAvg: true, ratingCount: true, identityStatus: true, phoneVerifiedAt: true, createdAt: true } },
     } satisfies Prisma.ProRequestInclude;
   }
 
@@ -584,6 +587,7 @@ export class ProRequestsService {
           avatarUrl: r.client.avatarUrl,
           rating: { average: Math.round(r.client.ratingAvg * 10) / 10, count: r.client.ratingCount },
           identityVerified: r.client.identityStatus === 'VERIFIED',
+          phoneVerified: Boolean(r.client.phoneVerifiedAt),
           memberSince: r.client.createdAt,
         },
       },

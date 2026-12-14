@@ -33,6 +33,6 @@ import { TokenService } from './token.service';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
-  exports: [AccessControlService, TokenService],
+  exports: [AccessControlService, TokenService, OtpService],
 })
 export class AuthModule {}

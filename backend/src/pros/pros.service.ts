@@ -19,7 +19,7 @@ import { TradesService, localizedList } from './trades.service';
 import { cleanList, completeness, composeBio, rankScore, responseRate, type CompletenessInput } from './pros.logic';
 
 const CARD_INCLUDE = {
-  user: { select: { id: true, displayName: true, avatarUrl: true, identityStatus: true, createdAt: true, lastSeenAt: true, status: true } },
+  user: { select: { id: true, displayName: true, avatarUrl: true, identityStatus: true, phoneVerifiedAt: true, createdAt: true, lastSeenAt: true, status: true } },
   primaryTrade: { select: { id: true, key: true, name: true, icon: true } },
   city: { select: { id: true, name: true } },
   photos: { orderBy: { position: 'asc' }, take: 6, select: { id: true, url: true, thumbUrl: true, caption: true } },
@@ -58,6 +58,8 @@ export class ProsService {
   // ================================================================ annuaire public
   async list(q: ListProsDto, lang: Lang, viewerId?: string) {
     await this.assertEnabled();
+    const locked = await this.packs.userLock(viewerId);
+    if (locked) q = Object.assign(Object.create(Object.getPrototypeOf(q) as object) as ListProsDto, q, { countryCode: locked });
     const where: Prisma.ProProfileWhereInput = {
       status: ProProfileStatus.PUBLISHED,
       user: { status: 'ACTIVE', ...(q.verifiedOnly ? { identityStatus: 'VERIFIED' } : {}) },
@@ -122,6 +124,13 @@ export class ProsService {
     const isStaff = Boolean(viewer?.permissions?.includes('pros.moderate'));
     const visible = p && p.status === ProProfileStatus.PUBLISHED && p.user.status === 'ACTIVE';
     if (!p || (!visible && !isOwner && !isStaff)) throw E.notFound('errors.pros.notFound');
+    if (viewer && !isOwner && !isStaff) {
+      const locked = await this.packs.userLock(viewer.id);
+      // hors de son pays : visible seulement si une demande a déjà été envoyée à ce professionnel
+      if (locked && locked !== p.countryCode && !(await this.prisma.proRequestTarget.count({ where: { profileId: p.id, request: { clientId: viewer.id } } }))) {
+        throw E.notFound('errors.geo.otherCountry');
+      }
+    }
     if (!isOwner && visible) {
       await this.prisma.proProfile.update({ where: { id }, data: { viewCount: { increment: 1 } } });
     }
@@ -209,6 +218,7 @@ export class ProsService {
       if (n !== extraIds.length) throw E.badRequest('errors.pros.tradeInvalid');
     }
     const country = dto.countryCode.toUpperCase();
+    await this.packs.assertSameCountry(user.id, country);
     if (dto.cityId) {
       const city = await this.prisma.city.findUnique({ where: { id: dto.cityId }, select: { countryCode: true, isActive: true } });
       if (!city || !city.isActive || city.countryCode !== country) throw E.badRequest('errors.pros.cityInvalid');
@@ -310,6 +320,7 @@ export class ProsService {
     if (!comp.canPublish) throw E.badRequest('errors.pros.incomplete', undefined, { missing: comp.missing });
 
     await this.packs.assertListingAllowed(p.countryCode);
+    await this.packs.assertSameCountry(user.id, p.countryCode);
     const { awaitingIdentity } = await this.verification.assertCanPublish(user, p.countryCode);
     const mod = await this.moderation.check(p.headline, p.about, p.businessName, ...p.services, ...p.skills);
     if (mod.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, mod.matches);
@@ -573,6 +584,7 @@ export class ProsService {
         displayName: r.user.displayName,
         avatarUrl: r.user.avatarUrl,
         identityVerified: r.user.identityStatus === 'VERIFIED',
+        phoneVerified: Boolean(r.user.phoneVerifiedAt),
         memberSince: r.user.createdAt,
         lastSeenAt: r.user.lastSeenAt,
       },

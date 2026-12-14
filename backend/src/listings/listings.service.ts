@@ -72,6 +72,11 @@ export class ListingsService {
     const publicStatuses: ListingStatus[] = [ListingStatus.ACTIVE, ListingStatus.SOLD];
     if (!publicStatuses.includes(listing.status) && !isOwner && !isStaff) throw E.notFound('errors.listing.notFound');
     if (listing.seller.status === 'BANNED' && !isStaff) throw E.notFound('errors.listing.notFound');
+    // annonce d'un autre pays : masquée, sauf si le compte a déjà un échange avec elle (message, commande, candidature)
+    if (viewer && !isOwner && !isStaff) {
+      const locked = await this.packs.userLock(viewer.id);
+      if (locked && locked !== listing.countryCode && !(await this.hasHistory(viewer.id, listing.id))) throw E.notFound('errors.geo.otherCountry');
+    }
 
     if (countViews && !isOwner && listing.status === ListingStatus.ACTIVE) await this.countView(listing.id, viewer?.id ?? viewerKey);
     const favoriteIds = await this.search.favoriteSet(viewer?.id, [listing.id]);
@@ -105,6 +110,8 @@ export class ListingsService {
   async similar(id: string, lang: Lang, currency?: string, userId?: string) {
     const base = await this.prisma.listing.findUnique({ where: { id }, select: { categoryId: true, countryCode: true, cityId: true, type: true } });
     if (!base) throw E.notFound('errors.listing.notFound');
+    const locked = await this.packs.userLock(userId);
+    if (locked && locked !== base.countryCode) return [];
     const rows = await this.prisma.listing.findMany({
       // on ne mélange pas les offres et les demandes
       where: { categoryId: base.categoryId, countryCode: base.countryCode, type: base.type === ListingType.WANTED ? ListingType.WANTED : { not: ListingType.WANTED }, status: ListingStatus.ACTIVE, deletedAt: null, NOT: { id } },
@@ -119,6 +126,7 @@ export class ListingsService {
   }
 
   async featured(lang: Lang, currency?: string, countryCode?: string, userId?: string) {
+    countryCode = (await this.packs.userLock(userId)) ?? countryCode;
     const rows = await this.prisma.listing.findMany({
       where: {
         status: ListingStatus.ACTIVE,
@@ -148,7 +156,9 @@ export class ListingsService {
   async matches(userId: string, id: string, lang: Lang, currency?: string) {
     const wanted = await this.owned(userId, id);
     if (wanted.type !== ListingType.WANTED) throw E.badRequest('errors.listing.typeNotAllowed');
-    const where = await this.saved.matchWhere(wanted);
+    const locked = await this.packs.userLock(userId);
+    const match = await this.saved.matchWhere(wanted);
+    const where: Prisma.ListingWhereInput = locked ? { AND: [match, { countryCode: locked }] } : match;
     const [rows, total] = await Promise.all([
       this.prisma.listing.findMany({ where, include: LISTING_CARD_INCLUDE, orderBy: { bumpedAt: 'desc' }, take: 40 }),
       this.prisma.listing.count({ where }),
@@ -163,6 +173,7 @@ export class ListingsService {
     const category = await this.categories.assertPublishable(dto.categoryId, dto.type);
     const city = await this.geo.getCity(dto.cityId);
     const country = await this.geo.getCountry(city.countryCode);
+    await this.packs.assertSameCountry(user.id, city.countryCode);
     const currencyCode = (dto.currencyCode ?? country.currencyCode).toUpperCase();
     await this.currencies.assertSupported(currencyCode);
     this.assertPrice(category.priceRequired, dto.type, dto.priceAmount, dto.priceUnit);
@@ -220,12 +231,17 @@ export class ListingsService {
 
     if (dto.cityId) {
       const city = await this.geo.getCity(dto.cityId);
+      if (city.id !== listing.cityId) await this.packs.assertSameCountry(user.id, city.countryCode);
       data.cityId = city.id;
       data.countryCode = city.countryCode;
       if (dto.latitude === undefined) data.latitude = city.latitude;
       if (dto.longitude === undefined) data.longitude = city.longitude;
     }
-    if (dto.contactPhone !== undefined) data.contactPhone = dto.contactPhone ? normalizePhone(dto.contactPhone) : null;
+    if (dto.contactPhone !== undefined) {
+      // même indicatif qu'à la création : sans lui, un numéro saisi au format local ne serait plus reconnu
+      const dialCode = dto.contactPhone ? (await this.geo.getCountry((data.countryCode as string | undefined) ?? listing.countryCode)).dialCode : undefined;
+      data.contactPhone = dto.contactPhone ? normalizePhone(dto.contactPhone, dialCode) : null;
+    }
 
     const currencyCode = (dto.currencyCode ?? listing.currencyCode).toUpperCase();
     if (dto.currencyCode) await this.currencies.assertSupported(currencyCode);
@@ -281,6 +297,7 @@ export class ListingsService {
     await this.billing.assertCanPostJob(user, listing.type);
     // anti-arnaque : pièce d'identité + selfie obligatoires (annonce retenue tant que le staff n'a pas validé)
     await this.packs.assertListingAllowed(listing.countryCode);
+    await this.packs.assertSameCountry(user.id, listing.countryCode);
     const { awaitingIdentity } = await this.verification.assertCanPublish(user, listing.countryCode);
 
     const res = await this.moderation.check(listing.title, listing.description);
@@ -323,6 +340,7 @@ export class ListingsService {
   /** Remet en ligne une annonce expirée / archivée / vendue (nouvelle durée de vie). */
   async renew(user: AuthUser, id: string, lang: Lang) {
     const listing = await this.owned(user.id, id);
+    await this.packs.assertSameCountry(user.id, listing.countryCode);
     const renewable: ListingStatus[] = [ListingStatus.EXPIRED, ListingStatus.ARCHIVED, ListingStatus.SOLD];
     if (listing.status === ListingStatus.ACTIVE) {
       const days = await this.settings.number('listing.durationDays');
@@ -434,11 +452,12 @@ export class ListingsService {
   async revealPhone(user: AuthUser, id: string) {
     const listing = await this.prisma.listing.findFirst({
       where: { id, status: ListingStatus.ACTIVE, deletedAt: null },
-      include: { seller: { select: { phone: true, whatsappNumber: true } } },
+      include: { seller: { select: { phone: true, phoneVerifiedAt: true, whatsappNumber: true } } },
     });
     if (!listing) throw E.notFound('errors.listing.notFound');
     const phone = listing.contactPhone ?? listing.seller.phone;
     if (!listing.showPhone || !phone) throw E.forbidden('errors.listing.phoneHidden');
+    if (listing.sellerId !== user.id && !(await this.hasHistory(user.id, listing.id))) await this.packs.assertSameCountry(user.id, listing.countryCode);
 
     if (listing.sellerId !== user.id) {
       const limit = await this.settings.number('listing.phoneRevealDailyLimit');
@@ -455,6 +474,8 @@ export class ListingsService {
     const wa = listing.seller.whatsappNumber;
     return {
       phone,
+      // l'annonce peut afficher un autre numéro que celui que le vendeur a prouvé
+      verified: Boolean(listing.seller.phoneVerifiedAt && phone === listing.seller.phone),
       whatsapp: wa,
       whatsappUrl: wa ? `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(`ARDOLAND ${listing.reference} — ${listing.title}`)}` : null,
     };
@@ -482,7 +503,8 @@ export class ListingsService {
   }
 
   async favorites(userId: string, page: number, limit: number, lang: Lang, currency?: string) {
-    const where: Prisma.FavoriteWhereInput = { userId, listing: { deletedAt: null } };
+    const locked = await this.packs.userLock(userId);
+    const where: Prisma.FavoriteWhereInput = { userId, listing: { deletedAt: null, ...(locked ? { countryCode: locked } : {}) } };
     const [rows, total] = await Promise.all([
       this.prisma.favorite.findMany({
         where,
@@ -594,6 +616,16 @@ export class ListingsService {
   }
 
   // ================================================================ helpers
+  /** Le compte a-t-il déjà un échange autour de cette annonce ? (il garde alors accès à son historique) */
+  private async hasHistory(userId: string, listingId: string): Promise<boolean> {
+    const [talks, orders, applications] = await Promise.all([
+      this.prisma.conversation.count({ where: { listingId, buyerId: userId } }),
+      this.prisma.order.count({ where: { listingId, buyerId: userId } }),
+      this.prisma.jobApplication.count({ where: { listingId, applicantId: userId } }),
+    ]);
+    return talks + orders + applications > 0;
+  }
+
   private async owned(userId: string, id: string, include?: Prisma.ListingInclude) {
     const listing = await this.prisma.listing.findFirst({ where: { id, deletedAt: null }, include });
     if (!listing) throw E.notFound('errors.listing.notFound');

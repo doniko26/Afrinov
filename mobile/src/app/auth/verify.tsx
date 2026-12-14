@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Auth, MeApi } from '@/api/endpoints';
 import { ApiError, errorMessage } from '@/api/client';
@@ -31,11 +31,14 @@ export default function VerifyEmail() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  const navigation = useNavigation();
   const close = useCallback(() => {
-    if (router.canDismiss()) router.dismissAll();
+    // ferme toute la fenêtre de connexion, pas seulement ses écrans internes
+    const parent = navigation.getParent();
+    if (parent?.canGoBack()) parent.goBack();
     else router.replace('/');
     if (redirect) setTimeout(() => router.push(redirect), 50);
-  }, [redirect]);
+  }, [navigation, redirect]);
 
   const requestCode = useCallback(
     async (manual: boolean) => {
@@ -73,9 +76,11 @@ export default function VerifyEmail() {
     setLoading(true);
     try {
       await Auth.verifyEmail(value);
-      useAuth.getState().setUser(await MeApi.get());
+      const me = await MeApi.get();
+      useAuth.getState().setUser(me);
       toast.success(t('common.saved'));
       close();
+      if (me.phoneVerificationRequired) setTimeout(() => router.push('/verify-phone'), 80);
     } catch (e) {
       setCode('');
       toast.error(errorMessage(e, t('common.unknownError')));

@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, UploadedFile, UseInte
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { CurrentUser } from '../common/decorators';
+import { CurrentUser, SkipPhoneCheck } from '../common/decorators';
 import type { AuthUser } from '../common/types';
 import { imageUpload } from '../storage/upload.options';
 import { MessagingService } from './messaging.service';
@@ -67,11 +67,13 @@ export class MessagingController {
   }
 
   @Post('conversations/:id/read')
+  @SkipPhoneCheck()
   read(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.messaging.markRead(user, id);
   }
 
   @Patch('conversations/:id/archive')
+  @SkipPhoneCheck()
   archive(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: ArchiveDto) {
     return this.messaging.archive(user, id, dto.archived);
   }

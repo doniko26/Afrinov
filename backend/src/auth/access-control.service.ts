@@ -10,6 +10,7 @@ export interface AuthState {
   suspendedUntil: Date | null;
   accountType: AccountType;
   emailVerified: boolean;
+  phoneVerified: boolean;
   roles: string[];
   permissions: string[];
 }
@@ -53,6 +54,7 @@ export class AccessControlService {
       suspendedUntil: user.suspendedUntil,
       accountType: user.accountType,
       emailVerified: Boolean(user.emailVerifiedAt),
+      phoneVerified: Boolean(user.phoneVerifiedAt),
       roles,
       permissions,
     };

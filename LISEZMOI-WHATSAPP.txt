@@ -1,0 +1,56 @@
+ARDOLAND — Vérification obligatoire du numéro par WhatsApp
+==========================================================
+
+CE QUI CHANGE
+- Admin web > Paramètres > « Vérification du numéro (WhatsApp) » : activer / désactiver, choisir la méthode.
+- Désactivée par défaut, et impossible à activer tant que WhatsApp n'est pas configuré : personne ne reste bloqué.
+- Activée : un numéro vérifié est exigé pour publier, écrire, acheter. La consultation reste libre,
+  on peut toujours terminer une commande en cours ou retirer ses annonces. L'administration n'est jamais bloquée.
+- Changement de pays : appliqué seulement après la preuve du nouveau numéro.
+
+DEUX MÉTHODES
+1. Le client envoie le code (GRATUIT, choisie par défaut)
+   L'appli ouvre WhatsApp avec un message prêt ; le client appuie sur Envoyer ; la confirmation est automatique.
+   Les messages reçus sont gratuits. La petite réponse « ✅ Numéro confirmé » est un message de service :
+   1 000 gratuits par mois et par numéro, payants ensuite (au-delà, il faut un moyen de paiement chez Meta).
+2. Ardoland envoie le code (PAYANT à chaque message, prix selon le pays du client)
+   Tarifs : https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/
+   Limite intégrée : 5 codes par compte et par numéro sur 24 h.
+
+MISE EN PLACE CHEZ META (une seule fois)
+1. Prévoir un numéro de téléphone réservé à Ardoland (pas celui de votre WhatsApp personnel).
+2. https://developers.facebook.com > Mes applications > Créer une application > cas d'usage WhatsApp.
+3. WhatsApp > Configuration de l'API : ajouter le numéro, noter le « Phone number ID ».
+4. https://business.facebook.com/latest/settings > Utilisateurs système : créer un utilisateur,
+   lui attribuer l'application et le compte WhatsApp, générer un jeton permanent
+   (autorisations whatsapp_business_messaging et whatsapp_business_management).
+5. Application > Paramètres > Général : copier la « clé secrète » (App Secret).
+6. Sur Render (service de l'API) > Environment, ajouter :
+     WHATSAPP_NUMBER=            le numéro avec indicatif, ex. 224620000000
+     WHATSAPP_PHONE_NUMBER_ID=   (étape 3)
+     WHATSAPP_TOKEN=             (étape 4)
+     WHATSAPP_APP_SECRET=        (étape 5)
+     WHATSAPP_VERIFY_TOKEN=      un mot de passe que vous inventez
+7. Meta > WhatsApp > Configuration > Webhook :
+     URL : https://afrinov-api.onrender.com/api/v1/whatsapp/webhook
+     Jeton de vérification : la même valeur que WHATSAPP_VERIFY_TOKEN
+     puis s'abonner au champ « messages ».
+8. Passer l'application Meta en mode « En ligne » (Live). Politique de confidentialité :
+   https://afrinov-phi.vercel.app/privacy
+9. Admin web > Paramètres : activer « Exiger un numéro vérifié ».
+
+MÉTHODE PAYANTE EN PLUS
+- Gestionnaire WhatsApp > Modèles : créer un modèle « Authentification » avec bouton « Copier le code »,
+  en français, anglais (en) et portugais (pt_PT).
+- Ajouter WHATSAPP_TEMPLATE=nom_du_modele sur Render et un moyen de paiement chez Meta.
+
+DÉPLOIEMENT
+- La migration 20261214170000_phone_verification s'applique au démarrage sur Render.
+- Appli mobile : générer un nouvel APK (l'ancien n'a pas l'écran de vérification).
+
+EN CAS DE SOUCI
+- La carte admin montre les variables manquantes, le dernier message reçu et la dernière erreur d'envoi.
+- « Dernier message reçu : aucun » après un envoi = webhook mal déclaré, champ « messages » non coché,
+  application encore en mode développement, ou mauvaise clé secrète.
+- Le serveur Render gratuit s'endort : gardez la tâche cron-job.org active, sinon la confirmation peut tarder.
+- Client sans WhatsApp : Utilisateurs > sa fiche > cocher « Téléphone vérifié ».
