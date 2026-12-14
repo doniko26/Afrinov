@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCountries, useCurrencies } from '@/hooks/useCatalog';
 import { LANGS, useT } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
-import { AppText, Card, Header, Logo, OptionList, Screen } from '@/components/ui';
+import { AppText, Card, Chip, Header, Logo, Screen } from '@/components/ui';
 import { PushSettingRow } from '@/components/PushBanner';
 import { useAuth } from '@/store/auth';
 import { MeApi } from '@/api/endpoints';
@@ -26,6 +26,8 @@ function openLegal(path: 'privacy' | 'terms') {
   const url = `${WEB}/${path}`;
   void WebBrowser.openBrowserAsync(url, { createTask: false, showTitle: true }).catch(() => Linking.openURL(url));
 }
+
+const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 
 export default function Settings() {
   const { t } = useT();
@@ -60,17 +62,27 @@ export default function Settings() {
     <Screen header={<Header back title={t('settings.title')} />}>
       <AppText variant="title">{t('settings.language')}</AppText>
       <AppText variant="small">{t('settings.languageHint')}</AppText>
-      <OptionList options={LANGS.map((l) => ({ value: l.code, label: `${l.flag}  ${l.label}` }))} value={prefs.lang} onSelect={(v) => prefs.set({ lang: v })} />
+      <View style={wrap}>
+        {LANGS.map((l) => (
+          <Chip key={l.code} label={`${l.flag} ${l.label}`} selected={prefs.lang === l.code} onPress={() => prefs.set({ lang: l.code })} />
+        ))}
+      </View>
 
       <AppText variant="title">{t('settings.currency')}</AppText>
-      <OptionList
-        options={(currencies.data ?? []).map((c) => ({ value: c.code, label: `${c.code} · ${c.name}`, hint: c.symbol }))}
-        value={prefs.currency}
-        onSelect={(v) => prefs.set({ currency: v })}
-      />
+      <View style={wrap}>
+        {(currencies.data ?? []).map((c) => (
+          <Chip key={c.code} label={c.symbol && c.symbol !== c.code ? `${c.code} · ${c.symbol}` : c.code} selected={prefs.currency === c.code} onPress={() => prefs.set({ currency: c.code })} />
+        ))}
+      </View>
+      {/* le nom complet de la devise choisie reste lisible */}
+      <AppText variant="caption">{currencies.data?.find((c) => c.code === prefs.currency)?.name ?? ''}</AppText>
 
       <AppText variant="title">{t('settings.country')}</AppText>
-      <OptionList options={(countries.data ?? []).map((c) => ({ value: c.code, label: `${c.flag ?? ''}  ${c.name}` }))} value={prefs.countryCode} onSelect={(v) => prefs.set({ countryCode: v })} />
+      <View style={wrap}>
+        {(countries.data ?? []).map((c) => (
+          <Chip key={c.code} label={`${c.flag ?? ''} ${c.name}`} selected={prefs.countryCode === c.code} onPress={() => prefs.set({ countryCode: c.code })} />
+        ))}
+      </View>
 
       {authed ? (
         <Card animated={false} style={{ paddingVertical: 0 }}>

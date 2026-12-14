@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public, RequirePermissions } from '../common/decorators';
@@ -69,6 +70,7 @@ export class CouriersController {
 export class DeliveriesController {
   constructor(private readonly deliveries: DeliveriesService) {}
 
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateDeliveryDto) {
     return this.deliveries.create(user, dto);
@@ -105,6 +107,7 @@ export class DeliveriesController {
     return this.deliveries.pickup(user, id);
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post(':id/deliver')
   deliver(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: DeliverDto) {
     return this.deliveries.deliver(user, id, dto.code);
@@ -125,6 +128,7 @@ export class DeliveriesController {
     return this.deliveries.location(user, id, dto.latitude, dto.longitude);
   }
 
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post(':id/resend-code')
   resendCode(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.deliveries.resendCode(user, id);

@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { UserStatus } from '@prisma/client';
@@ -12,12 +13,16 @@ export interface AccessTokenPayload {
   sub: string;
   email: string;
   fam?: string;
+  /** session validée par un code e-mail (administrateurs) */
+  mfa?: boolean;
 }
 
 /**
  * Garde globale :
  *  - routes @Public() : accessibles aux visiteurs, l'utilisateur est attaché si un token valide est fourni
  *  - autres routes : token obligatoire, compte actif, e-mail confirmé (sauf @AllowUnverified())
+ *  - rôles et permissions : accordés uniquement aux sessions validées par code e-mail (ADMIN_2FA).
+ *    Sans code (appli mobile, Google, ancienne session…), un administrateur est un utilisateur ordinaire.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -26,6 +31,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly jwt: JwtService,
     private readonly access: AccessControlService,
     private readonly settings: SettingsService,
+    private readonly config: ConfigService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -62,6 +68,7 @@ export class JwtAuthGuard implements CanActivate {
       throw E.forbidden(state.status === UserStatus.BANNED ? 'errors.auth.accountBanned' : 'errors.auth.accountSuspended');
     }
 
+    const elevated = this.config.get<boolean>('admin2fa') === false || payload.mfa === true;
     req.user = {
       id: state.id,
       email: state.email,
@@ -69,8 +76,8 @@ export class JwtAuthGuard implements CanActivate {
       accountType: state.accountType,
       status: state.status,
       emailVerified: state.emailVerified,
-      roles: state.roles,
-      permissions: state.permissions,
+      roles: elevated ? state.roles : [],
+      permissions: elevated ? state.permissions : [],
     };
 
     if (!isPublic && !allowUnverified && !state.emailVerified && !this.access.isStaff(state)) {

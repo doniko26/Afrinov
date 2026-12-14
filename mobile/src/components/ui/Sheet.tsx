@@ -66,7 +66,7 @@ export function OptionList<T extends string>({ options, value, onSelect }: { opt
     <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, paddingHorizontal: 16 }}>
       {options.map((o, i) => (
         <PressableScale key={o.value} onPress={() => onSelect(o.value)} scaleTo={0.98} accessibilityRole="button" accessibilityState={{ selected: o.value === value }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomWidth: i < options.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: i < options.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
             <View style={{ flex: 1 }}>
               <AppText variant="bodyStrong">{o.label}</AppText>
               {o.hint ? <AppText variant="small">{o.hint}</AppText> : null}

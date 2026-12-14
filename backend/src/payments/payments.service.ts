@@ -117,6 +117,14 @@ export class PaymentsService {
     const user = await this.prisma.user.findUnique({ where: { id: input.userId }, include: { city: true } });
     if (!user) throw E.notFound('errors.user.notFound');
     const charge = await this.chargeable(input.amount, input.currencyCode);
+    if (input.orderId) {
+      // une page de paiement récente du même montant existe déjà : on la rouvre (évite de payer deux fois)
+      const open = await this.prisma.payin.findFirst({
+        where: { orderId: input.orderId, purpose: input.purpose, status: PayinStatus.PENDING, provider: 'cinetpay', amount: new Prisma.Decimal(charge.amount), currencyCode: charge.currency, paymentUrl: { not: null }, createdAt: { gt: new Date(Date.now() - 30 * 60_000) } },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (open) return { id: open.id, paymentUrl: open.paymentUrl, amount: charge.amount, currency: charge.currency };
+    }
     const transactionId = `AFR${Date.now().toString(36).toUpperCase()}${randomBytes(4).toString('hex').toUpperCase()}`;
     const payin = await this.prisma.payin.create({
       data: {
@@ -313,7 +321,7 @@ export class PaymentsService {
     const payin = await this.prisma.payin.findUniqueOrThrow({ where: { id } });
     // protection : le montant et la devise confirmés doivent être ceux demandés
     const tolerance = payin.currencyCode === 'USD' || payin.provider === 'stripe' ? 0.011 : 0.5;
-    const currencyMismatch = payin.provider === 'stripe' && result.currency !== null && result.currency !== payin.currencyCode;
+    const currencyMismatch = result.currency !== null && result.currency.toUpperCase() !== payin.currencyCode;
     if (currencyMismatch || (result.amount !== null && Math.abs(result.amount - (toNumber(payin.amount) ?? 0)) > tolerance)) {
       this.logger.error(`Montant incohérent pour ${transactionId} : ${result.amount} ${result.currency ?? ''} reçu, ${payin.amount} ${payin.currencyCode} attendu`);
       await this.prisma.payin.updateMany({ where: { id, status: PayinStatus.PENDING }, data: { status: PayinStatus.FAILED, failureReason: 'amount_mismatch' } });

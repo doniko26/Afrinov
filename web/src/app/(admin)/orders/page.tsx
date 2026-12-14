@@ -12,6 +12,15 @@ import type { Order, Paginated } from '@/lib/types';
 
 const STATUSES = ['PENDING', 'ACCEPTED', 'IN_DELIVERY', 'DELIVERED', 'COMPLETED', 'DISPUTED', 'CANCELLED', 'REJECTED'];
 
+/** Mêmes règles que l'API : une commande terminée, annulée ou refusée ne change plus. */
+const NEXT_STATUSES: Record<string, string[]> = {
+  PENDING: ['CANCELLED', 'REJECTED'],
+  ACCEPTED: ['IN_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'DISPUTED'],
+  IN_DELIVERY: ['DELIVERED', 'COMPLETED', 'CANCELLED', 'DISPUTED'],
+  DELIVERED: ['COMPLETED', 'CANCELLED', 'DISPUTED'],
+  DISPUTED: ['DELIVERED', 'COMPLETED', 'CANCELLED'],
+};
+
 export default function OrdersPage() {
   const { t, te, lang } = useT();
   const can = useAuth((s) => s.can);
@@ -61,19 +70,19 @@ export default function OrdersPage() {
                     <div className="text-sm font-bold text-primary-dark">{formatMoney(o.total, o.currency, lang)} <span className="font-semibold text-ink-soft">· {t('orders.qty', { n: o.quantity })}</span></div>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
-                  <span className="truncate">{o.buyer.displayName}</span>
+                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <span className="min-w-0 truncate">{o.buyer.displayName}</span>
                   <ArrowRight className="size-4 shrink-0 text-muted" />
-                  <span className="truncate">{o.seller.displayName}</span>
+                  <span className="min-w-0 truncate">{o.seller.displayName}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink-soft">
                   <Badge>{te('PaymentMethod', o.payment.method)}</Badge>
                   <StatusBadge group="PaymentStatus" value={o.payment.status} />
-                  <Badge><Truck className="size-3.5" />{o.delivery.mode}{o.delivery.city ? ` · ${o.delivery.city.name}` : ''}</Badge>
+                  <Badge><Truck className="size-3.5" />{te('DeliveryMode', o.delivery.mode)}{o.delivery.city ? ` · ${o.delivery.city.name}` : ''}</Badge>
                   <span className="ml-auto">{formatDate(o.dates.createdAt, lang)}</span>
                 </div>
                 {o.cancelReason ? <div className="rounded-xl bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-dark">{o.cancelReason}</div> : null}
-                {can('orders.view_all') ? (
+                {can('promotions.manage') && NEXT_STATUSES[o.status] ? (
                   <div className="border-t border-line pt-3">
                     <Button small variant="secondary" onClick={() => setEdit(o)}>{t('orders.setStatus')}</Button>
                   </div>
@@ -108,7 +117,7 @@ function StatusModal({ order, onClose, onDone }: { order: Order; onClose: () => 
       <div className="text-sm font-bold text-ink-strong">{order.reference} — {order.listing.title}</div>
       <Field label={t('common.status')}>
         <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {STATUSES.map((s) => <option key={s} value={s}>{te('OrderStatus', s)}</option>)}
+          {[order.status as string, ...(NEXT_STATUSES[order.status] ?? [])].map((s) => <option key={s} value={s}>{te('OrderStatus', s)}</option>)}
         </Select>
       </Field>
       <Field label={t('orders.note')}>

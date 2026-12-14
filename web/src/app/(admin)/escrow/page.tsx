@@ -93,7 +93,7 @@ export default function EscrowPage() {
                       <div className="mb-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase text-ink-soft"><Wallet className="size-3.5" />{t('escrow.diaspora.payout')}</div>
                       {o.diaspora.payoutAccount ? (
                         <div className="text-xs font-bold text-ink-strong">
-                          {o.diaspora.payoutAccount.method.replace('_', ' ')} · {o.diaspora.payoutAccount.holderName}
+                          {te('Payout', o.diaspora.payoutAccount.method)} · {o.diaspora.payoutAccount.holderName}
                           <div className="select-all break-all font-mono text-[12px] text-primary-dark">{o.diaspora.payoutAccount.phone ?? [o.diaspora.payoutAccount.bankName, o.diaspora.payoutAccount.iban].filter(Boolean).join(' · ')}</div>
                         </div>
                       ) : (

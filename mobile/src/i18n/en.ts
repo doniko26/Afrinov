@@ -170,7 +170,7 @@ export const en: Dictionary = {
   notifications: { title: 'Notifications', emptyTitle: 'Nothing new', emptyBody: 'Your messages, orders and alerts will appear here.', markAll: 'Mark all as read', pushOffTitle: 'Notifications are off', pushOffBody: 'Turn them on so you never miss a buyer or seller message.', enable: 'Turn on', push: 'Push notifications', pushOn: 'On for this device', pushOff: 'Off — tap to turn on' },
   talents: {
     title: 'Talents & technicians', search: 'Trade, skill…', emptyTitle: 'No profile found', emptyBody: 'Try another trade or city.',
-    viewCv: 'View CV', years: '{n} yrs exp.', openToWork: 'Available', contact: 'Contact',
+    signInForCv: 'Sign in to see CV', viewCv: 'View CV', years: '{n} yrs exp.', openToWork: 'Available', contact: 'Contact',
   },
   proProfile: {
     saveFirst: 'Save your profile first, then upload your CV.',

@@ -159,7 +159,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link href="/dashboard" aria-label="ARDOLAND" className="anim-pop shrink-0 transition active:scale-90 lg:hidden">
             <Logo size={40} className="drop-shadow-md" />
           </Link>
-          <div className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink-strong lg:text-xl">{current ? t(current.label) : 'ARDOLAND'}</div>
+          <div className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink-strong max-[380px]:text-[15px] lg:text-xl">{current ? t(current.label) : 'ARDOLAND'}</div>
           <div className="flex shrink-0 items-center gap-1.5">
             <LangMenu />
             <NotificationBell />
@@ -175,7 +175,7 @@ export function Shell({ children }: { children: ReactNode }) {
               const active = pathname === it.href || pathname.startsWith(`${it.href}/`);
               const Icon = it.icon;
               return (
-                <Link key={it.href} href={it.href} className={cn('flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-bold transition', active ? 'text-primary-dark' : 'text-muted')}>
+                <Link key={it.href} href={it.href} className={cn('flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[11px] font-bold max-[360px]:text-[9.5px] transition', active ? 'text-primary-dark' : 'text-muted')}>
                   <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition', active && 'bg-primary-soft')}>
                     <Icon className="size-5" />
                   </span>
@@ -183,7 +183,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
-            <button onClick={() => setDrawer(true)} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-bold text-muted">
+            <button onClick={() => setDrawer(true)} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[11px] font-bold max-[360px]:text-[9.5px] text-muted">
               <span className="flex h-7 w-12 items-center justify-center rounded-full">
                 <MoreHorizontal className="size-5" />
               </span>

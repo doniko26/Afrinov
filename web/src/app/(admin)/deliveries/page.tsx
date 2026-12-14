@@ -51,7 +51,7 @@ export default function DeliveriesPage() {
                     <ArrowDown className="my-1 ml-0 size-4 text-muted" />
                     <div className="flex items-start gap-2"><span className="mt-1 size-2.5 shrink-0 rounded-full bg-success" /><div className="min-w-0"><div className="text-xs font-extrabold uppercase text-ink-soft">{t('deliveries.dropoff')}</div><div className="break-words font-bold text-ink-strong">{d.dropoff.city.name}{d.dropoff.address ? ` — ${d.dropoff.address}` : ''}</div></div></div>
                   </div>
-                  <div className="flex items-start gap-2 text-sm text-ink"><Package className="mt-0.5 size-4 shrink-0 text-ink-soft" /><span className="break-words">{d.package.description} <span className="text-ink-soft">({d.package.size})</span></span></div>
+                  <div className="flex items-start gap-2 text-sm text-ink"><Package className="mt-0.5 size-4 shrink-0 text-ink-soft" /><span className="break-words">{d.package.description} <span className="text-ink-soft">({te('PackageSize', d.package.size)})</span></span></div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
                     <span className="font-semibold text-ink-soft">{t('deliveries.courier')} : <b className="text-ink-strong">{d.courier ? `${d.courier.displayName}` : t('deliveries.noCourier')}</b></span>
                     <span className="font-extrabold text-primary-dark">{fee !== null ? formatMoney(fee, d.fee.currency, lang) : '—'}</span>

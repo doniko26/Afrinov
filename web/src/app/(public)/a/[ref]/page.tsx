@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PublicShell } from '@/components/public';
+import { PublicShell, wrapCurrency } from '@/components/public';
 import { formatDate, formatMoney } from '@/lib/format';
 import { openInApp, pickLang, pt, publicApi, SITE_URL, type PublicDetail } from '@/lib/public-api';
 
@@ -64,8 +64,8 @@ export default async function ListingPage({ params, searchParams }: Props) {
         ))}
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-        <section className="space-y-3" style={{ animation: 'rise .5s ease both' }}>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section className="min-w-0 space-y-3" style={{ animation: 'rise .5s ease both' }}>
           <div className="relative overflow-hidden rounded-card bg-blob shadow-card">
             {l.images[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -87,15 +87,15 @@ export default async function ListingPage({ params, searchParams }: Props) {
           ) : null}
         </section>
 
-        <aside className="space-y-4" style={{ animation: 'rise .5s ease .08s both' }}>
+        <aside className="min-w-0 space-y-4" style={{ animation: 'rise .5s ease .08s both' }}>
           <div className="rounded-card bg-white p-5 shadow-card">
             <div className="flex flex-wrap gap-1.5">
               {wanted ? <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-extrabold uppercase text-white">{pt(lang, 'wanted')}</span> : null}
               {l.badges.featured ? <span className="rounded-full bg-orange px-2.5 py-0.5 text-xs font-extrabold text-white">★</span> : null}
               {l.badges.urgent ? <span className="rounded-full bg-danger px-2.5 py-0.5 text-xs font-extrabold text-white">URGENT</span> : null}
             </div>
-            <h1 className="mt-2 text-xl font-extrabold leading-tight text-ink-strong sm:text-2xl">{l.title}</h1>
-            {price ? <div className="mt-2 text-3xl font-extrabold text-navy">{price}</div> : null}
+            <h1 className="mt-2 break-words text-xl font-extrabold leading-tight text-ink-strong sm:text-2xl">{l.title}</h1>
+            {price ? <div className="mt-2 text-2xl font-extrabold text-navy sm:text-3xl">{wrapCurrency(price)}</div> : null}
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-soft">
               {l.isNegotiable && !wanted ? <span>🤝 {pt(lang, 'negotiable')}</span> : null}
               {l.deliveryAvailable && !wanted ? <span>🚚 {pt(lang, 'delivery')}</span> : null}
@@ -116,7 +116,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
             <div className="grid size-11 place-items-center rounded-full bg-primary-soft text-base font-extrabold text-primary-dark">{l.seller.displayName.slice(0, 1).toUpperCase()}</div>
             <div className="min-w-0">
               <div className="text-xs text-muted">{pt(lang, 'seller')}</div>
-              <div className="truncate font-bold text-ink-strong">{l.seller.displayName}</div>
+              <div className="line-clamp-2 break-words font-bold text-ink-strong">{l.seller.displayName}</div>
               <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
                 {l.seller.identityStatus === 'VERIFIED' ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-success-dark">✔ {pt(lang, 'verified')}</span> : null}
                 {l.seller.accountType === 'PROFESSIONAL' ? <span className="rounded-full bg-info-soft px-2 py-0.5 text-navy">{pt(lang, 'pro')}</span> : null}
@@ -126,7 +126,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
         </aside>
       </div>
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+      <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="rounded-card bg-white p-5 shadow-card">
           <h2 className="text-base font-extrabold text-ink-strong">{pt(lang, 'description')}</h2>
           <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-ink">{l.description}</p>

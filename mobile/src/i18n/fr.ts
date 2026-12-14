@@ -170,7 +170,7 @@ export const fr = {
   notifications: { title: 'Notifications', emptyTitle: 'Rien de neuf', emptyBody: 'Vos messages, commandes et alertes s’afficheront ici.', markAll: 'Tout marquer comme lu', pushOffTitle: 'Notifications désactivées', pushOffBody: 'Activez-les pour ne manquer aucun message d’acheteur ou de vendeur.', enable: 'Activer', push: 'Notifications push', pushOn: 'Activées sur cet appareil', pushOff: 'Désactivées — touchez pour activer' },
   talents: {
     title: 'Talents & techniciens', search: 'Métier, compétence…', emptyTitle: 'Aucun profil trouvé', emptyBody: 'Essayez un autre métier ou une autre ville.',
-    viewCv: 'Voir le CV', years: '{n} ans d’exp.', openToWork: 'Disponible', contact: 'Contacter',
+    signInForCv: 'Se connecter pour le CV', viewCv: 'Voir le CV', years: '{n} ans d’exp.', openToWork: 'Disponible', contact: 'Contacter',
   },
   proProfile: {
     saveFirst: 'Enregistrez d’abord votre profil, puis importez votre CV.',

@@ -170,7 +170,7 @@ export const pt: Dictionary = {
   notifications: { title: 'Notificações', emptyTitle: 'Nada de novo', emptyBody: 'As suas mensagens, encomendas e alertas aparecerão aqui.', markAll: 'Marcar tudo como lido', pushOffTitle: 'Notificações desativadas', pushOffBody: 'Ative-as para não perder nenhuma mensagem de compradores ou vendedores.', enable: 'Ativar', push: 'Notificações push', pushOn: 'Ativadas neste dispositivo', pushOff: 'Desativadas — toque para ativar' },
   talents: {
     title: 'Talentos & técnicos', search: 'Profissão, competência…', emptyTitle: 'Nenhum perfil encontrado', emptyBody: 'Experimente outra profissão ou cidade.',
-    viewCv: 'Ver CV', years: '{n} anos de exp.', openToWork: 'Disponível', contact: 'Contactar',
+    signInForCv: 'Entrar para ver o CV', viewCv: 'Ver CV', years: '{n} anos de exp.', openToWork: 'Disponível', contact: 'Contactar',
   },
   proProfile: {
     saveFirst: 'Guarde primeiro o seu perfil e depois importe o CV.',

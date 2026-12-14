@@ -19,7 +19,7 @@ function Trend({ value, light }: { value: number | null; light?: boolean }) {
   const up = value >= 0;
   const fg = light ? colors.white : up ? colors.successDark : colors.dangerDark;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: light ? 'rgba(255,255,255,0.22)' : up ? colors.successSoft : colors.dangerSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: light ? 'rgba(255,255,255,0.22)' : up ? colors.successSoft : colors.dangerSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, alignSelf: light ? 'center' : 'flex-start' }}>
       <MaterialCommunityIcons name={up ? 'trending-up' : 'trending-down'} size={14} color={fg} />
       <AppText variant="tiny" color={fg}>{up ? '+' : ''}{value}%</AppText>
     </View>
@@ -78,15 +78,17 @@ export default function StatsScreen() {
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {tiles.map((x, i) => (
-              <Animated.View key={x.label} entering={FadeInDown.delay(80 + i * 60).springify()} style={[{ width: '48%', flexGrow: 1, backgroundColor: colors.white, borderRadius: radius.lg, padding: 14, gap: 6 }, shadow.soft]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Animated.View key={x.label} entering={FadeInDown.delay(80 + i * 60).springify()} style={[{ width: '48%', flexGrow: 1, backgroundColor: colors.white, borderRadius: radius.lg, padding: 12, gap: 4 }, shadow.soft]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: x.bg, alignItems: 'center', justifyContent: 'center' }}>
                     <MaterialCommunityIcons name={x.icon} size={20} color={x.color} />
                   </View>
-                  <Trend value={x.trend} />
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit>{x.value}</AppText>
+                    <AppText variant="caption" numberOfLines={2}>{x.label}</AppText>
+                  </View>
                 </View>
-                <AppText variant="h1">{x.value}</AppText>
-                <AppText variant="caption">{x.label}</AppText>
+                <Trend value={x.trend} />
               </Animated.View>
             ))}
           </View>

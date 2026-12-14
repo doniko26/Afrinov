@@ -288,7 +288,8 @@ export class ListingsService {
     const extra = await this.moderation.autoFlags({ id, sellerId: listing.sellerId, title: listing.title, description: listing.description, categoryId: listing.categoryId });
     const flagged = res.action === 'FLAG' || extra.length > 0;
     const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
-    const goesLive = !pre && !flagged && !awaitingIdentity;
+    // déjà refusée par la modération : la nouvelle version repasse par une relecture
+    const goesLive = !pre && !flagged && !awaitingIdentity && !listing.rejectionReason && listing.status !== ListingStatus.REJECTED;
     const days = await this.settings.number('listing.durationDays');
     const now = new Date();
 
@@ -299,7 +300,7 @@ export class ListingsService {
         isFlagged: flagged,
         flagReasons: [...res.matches.map((m) => `term:${m}`), ...extra],
         awaitingIdentity,
-        rejectionReason: null,
+        rejectionReason: goesLive ? null : listing.rejectionReason,
         publishedAt: goesLive ? now : listing.publishedAt,
         bumpedAt: now,
         expiresAt: new Date(now.getTime() + days * 86_400_000),
@@ -332,12 +333,15 @@ export class ListingsService {
       return { status: updated.status, expiresAt: updated.expiresAt };
     }
     if (!renewable.includes(listing.status)) throw E.badRequest('errors.listing.invalidStatus');
-    await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.EXPIRED, soldAt: null } });
+    // une annonce « vendue » remise en ligne redevient disponible
+    await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.EXPIRED, soldAt: null, ...(listing.quantity < 1 ? { quantity: 1 } : {}) } });
     return this.publish(user, id, lang);
   }
 
   async archive(user: AuthUser, id: string) {
-    await this.owned(user.id, id);
+    const listing = await this.owned(user.id, id);
+    // archiver puis « remettre en ligne » aurait levé une suspension décidée par la modération
+    if (listing.status === ListingStatus.SUSPENDED) throw E.badRequest('errors.listing.invalidStatus');
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.ARCHIVED } });
     await this.quietly(this.saved.removeWantedAlert(user.id, id));
     return { status: ListingStatus.ARCHIVED };

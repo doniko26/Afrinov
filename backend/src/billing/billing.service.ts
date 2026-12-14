@@ -145,12 +145,15 @@ export class BillingService implements OnModuleInit {
     if (pending && dto.online) await this.prisma.subscription.update({ where: { id: pending.id }, data: { status: SubscriptionStatus.CANCELLED } });
 
     if (free) {
-      const sub = await this.createActive(user.id, plan.id, plan.durationDays, 0, plan.currencyCode, method, 'GRATUIT', null);
+      const sub = await this.createActive(user.id, plan.id, plan.durationDays, 0, plan.currencyCode, method, 'GRATUIT', null, false);
       return { ...sub, free: true };
     }
 
     let amount = toNumber(plan.price)!;
     if (dto.promoCode?.trim()) {
+      if (!dto.online && method === PaymentMethod.MOBILE_MONEY && !dto.paymentReference?.trim() && (await this.growth.quote(user.id, dto.promoCode, amount, plan.currencyCode)).finalAmount > 0) {
+        throw E.badRequest('errors.billing.referenceRequired');
+      }
       const applied = await this.growth.consume(user.id, dto.promoCode, amount, plan.currencyCode, 'SUBSCRIPTION');
       amount = applied.finalAmount;
       if (amount <= 0) {

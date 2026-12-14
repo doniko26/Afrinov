@@ -174,14 +174,14 @@ function Numbers({ commission, proMax, canEdit, onSave, saving }: { commission: 
   return (
     <Section title={t('monet.numbersTitle')}>
       <div className="space-y-4">
-        <div className="flex items-end gap-2">
-          <Field className="flex-1" label={t('monet.commission')} hint={t('monet.commissionHint')}>
+        <div className="flex flex-wrap items-end justify-end gap-2">
+          <Field className="min-w-0 flex-[1_1_10rem]" label={t('monet.commission')} hint={t('monet.commissionHint')}>
             <Input type="number" inputMode="decimal" min={0} max={100} step="0.5" value={c} disabled={!canEdit} onChange={(e) => setC(e.target.value)} />
           </Field>
           <Button small disabled={!canEdit || !cValid || Number(c) === commission} loading={saving} icon={<Save className="size-4" />} onClick={() => onSave('monetization.deliveryCommissionPct', Number(c))}>{t('common.save')}</Button>
         </div>
-        <div className="flex items-end gap-2">
-          <Field className="flex-1" label={t('monet.proMax')} hint={t('monet.proMaxHint')}>
+        <div className="flex flex-wrap items-end justify-end gap-2">
+          <Field className="min-w-0 flex-[1_1_10rem]" label={t('monet.proMax')} hint={t('monet.proMaxHint')}>
             <Input type="number" inputMode="numeric" min={1} value={m} disabled={!canEdit} onChange={(e) => setM(e.target.value)} />
           </Field>
           <Button small disabled={!canEdit || !mValid || Number(m) === proMax} loading={saving} icon={<Save className="size-4" />} onClick={() => onSave('monetization.freeProMaxActive', Number(m))}>{t('common.save')}</Button>

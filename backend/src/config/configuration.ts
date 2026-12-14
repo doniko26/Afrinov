@@ -24,6 +24,9 @@ function cloudinaryConfig() {
   };
 }
 
+/** Variable d'environnement sans les espaces ni les guillemets collés par erreur (`""` ou `"valeur"`). */
+const env = (name: string) => (process.env[name] ?? '').trim().replace(/^(["'])(.*)\1$/, '$2').trim();
+
 const configuration = () => ({
   env: process.env.NODE_ENV ?? 'development',
   port: parseInt(process.env.PORT ?? '4000', 10),
@@ -33,13 +36,16 @@ const configuration = () => ({
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
-  swaggerEnabled: (process.env.SWAGGER_ENABLED ?? 'true') === 'true',
+  // documentation interactive : ouverte en développement, fermée en production (SWAGGER_ENABLED=true pour la rouvrir)
+  swaggerEnabled: (process.env.SWAGGER_ENABLED ?? (process.env.NODE_ENV === 'production' || process.env.RENDER ? 'false' : 'true')) === 'true',
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET ?? '',
     accessTtl: process.env.JWT_ACCESS_TTL ?? '15m',
     refreshTtlDays: parseInt(process.env.JWT_REFRESH_TTL_DAYS ?? '30', 10),
   },
   tokenPepper: process.env.TOKEN_PEPPER ?? '',
+  // code par e-mail à la connexion des administrateurs : activé sauf si ADMIN_2FA=false (secours si les e-mails tombent en panne)
+  admin2fa: (process.env.ADMIN_2FA ?? 'true').trim().toLowerCase() !== 'false',
   google: {
     clientIds: (process.env.GOOGLE_CLIENT_IDS ?? '')
       .split(',')
@@ -61,23 +67,23 @@ const configuration = () => ({
     cloudinary: cloudinaryConfig(),
   },
   mail: {
-    host: process.env.SMTP_HOST ?? '',
-    port: parseInt(process.env.SMTP_PORT ?? '587', 10),
-    secure: (process.env.SMTP_SECURE ?? 'false') === 'true',
-    user: process.env.SMTP_USER ?? '',
-    pass: process.env.SMTP_PASS ?? '',
-    from: process.env.MAIL_FROM ?? 'ARDOLAND <no-reply@afrinov.com>',
+    host: env('SMTP_HOST'),
+    port: parseInt(env('SMTP_PORT') || '587', 10),
+    secure: env('SMTP_SECURE') === 'true',
+    user: env('SMTP_USER'),
+    pass: env('SMTP_PASS'),
+    from: env('MAIL_FROM') || 'ARDOLAND <no-reply@afrinov.com>',
     // Gmail via l'API HTTPS (port 443) : fonctionne sur Render gratuit, où le SMTP est bloqué
     gmail: {
-      clientId: process.env.GMAIL_CLIENT_ID ?? '',
-      clientSecret: process.env.GMAIL_CLIENT_SECRET ?? '',
-      refreshToken: process.env.GMAIL_REFRESH_TOKEN ?? '',
-      user: process.env.GMAIL_USER ?? '',
+      clientId: env('GMAIL_CLIENT_ID'),
+      clientSecret: env('GMAIL_CLIENT_SECRET'),
+      refreshToken: env('GMAIL_REFRESH_TOKEN'),
+      user: env('GMAIL_USER'),
     },
     // Brevo (secours, ou service principal) : clé API sans expiration, envoi en HTTPS
     brevo: {
-      apiKey: (process.env.BREVO_API_KEY ?? '').trim(),
-      sender: (process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || '').trim(),
+      apiKey: env('BREVO_API_KEY'),
+      sender: env('BREVO_SENDER_EMAIL') || env('GMAIL_USER'),
     },
   },
   sms: { driver: process.env.SMS_DRIVER ?? 'log' },

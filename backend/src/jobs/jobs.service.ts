@@ -116,7 +116,8 @@ export class JobsService {
     const saved = await this.storage.savePdf(file.buffer, `cv/${userId}`);
     const oldKey = this.storage.keyFromUrl(profile.cvUrl);
     await this.prisma.professionalProfile.update({ where: { userId }, data: { cvUrl: saved.url } });
-    if (oldKey) await this.storage.delete(oldKey);
+    // l'ancien fichier reste tant qu'une candidature déjà envoyée pointe dessus
+    if (oldKey && !(await this.prisma.jobApplication.count({ where: { applicantId: userId, cvUrl: profile.cvUrl } }))) await this.storage.delete(oldKey);
     return { cvUrl: this.storage.documentUrl(saved.url) };
   }
 
@@ -153,8 +154,8 @@ export class JobsService {
       }),
       this.prisma.professionalProfile.count({ where }),
     ]);
-    // quand l'accès aux talents est payant, les entreprises sans offre Recruteur ne voient pas les CV
-    const unlocked = await this.billing.canAccessTalents(viewer);
+    // un CV contient téléphone et adresse : jamais pour un visiteur anonyme ; si l'accès est payant, offre Recruteur requise
+    const unlocked = Boolean(viewer) && (await this.billing.canAccessTalents(viewer));
     return paginate(rows.map((r) => this.present(r, false, unlocked)), total, q.page, q.limit);
   }
 
@@ -163,7 +164,7 @@ export class JobsService {
     const p = await this.prisma.professionalProfile.findUnique({ where: { id }, include: PROFILE_INCLUDE });
     if (!p || (!p.isPublic && p.userId !== viewerId)) throw E.notFound();
     if (p.userId !== viewerId) await this.prisma.professionalProfile.update({ where: { id }, data: { viewCount: { increment: 1 } } });
-    const unlocked = p.userId === viewerId || (await this.billing.canAccessTalents(viewer));
+    const unlocked = Boolean(viewer) && (p.userId === viewerId || (await this.billing.canAccessTalents(viewer)));
     return this.present(p, p.userId === viewerId, unlocked);
   }
 
@@ -228,7 +229,7 @@ export class JobsService {
 
   async setStatus(user: AuthUser, applicationId: string, status: ApplicationStatus) {
     const app = await this.prisma.jobApplication.findUnique({ where: { id: applicationId }, include: { listing: true, applicant: { select: { locale: true } } } });
-    if (!app || app.listing.sellerId !== user.id) throw E.notFound('errors.job.notFound');
+    if (!app || app.listing.sellerId !== user.id || app.status === ApplicationStatus.WITHDRAWN) throw E.notFound('errors.job.notFound');
     const updated = await this.prisma.jobApplication.update({ where: { id: applicationId }, data: { status } });
     const lang = app.applicant.locale as Lang;
     await this.notifications.notify({

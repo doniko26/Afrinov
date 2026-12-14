@@ -49,7 +49,16 @@ function ConversationRow({ c, index }: { c: Conversation; index: number }) {
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).springify().damping(18)}>
       <PressableScale onPress={() => router.push(`/chat/${c.id}`)} scaleTo={0.98} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, borderRadius: radius.lg, padding: 14 }, shadow.soft]}>
-        <Avatar name={c.other.displayName} url={c.other.avatarUrl} size={54} online={c.other.isOnline} />
+        {c.listing?.thumbUrl ? (
+          <View style={{ width: 60, height: 60 }}>
+            <Image source={{ uri: c.listing.thumbUrl }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="cover" />
+            <View style={{ position: 'absolute', right: 0, bottom: 0, borderWidth: 2, borderColor: colors.white, borderRadius: 16 }}>
+              <Avatar name={c.other.displayName} url={c.other.avatarUrl} size={28} online={c.other.isOnline} />
+            </View>
+          </View>
+        ) : (
+          <Avatar name={c.other.displayName} url={c.other.avatarUrl} size={56} online={c.other.isOnline} />
+        )}
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <AppText variant="title" numberOfLines={1} style={{ flex: 1 }}>{c.other.displayName}</AppText>
@@ -67,7 +76,6 @@ function ConversationRow({ c, index }: { c: Conversation; index: number }) {
             ) : null}
           </View>
         </View>
-        {c.listing?.thumbUrl ? <Image source={{ uri: c.listing.thumbUrl }} style={{ width: 52, height: 52, borderRadius: 12 }} contentFit="cover" /> : null}
       </PressableScale>
     </Animated.View>
   );

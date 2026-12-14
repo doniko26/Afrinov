@@ -29,13 +29,17 @@
       "googleInvalid": "Connexion Google invalide",
       "wrongPassword": "Mot de passe actuel incorrect",
       "noPassword": "Ce compte utilise la connexion Google",
-      "phoneNotVerified": "Confirmez votre numéro de téléphone pour publier"
+      "phoneNotVerified": "Confirmez votre numéro de téléphone pour publier",
+      "adminOnly": "Ce compte n'a pas accès à l'administration",
+      "adminCodeLimit": "Trop de codes ou d’essais. Réessayez dans une heure."
     },
     "user": {
       "notFound": "Utilisateur introuvable",
       "cannotTargetSelf": "Action impossible sur votre propre compte",
       "protected": "Ce compte est protégé",
-      "shopSlugTaken": "Ce nom de boutique est déjà pris"
+      "shopSlugTaken": "Ce nom de boutique est déjà pris",
+      "hasActiveOrders": "Des commandes, paiements ou courses sont en cours : terminez-les (ou attendez le remboursement / versement) avant de supprimer le compte.",
+      "staffDelete": "Ce compte a un rôle de gestion : retirez-le avant de supprimer le compte."
     },
     "listing": {
       "notFound": "Annonce introuvable",
@@ -82,7 +86,8 @@
       "invalidTransition": "Action impossible pour cette livraison",
       "invalidCode": "Code de livraison incorrect",
       "notCourier": "Vous n'êtes pas livreur validé",
-      "alreadyExists": "Une livraison existe déjà pour cette commande"
+      "alreadyExists": "Une livraison existe déjà pour cette commande",
+      "codeLocked": "Trop d’essais : demandez un nouveau code au destinataire (bouton « Renvoyer le code »)."
     },
     "courier": {
       "notFound": "Livreur introuvable",
@@ -336,6 +341,10 @@
       "handedOver": {
         "title": "Remise confirmée",
         "body": "Commande {ref} : le vendeur a confirmé la remise. Signalez un problème sous peu, sinon les fonds lui seront versés."
+      },
+      "paidAfterCancel": {
+        "title": "Paiement reçu après annulation",
+        "body": "La commande {ref} était annulée : votre argent est conservé et vous sera remboursé."
       }
     },
     "delivery": {
@@ -600,6 +609,10 @@
         "SAVED_SEARCH": "Soyez parmi les premiers à contacter le vendeur : les bonnes affaires partent vite.",
         "SYSTEM": "Retrouvez toutes vos notifications dans l'application."
       }
+    },
+    "adminLogin": {
+      "subject": "Votre code de connexion administrateur",
+      "body": "Votre code de connexion à l'administration est {code}. Il expire dans {minutes} minutes. Demande faite depuis {device} (IP {ip}). Si ce n'est pas vous, changez immédiatement votre mot de passe."
     }
   },
   "sms": {

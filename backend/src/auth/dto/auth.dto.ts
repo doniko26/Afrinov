@@ -69,6 +69,13 @@ export class LoginDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(200) password: string;
 }
 
+export class AdminLoginDto extends LoginDto {
+  @ApiPropertyOptional({ description: 'Code reçu par e-mail (2e étape)' })
+  @IsOptional()
+  @Matches(/^\d{6}$/)
+  code?: string;
+}
+
 export class GoogleLoginDto {
   @ApiProperty({ description: 'ID token renvoyé par Google Sign-In' })
   @IsString()

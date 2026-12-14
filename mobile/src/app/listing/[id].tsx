@@ -351,6 +351,7 @@ export default function ListingScreen() {
             {l.contact.allowMessages ? (
               <View style={{ flex: 1 }}>
                 <Button
+                  compact={Boolean(canBuy)}
                   variant={canBuy ? 'secondary' : 'primary'}
                   icon="message-text-outline"
                   label={canBuy ? t('messages.title') : wanted ? t('listing.haveIt') : t('listing.message')}
@@ -359,7 +360,7 @@ export default function ListingScreen() {
               </View>
             ) : null}
             {canBuy ? (
-              <View style={{ flex: 1 }}><Button icon={l.type === 'RENT' ? 'home-clock-outline' : 'cart-outline'} label={l.type === 'RENT' ? t('diaspora.rentCta') : t('listing.buy')} onPress={() => requireAuth(() => router.push(`/checkout/${l.id}`))} /></View>
+              <View style={{ flex: 1 }}><Button compact icon={l.type === 'RENT' ? 'home-clock-outline' : 'cart-outline'} label={l.type === 'RENT' ? t('diaspora.rentCta') : t('listing.buy')} onPress={() => requireAuth(() => router.push(`/checkout/${l.id}`))} /></View>
             ) : null}
           </>
         )}

@@ -52,6 +52,7 @@ enum OtpPurpose {
   EMAIL_VERIFICATION
   PHONE_VERIFICATION
   PASSWORD_RESET
+  ADMIN_LOGIN // 2e facteur à la connexion à l'administration
 }
 
 enum ListingType {
@@ -578,6 +579,7 @@ model Session {
   expiresAt  DateTime
   revokedAt  DateTime?
   replacedAt DateTime?
+  mfaAt      DateTime? // code e-mail validé : seule une telle session porte les droits d'administration
   createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -121,8 +121,8 @@ export default function Home() {
           {/* Carte "Publier" */}
           <Animated.View entering={FadeInDown.delay(120).springify()}>
             <PressableScale onPress={() => router.navigate('/publish')} scaleTo={0.98} style={[{ backgroundColor: colors.white, borderRadius: radius.lg, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', padding: 14, gap: 4 }, shadow.card]}>
-              <View style={{ width: 130, height: 100, marginLeft: -16 }}>
-                <Illustration kind="publish" size={150} />
+              <View style={{ width: 100, height: 84, marginLeft: -12 }}>
+                <Illustration kind="publish" size={116} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
                 <AppText variant="title" style={{ fontSize: 19, lineHeight: 24, fontFamily: 'Nunito_800ExtraBold' }}>{t('home.publishTitle')}</AppText>
@@ -145,15 +145,15 @@ export default function Home() {
                     <AppText variant="small" color="rgba(255,255,255,0.92)">{t('pros.hubBody')}</AppText>
                   </View>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {(['water-pump', 'flash-outline', 'saw-blade', 'content-cut', 'car-wrench'] as const).map((ic) => (
-                      <View key={ic} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {(['water-pump', 'flash-outline', 'saw-blade', 'content-cut'] as const).map((ic) => (
+                      <View key={ic} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
                         <MaterialCommunityIcons name={ic} size={18} color={colors.white} />
                       </View>
                     ))}
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, marginLeft: 'auto' }}>
                     <AppText variant="smallStrong" color={colors.primaryDark}>{t('pros.hubCta')}</AppText>
                     <MaterialCommunityIcons name="arrow-right" size={16} color={colors.primaryDark} />
                   </View>

@@ -19,8 +19,14 @@ export function resolveCurrency(req: Request): string | undefined {
   return /^[A-Z]{3}$/.test(value) ? value : undefined;
 }
 
+/**
+ * Adresse du client, sans faire confiance à ce que le client écrit lui-même.
+ * `X-Forwarded-For` peut être inventé (Render ne fait qu'ajouter à la liste) : on ne le lit donc jamais.
+ * Sur Render (derrière Cloudflare), `CF-Connecting-IP` est réécrit par Cloudflare ; ailleurs on prend `req.ip`
+ * (calculé par Express selon « trust proxy »).
+ */
 export function clientIp(req: Request): string | undefined {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.length) return fwd.split(',')[0].trim();
+  const cf = process.env.RENDER ? req.headers['cf-connecting-ip'] : undefined;
+  if (typeof cf === 'string' && cf.length) return cf.trim();
   return req.ip ?? undefined;
 }

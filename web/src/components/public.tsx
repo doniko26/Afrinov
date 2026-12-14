@@ -35,6 +35,9 @@ export function PublicShell({ lang, children }: { lang: Lang; children: ReactNod
   );
 }
 
+/** Sur les cartes étroites, la devise peut passer à la ligne (le montant, lui, reste d'un bloc). */
+export const wrapCurrency = (s: string) => s.replace(/(\d)[\u00a0\u202f](?=\D)/, '$1 ');
+
 /** Grille de cartes d'annonces (cliquables, animées au survol). */
 export function ListingGrid({ items, lang }: { items: PublicCard[]; lang: Lang }) {
   if (!items.length) return <p className="rounded-card bg-white p-8 text-center text-ink-soft shadow-card">{pt(lang, 'empty')}</p>;
@@ -54,11 +57,11 @@ export function ListingGrid({ items, lang }: { items: PublicCard[]; lang: Lang }
                 {l.badges.urgent ? <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] font-extrabold text-white shadow">URGENT</span> : null}
               </div>
             </div>
-            <div className="p-3">
+            <div className="p-2.5 sm:p-3">
               <div className="line-clamp-2 text-sm font-bold text-ink-strong">{l.title}</div>
-              <div className="mt-1 text-base font-extrabold text-navy">{l.type === 'WANTED'
+              <div className="mt-1 text-sm font-extrabold leading-tight text-navy sm:text-base">{wrapCurrency(l.type === 'WANTED'
                 ? l.price ? `${pt(lang, 'budget')} : ${formatMoney(l.price.amount, l.price.currency, lang)}` : pt(lang, 'budgetOpen')
-                : l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '—'}</div>
+                : l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '—')}</div>
               <div className="mt-0.5 truncate text-xs text-ink-soft">{[l.city?.name, l.category.name].filter(Boolean).join(' · ')}</div>
             </div>
           </Link>

@@ -33,6 +33,9 @@ const PALETTE: Record<Variant, { bg: string; fg: string; border?: string; shadow
 export function Button({ label, onPress, variant = 'primary', icon, loading, disabled, small, compact, style, full = true }: Props) {
   const p = PALETTE[variant];
   const inactive = disabled || loading;
+  // libellé long (montant, statut…) : police plus petite et deux lignes possibles, jamais « … »
+  const long = full && label.length > 22;
+  const height = small ? 42 : compact ? 50 : 54;
   return (
     <PressableScale
       onPress={inactive ? undefined : onPress}
@@ -41,8 +44,10 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={[
         {
-          height: small ? 42 : compact ? 50 : 54,
-          paddingHorizontal: compact ? 12 : small ? 16 : 24,
+          minHeight: height,
+          height: long ? undefined : height,
+          paddingVertical: long ? 6 : 0,
+          paddingHorizontal: compact || long ? 12 : small ? 16 : 24,
           borderRadius: radius.pill,
           backgroundColor: p.bg,
           alignItems: 'center',
@@ -67,11 +72,11 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
           <AppText
             variant={small ? 'smallStrong' : 'title'}
             color={p.fg}
-            numberOfLines={1}
+            numberOfLines={long ? 2 : 1}
             adjustsFontSizeToFit={full}
             minimumFontScale={0.7}
             maxFontSizeMultiplier={1.15}
-            style={[{ fontFamily: 'Nunito_800ExtraBold', flexShrink: 1 }, compact ? { fontSize: 15, lineHeight: 20 } : null]}
+            style={[{ fontFamily: 'Nunito_800ExtraBold', flexShrink: 1, textAlign: 'center' }, compact || (long && !small) ? { fontSize: 15, lineHeight: 20 } : null]}
           >
             {label}
           </AppText>

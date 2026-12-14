@@ -28,6 +28,9 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
   const bg = item.category.color ?? pastelFor(item.category.slug);
   const applied = Boolean(item.myApplication);
   const wanted = item.type === 'WANTED';
+  const price = formatListingPrice(lang, item.type, item.price, item.priceUnit, item.displayPrice);
+  // deux colonnes sur petit écran : un grand montant réduit sa police et passe à la ligne au lieu d'être coupé
+  const priceSize = price.length > 16 ? 14.5 : price.length > 13 ? 15.5 : 17;
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 60).springify().damping(17)} style={{ width }}>
       <PressableScale onPress={() => router.push(`/listing/${item.id}`)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={item.title}>
@@ -72,7 +75,7 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
         </View>
         <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2, opacity: applied ? 0.6 : 1 }}>
           <AppText variant="bodyStrong" numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>{item.title}</AppText>
-          <AppText variant="price" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{formatListingPrice(lang, item.type, item.price, item.priceUnit, item.displayPrice)}</AppText>
+          <AppText variant="price" numberOfLines={2} style={{ fontSize: priceSize, lineHeight: priceSize + 5 }}>{price}</AppText>
           {item.highlights.length ? (
             <AppText variant="caption" color={colors.inkSoft} numberOfLines={1}>
               {item.highlights.slice(0, 3).map((h) => h.display).join(' · ')}

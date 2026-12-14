@@ -2,6 +2,7 @@
 import { Eye, EyeOff, Loader2, Lock, Mail, ServerOff, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { CodeStep, type CodeChallenge } from './code-step';
 import { LangMenu } from '@/components/header-tools';
 import { LegalLinks } from '@/components/legal';
 import { Logo } from '@/components/logo';
@@ -21,32 +22,43 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [challenge, setChallenge] = useState<CodeChallenge | null>(null);
   const apiState = useApiWakeup();
 
   useEffect(() => {
     if (hydrated && tokens) router.replace('/dashboard');
   }, [hydrated, tokens, router]);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  /** Étape 1 sans `code` (envoi de l'e-mail), étape 2 avec. Renvoie faux en cas d'échec. */
+  async function signIn(code?: string): Promise<boolean> {
     setBusy(true);
     try {
-      const res = await api<{ user: Me; tokens: Tokens }>('/auth/login', { method: 'POST', body: { email: email.trim(), password }, auth: false });
-      // rien n'est enregistré tant que les droits d'administration ne sont pas confirmés
-      const token = res.tokens.accessToken;
-      const me = await api<Me>('/me', { token });
+      const res = await api<CodeChallenge | { user: Me; tokens: Tokens }>('/auth/admin/login', { method: 'POST', body: { email: email.trim(), password, code }, auth: false });
+      if ('codeRequired' in res) {
+        setChallenge(res);
+        return true;
+      }
+      // les droits sont relus avec la session ouverte avant d'enregistrer quoi que ce soit
+      const me = await api<Me>('/me', { token: res.tokens.accessToken });
       if (!me.permissions?.length) {
-        api('/auth/logout', { method: 'POST', body: { refreshToken: res.tokens.refreshToken }, token }).catch(() => undefined);
+        api('/auth/logout', { method: 'POST', body: { refreshToken: res.tokens.refreshToken }, token: res.tokens.accessToken }).catch(() => undefined);
         toast.error(t('login.forbidden'));
-        return;
+        return false;
       }
       useAuth.getState().setSession(res.tokens, me);
       router.replace('/dashboard');
+      return true;
     } catch (err) {
       toast.error(errorText(err, t('common.error')));
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void signIn();
   }
 
   return (
@@ -74,31 +86,35 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={submit} className="space-y-4 rounded-[28px] border border-line bg-white p-6 shadow-card sm:p-8">
-          <h2 className="text-xl font-extrabold text-ink-strong">{t('login.title')}</h2>
-          <Field label={t('login.email')}>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
-              <Input type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="pl-12" placeholder="admin@afrinov.com" />
-            </div>
-          </Field>
-          <Field label={t('login.password')}>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
-              <Input type={show ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-12 pr-12" />
-              <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? t('login.hide') : t('login.show')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-blob">
-                {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-              </button>
-            </div>
-          </Field>
-          <Button type="submit" loading={busy} className="w-full" disabled={!email || !password}>
-            {t('login.submit')}
-          </Button>
-          <p className="flex items-center justify-center gap-2 text-center text-xs font-semibold text-ink-soft">
-            <ShieldCheck className="size-4 shrink-0 text-success" />
-            {t('login.secure')}
-          </p>
-        </form>
+        {challenge ? (
+          <CodeStep challenge={challenge} busy={busy} onVerify={(code) => signIn(code)} onResend={async () => void (await signIn())} onBack={() => setChallenge(null)} />
+        ) : (
+          <form onSubmit={submit} className="space-y-4 rounded-[28px] border border-line bg-white p-6 shadow-card sm:p-8">
+            <h2 className="text-xl font-extrabold text-ink-strong">{t('login.title')}</h2>
+            <Field label={t('login.email')}>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
+                <Input type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="pl-12" placeholder="nom@exemple.com" />
+              </div>
+            </Field>
+            <Field label={t('login.password')}>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" />
+                <Input type={show ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-12 pr-12" />
+                <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? t('login.hide') : t('login.show')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-blob">
+                  {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                </button>
+              </div>
+            </Field>
+            <Button type="submit" loading={busy} className="w-full" disabled={!email || !password}>
+              {t('login.submit')}
+            </Button>
+            <p className="flex items-center justify-center gap-2 text-center text-xs font-semibold text-ink-soft">
+              <ShieldCheck className="size-4 shrink-0 text-success" />
+              {t('login.secure')}
+            </p>
+          </form>
+        )}
 
         <div className="mt-5 flex justify-center">{hydrated ? <LangMenu placement="up" /> : null}</div>
         <LegalLinks className="mt-4" />

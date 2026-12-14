@@ -50,6 +50,18 @@ const ORDER_INCLUDE = {
 
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 
+/** Changements d'état autorisés depuis l'administration (le web propose la même liste). */
+const ADMIN_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ['CANCELLED', 'REJECTED'],
+  ACCEPTED: ['IN_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'DISPUTED'],
+  IN_DELIVERY: ['DELIVERED', 'COMPLETED', 'CANCELLED', 'DISPUTED'],
+  DELIVERED: ['COMPLETED', 'CANCELLED', 'DISPUTED'],
+  DISPUTED: ['DELIVERED', 'COMPLETED', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+  REJECTED: [],
+};
+
 @Injectable()
 export class OrdersService implements OnModuleInit {
   private readonly logger = new Logger(OrdersService.name);
@@ -110,6 +122,11 @@ export class OrdersService implements OnModuleInit {
       deliveryPhone = normalizePhone(dto.deliveryPhone, country.dialCode);
     }
 
+    const block = await this.prisma.userBlock.findFirst({
+      where: { OR: [{ blockerId: buyer.id, blockedId: listing.sellerId }, { blockerId: listing.sellerId, blockedId: buyer.id }] },
+    });
+    if (block) throw E.forbidden('errors.message.blocked');
+
     let unitPrice = new Prisma.Decimal(listing.priceAmount);
     if (dto.offerMessageId) {
       const offer = await this.prisma.message.findUnique({ where: { id: dto.offerMessageId }, include: { conversation: true } });
@@ -122,6 +139,9 @@ export class OrdersService implements OnModuleInit {
         offer.offerAmount !== null &&
         offer.offerCurrency === listing.currencyCode;
       if (!valid) throw E.badRequest('errors.order.offerInvalid');
+      // le prix négocié vaut pour une commande : pas de seconde commande tant que la première est en cours ou terminée
+      const used = await this.prisma.order.count({ where: { offerMessageId: dto.offerMessageId, status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REJECTED] } } });
+      if (used) throw E.badRequest('errors.order.offerInvalid');
       unitPrice = new Prisma.Decimal(offer!.offerAmount!);
     }
 
@@ -178,13 +198,14 @@ export class OrdersService implements OnModuleInit {
     const payoutAccountId = order.isDiaspora ? await this.diaspora.resolvePayoutAccount(seller.id, dto.payoutAccountId) : undefined;
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const listing = await tx.listing.findUniqueOrThrow({ where: { id: order.listingId } });
-      if (listing.quantity < order.quantity || listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.order.outOfStock');
-      const remaining = listing.quantity - order.quantity;
-      await tx.listing.update({
-        where: { id: listing.id },
-        data: { quantity: remaining, ...(remaining === 0 ? { status: ListingStatus.SOLD, soldAt: new Date() } : {}) },
+      // mises à jour conditionnelles : deux acceptations simultanées ne peuvent ni survendre ni compter deux fois
+      await this.claim(tx, id, [OrderStatus.PENDING], { status: OrderStatus.ACCEPTED });
+      const taken = await tx.listing.updateMany({
+        where: { id: order.listingId, status: ListingStatus.ACTIVE, quantity: { gte: order.quantity } },
+        data: { quantity: { decrement: order.quantity } },
       });
+      if (!taken.count) throw E.badRequest('errors.order.outOfStock');
+      await tx.listing.updateMany({ where: { id: order.listingId, quantity: 0 }, data: { status: ListingStatus.SOLD, soldAt: new Date() } });
       return tx.order.update({
         where: { id },
         data: {
@@ -208,11 +229,8 @@ export class OrdersService implements OnModuleInit {
     const order = await this.get(id);
     if (order.sellerId !== seller.id) throw E.forbidden();
     if (order.status !== OrderStatus.PENDING) throw E.badRequest('errors.order.invalidTransition');
-    const updated = await this.prisma.order.update({
-      where: { id },
-      data: { status: OrderStatus.REJECTED, cancelReason: reason, cancelledAt: new Date() },
-      include: ORDER_INCLUDE,
-    });
+    await this.claim(this.prisma, id, [OrderStatus.PENDING], { status: OrderStatus.REJECTED, cancelReason: reason, cancelledAt: new Date() });
+    const updated = await this.get(id);
     await this.emit(updated, 'order.rejected', updated.buyerId);
     return this.present(updated, seller.id);
   }
@@ -226,6 +244,7 @@ export class OrdersService implements OnModuleInit {
     if (!allowed.includes(order.status)) throw E.badRequest('errors.order.invalidTransition');
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.claim(tx, id, [order.status], { status: OrderStatus.CANCELLED });
       if (order.status === OrderStatus.ACCEPTED) await this.restoreStock(tx, order);
       if (order.delivery) {
         const cancellable: DeliveryStatus[] = [DeliveryStatus.OPEN, DeliveryStatus.REQUESTED, DeliveryStatus.ASSIGNED];
@@ -294,7 +313,8 @@ export class OrdersService implements OnModuleInit {
     const isSeller = order.sellerId === user.id;
     if (!isBuyer && !isSeller) throw E.forbidden();
     if (order.isProtected) throw E.forbidden('errors.escrow.managedByPlatform');
-    if (isBuyer && dto.paymentStatus !== PaymentStatus.PENDING) throw E.forbidden();
+    if (isBuyer && (dto.paymentStatus !== PaymentStatus.PENDING || order.paymentStatus === PaymentStatus.PAID)) throw E.forbidden();
+    if (order.status === OrderStatus.CANCELLED || order.status === OrderStatus.REJECTED) throw E.badRequest('errors.order.invalidTransition');
     const updated = await this.prisma.order.update({
       where: { id },
       data: { paymentStatus: dto.paymentStatus, paymentReference: dto.paymentReference ?? order.paymentReference },
@@ -338,14 +358,24 @@ export class OrdersService implements OnModuleInit {
 
   async adminSetStatus(actor: AuthUser, id: string, status: OrderStatus, note?: string) {
     const order = await this.get(id);
+    // une commande terminée, annulée ou refusée ne revient pas en arrière (argent et stock déjà réglés)
+    if (!ADMIN_TRANSITIONS[order.status].includes(status)) throw E.badRequest('errors.order.invalidTransition');
     let updated: OrderRow;
     if (status === OrderStatus.COMPLETED) {
+      this.assertFundsHeld(order);
       await this.complete(order, actor.id);
       updated = await this.get(id);
     } else {
       updated = await this.prisma.$transaction(async (tx) => {
         const stockHeld: OrderStatus[] = [OrderStatus.ACCEPTED, OrderStatus.IN_DELIVERY, OrderStatus.DELIVERED, OrderStatus.DISPUTED];
         const releases: OrderStatus[] = [OrderStatus.CANCELLED, OrderStatus.REJECTED];
+        await this.claim(tx, id, [order.status], { status });
+        if (releases.includes(status)) {
+          await tx.deliveryRequest.updateMany({
+            where: { orderId: id, status: { in: [DeliveryStatus.OPEN, DeliveryStatus.REQUESTED, DeliveryStatus.ASSIGNED] } },
+            data: { status: DeliveryStatus.CANCELLED, cancelledAt: new Date(), cancelReason: note },
+          });
+        }
         if (stockHeld.includes(order.status) && releases.includes(status)) await this.restoreStock(tx, order);
         return tx.order.update({ where: { id }, data: { status, ...(releases.includes(status) ? { cancelledAt: new Date(), cancelReason: note } : {}) }, include: ORDER_INCLUDE });
       });
@@ -364,8 +394,16 @@ export class OrdersService implements OnModuleInit {
       include: ORDER_INCLUDE,
       take: 500,
     });
-    for (const o of rows) await this.complete(o, null);
+    for (const o of rows) await this.complete(o, null).catch(() => undefined);
     return rows.length;
+  }
+
+  /** Appelé par le module livraison : course échouée après retrait → la commande redevient « acceptée » (on peut relancer un livreur). */
+  async onCourierFailed(orderId: string): Promise<void> {
+    const res = await this.prisma.order.updateMany({ where: { id: orderId, status: OrderStatus.IN_DELIVERY }, data: { status: OrderStatus.ACCEPTED } });
+    if (!res.count) return;
+    const order = await this.get(orderId);
+    this.realtime.emitToUsers([order.buyerId, order.sellerId], 'order:updated', this.present(order));
   }
 
   /** Appelé par le module livraison quand le livreur valide le code. */
@@ -456,6 +494,12 @@ export class OrdersService implements OnModuleInit {
       data: { paymentStatus: PaymentStatus.PAID, escrowStatus: EscrowStatus.HELD, heldAt: new Date(), paymentReference: payin?.transactionId ?? order.paymentReference },
       include: ORDER_INCLUDE,
     });
+    // commande annulée pendant le paiement : l'argent reste bloqué (à rembourser), le vendeur ne doit surtout pas expédier
+    if (updated.status === OrderStatus.CANCELLED || updated.status === OrderStatus.REJECTED) {
+      this.realtime.emitToUsers([updated.buyerId, updated.sellerId], 'order:updated', this.present(updated));
+      await this.notifications.notify({ userId: updated.buyerId, type: NotificationType.ORDER, key: 'order.paidAfterCancel', params: { ref: updated.reference }, data: { orderId } });
+      return;
+    }
     await this.emit(updated, 'order.escrowHeld', updated.sellerId);
     await this.notifications.notify({ userId: updated.buyerId, type: NotificationType.ORDER, key: updated.isDiaspora ? 'order.diasporaPaid' : 'order.escrowPaid', params: { ref: updated.reference }, data: { orderId } });
   }
@@ -481,10 +525,15 @@ export class OrdersService implements OnModuleInit {
       take: 200,
     });
     for (const o of rows) {
-      const updated = await this.prisma.$transaction(async (tx) => {
-        await this.restoreStock(tx, o);
-        return tx.order.update({ where: { id: o.id }, data: { status: OrderStatus.CANCELLED, cancelledAt: new Date(), cancelReason: 'Paiement non effectué à temps' }, include: ORDER_INCLUDE });
-      });
+      const updated = await this.prisma
+        .$transaction(async (tx) => {
+          // entre-temps payée, expédiée ou annulée : on ne touche à rien
+          const res = await tx.order.updateMany({ where: { id: o.id, status: OrderStatus.ACCEPTED, escrowStatus: null }, data: { status: OrderStatus.CANCELLED } });
+          if (!res.count) return null;
+          await this.restoreStock(tx, o);
+          return tx.order.update({ where: { id: o.id }, data: { cancelledAt: new Date(), cancelReason: 'Paiement non effectué à temps' }, include: ORDER_INCLUDE });
+        });
+      if (!updated) continue;
       await this.emit(updated, 'order.cancelled', updated.sellerId);
       await this.notifications.notify({ userId: updated.buyerId, type: NotificationType.ORDER, key: 'order.cancelled', params: { ref: updated.reference, listing: updated.listing.title }, data: { orderId: updated.id } });
     }
@@ -520,9 +569,10 @@ export class OrdersService implements OnModuleInit {
     if (!ok) throw E.badRequest('errors.diaspora.handoverInvalid', { left: Math.max(HANDOVER_MAX_ATTEMPTS - order.handoverAttempts - 1, 0) });
     const hours = (await this.settings.number('diaspora.releaseDelayHours')) || 24;
     const now = new Date();
+    await this.claim(this.prisma, id, [OrderStatus.ACCEPTED], { status: OrderStatus.DELIVERED });
     const updated = await this.prisma.order.update({
       where: { id },
-      data: { status: OrderStatus.DELIVERED, deliveredAt: now, handoverAt: now, releaseAfter: new Date(now.getTime() + hours * 3_600_000) },
+      data: { deliveredAt: now, handoverAt: now, releaseAfter: new Date(now.getTime() + hours * 3_600_000) },
       include: ORDER_INCLUDE,
     });
     await this.audit.log({ actorId: seller.id, action: 'order.handover', entityType: 'Order', entityId: id });
@@ -537,7 +587,7 @@ export class OrdersService implements OnModuleInit {
       include: ORDER_INCLUDE,
       take: 200,
     });
-    for (const o of rows) await this.complete(o, null);
+    for (const o of rows) await this.complete(o, null).catch(() => undefined);
     return rows.length;
   }
 
@@ -644,10 +694,11 @@ export class OrdersService implements OnModuleInit {
 
   // ---------------------------------------------------------------- interne
   private async complete(order: OrderRow, actorId: string | null) {
+    // réservation : deux confirmations simultanées (acheteur + planificateur) ne libèrent les fonds qu'une fois
+    await this.claim(this.prisma, order.id, [order.status], { status: OrderStatus.COMPLETED });
     const updated = await this.prisma.order.update({
       where: { id: order.id },
       data: {
-        status: OrderStatus.COMPLETED,
         completedAt: new Date(),
         deliveredAt: order.deliveredAt ?? new Date(),
         ...(order.paymentMethod === PaymentMethod.CASH_ON_DELIVERY && order.paymentStatus === PaymentStatus.UNPAID
@@ -680,9 +731,16 @@ export class OrdersService implements OnModuleInit {
   }
 
   private async transition(order: OrderRow, status: OrderStatus, key: string, notifyUserId: string, actorId: string | null, extra: Prisma.OrderUpdateInput = {}) {
-    const updated = await this.prisma.order.update({ where: { id: order.id }, data: { status, ...extra }, include: ORDER_INCLUDE });
+    await this.claim(this.prisma, order.id, [order.status], { status });
+    const updated = await this.prisma.order.update({ where: { id: order.id }, data: extra, include: ORDER_INCLUDE });
     await this.emit(updated, key, notifyUserId);
     return this.present(updated, actorId ?? undefined);
+  }
+
+  /** Change l'état seulement s'il est encore celui attendu (protège des actions simultanées). */
+  private async claim(db: Prisma.TransactionClient, id: string, from: OrderStatus[], data: Prisma.OrderUpdateManyMutationInput): Promise<void> {
+    const res = await db.order.updateMany({ where: { id, status: { in: from } }, data });
+    if (!res.count) throw E.conflict('errors.order.invalidTransition');
   }
 
   private async restoreStock(tx: Prisma.TransactionClient, order: Order) {

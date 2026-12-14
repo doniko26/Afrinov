@@ -208,7 +208,7 @@ export class AdminRolesController {
   @RequirePermissions(PERMISSIONS.ROLES_MANAGE)
   @Put()
   async upsert(@Body() dto: UpsertRoleDto, @CurrentUser() user: AuthUser) {
-    const role = await this.roles.upsert(dto);
+    const role = await this.roles.upsert(dto, user);
     await this.audit.log({ actorId: user.id, action: 'role.upsert', entityType: 'Role', entityId: role?.id, metadata: { ...dto } });
     return role;
   }

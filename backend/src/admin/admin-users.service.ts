@@ -7,6 +7,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.service';
 import { StorageService } from '../storage/storage.service';
 import { UsersService } from '../users/users.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { VerificationService } from '../verification/verification.service';
 import { E } from '../common/errors';
 import { SYSTEM_ROLES } from '../common/constants/permissions';
@@ -25,6 +26,7 @@ export class AdminUsersService {
     private readonly storage: StorageService,
     private readonly users: UsersService,
     private readonly verification: VerificationService,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   async list(q: AdminUsersDto) {
@@ -99,6 +101,7 @@ export class AdminUsersService {
     await this.prisma.user.update({ where: { id }, data: { status: UserStatus.SUSPENDED, statusReason: reason, suspendedUntil } });
     await this.tokens.revokeAll(id);
     this.access.invalidate(id);
+    this.realtime.disconnectUser(id);
     await this.audit.log({ actorId: actor.id, action: 'user.suspend', entityType: 'User', entityId: id, metadata: { reason, until } });
     await this.notifications.notify({ userId: id, type: NotificationType.ACCOUNT, key: 'account.suspended', params: { reason } });
     return { status: UserStatus.SUSPENDED, suspendedUntil };
@@ -130,6 +133,7 @@ export class AdminUsersService {
     ]);
     await this.tokens.revokeAll(id);
     this.access.invalidate(id);
+    this.realtime.disconnectUser(id);
     await this.audit.log({ actorId: actor.id, action: 'user.ban', entityType: 'User', entityId: id, metadata: { reason } });
     return { status: UserStatus.BANNED };
   }
@@ -158,8 +162,10 @@ export class AdminUsersService {
     const target = await this.prisma.user.findUnique({ where: { id }, include: { roles: { include: { role: true } } } });
     if (!target) throw E.notFound('errors.user.notFound');
     if (target.roles.some((r) => r.role.key === SYSTEM_ROLES.SUPER_ADMIN) && !isSuper) throw E.forbidden('errors.user.protected');
-    const roles = await this.prisma.role.findMany({ where: { key: { in: roleKeys } } });
+    const roles = await this.prisma.role.findMany({ where: { key: { in: roleKeys } }, include: { permissions: { include: { permission: true } } } });
     if (roles.length !== new Set(roleKeys).size) throw E.notFound('errors.role.notFound');
+    // on ne peut pas donner (ni s'approprier par un complice) plus de droits qu'on n'en a soi-même
+    if (!isSuper && roles.some((r) => r.permissions.some((p) => !actor.permissions.includes(p.permission.key)))) throw E.forbidden('errors.user.protected');
     await this.prisma.$transaction([
       this.prisma.userRole.deleteMany({ where: { userId: id } }),
       this.prisma.userRole.createMany({ data: roles.map((r) => ({ userId: id, roleId: r.id, grantedBy: actor.id })) }),
@@ -179,6 +185,7 @@ export class AdminUsersService {
   async revokeSessions(actor: AuthUser, id: string) {
     await this.assertTargetable(actor, id);
     await this.tokens.revokeAll(id);
+    this.realtime.disconnectUser(id);
     await this.audit.log({ actorId: actor.id, action: 'user.sessions.revoke', entityType: 'User', entityId: id });
     return { success: true };
   }

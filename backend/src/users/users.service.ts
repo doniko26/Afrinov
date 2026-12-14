@@ -29,13 +29,14 @@ export class UsersService {
     private readonly packs: PacksService,
   ) {}
 
-  async me(userId: string) {
+  /** `sessionPermissions` : droits de la session en cours (vides tant que le code e-mail n'a pas été validé). */
+  async me(userId: string, sessionPermissions?: string[]) {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       include: { roles: { include: { role: true } }, shop: true, city: { select: { id: true, name: true } } },
     });
-    const access = await this.access.get(userId);
-    return { ...toPrivateUser(user), permissions: access?.permissions ?? [] };
+    const permissions = sessionPermissions ?? (await this.access.get(userId))?.permissions ?? [];
+    return { ...toPrivateUser(user), permissions };
   }
 
   async updateMe(userId: string, dto: UpdateMeDto) {
@@ -58,6 +59,8 @@ export class UsersService {
     } else if (dto.cityId) {
       const city = await this.prisma.city.findUnique({ where: { id: dto.cityId } });
       if (!city) throw E.badRequest('errors.listing.cityInvalid');
+      const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { countryCode: true } });
+      if (current?.countryCode !== city.countryCode && !this.packs.allows(await this.packs.get(city.countryCode), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
       data.countryCode = city.countryCode;
     }
     if (dto.preferredCurrencyCode) {
@@ -108,13 +111,19 @@ export class UsersService {
    * photos des annonces, avatar, logo et bannière de boutique, CV, pièces d'identité.
    */
   async deleteMe(userId: string) {
+    await this.assertNothingInProgress(userId);
+    // un compte de gestion ne se supprime pas avec le seul mot de passe : retirer d'abord son rôle
+    if (await this.prisma.userRole.count({ where: { userId } })) throw E.conflict('errors.user.staffDelete');
     const anon = `deleted-${userId}-${randomToken(6)}@deleted.afrinov`;
-    const [user, shop, images, profile, identityDocs] = await Promise.all([
+    const [user, shop, images, profile, identityDocs, businessDocs, applications, proPhotos] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarUrl: true } }),
       this.prisma.shop.findUnique({ where: { ownerId: userId }, select: { logoUrl: true, bannerUrl: true } }),
       this.prisma.listingImage.findMany({ where: { listing: { sellerId: userId } }, select: { storageKey: true } }),
       this.prisma.professionalProfile.findUnique({ where: { userId }, select: { cvUrl: true } }),
       this.prisma.identityDocument.findMany({ where: { userId }, select: { frontKey: true, backKey: true, selfieKey: true } }),
+      this.prisma.businessDocument.findMany({ where: { userId }, select: { fileKey: true } }),
+      this.prisma.jobApplication.findMany({ where: { applicantId: userId, cvUrl: { not: null } }, select: { cvUrl: true } }),
+      this.prisma.proPhoto.findMany({ where: { profile: { userId } }, select: { storageKey: true } }),
     ]);
 
     await this.prisma.$transaction([
@@ -126,6 +135,14 @@ export class UsersService {
       this.prisma.shop.updateMany({ where: { ownerId: userId }, data: { logoUrl: null, bannerUrl: null, description: null, website: null, address: null } }),
       this.prisma.professionalProfile.deleteMany({ where: { userId } }),
       this.prisma.identityDocument.deleteMany({ where: { userId } }),
+      this.prisma.businessDocument.deleteMany({ where: { userId } }),
+      this.prisma.jobApplication.updateMany({ where: { applicantId: userId }, data: { cvUrl: null, coverLetter: null } }),
+      this.prisma.proProfile.deleteMany({ where: { userId } }),
+      this.prisma.proRequest.updateMany({ where: { clientId: userId, status: 'OPEN' }, data: { status: 'CANCELLED', closedAt: new Date() } }),
+      this.prisma.courierProfile.updateMany({ where: { userId }, data: { status: 'SUSPENDED', isAvailable: false, bio: null, vehiclePlate: null } }),
+      this.prisma.payoutAccount.deleteMany({ where: { userId } }),
+      this.prisma.savedSearch.deleteMany({ where: { userId } }),
+      this.prisma.order.updateMany({ where: { status: 'PENDING', OR: [{ buyerId: userId }, { sellerId: userId }] }, data: { status: 'CANCELLED', cancelledAt: new Date() } }),
       this.prisma.user.update({
         where: { id: userId },
         data: {
@@ -151,6 +168,7 @@ export class UsersService {
     ]);
     await this.tokens.revokeAll(userId);
     this.access.invalidate(userId);
+    this.realtime.disconnectUser(userId);
 
     // Fichiers : après la transaction (la base ne référence plus rien) ; un échec est journalisé, jamais bloquant.
     const files: Promise<void>[] = [
@@ -160,11 +178,32 @@ export class UsersService {
       this.storage.deleteByUrl(shop?.bannerUrl),
       this.storage.delete(this.storage.keyFromUrl(profile?.cvUrl)),
       ...identityDocs.flatMap((d) => [d.frontKey, d.backKey, d.selfieKey].map((k) => this.storage.delete(k))),
+      ...businessDocs.map((d) => this.storage.delete(d.fileKey)),
+      ...applications.map((a) => this.storage.delete(this.storage.keyFromUrl(a.cvUrl))),
+      ...proPhotos.map((p) => this.storage.deleteImage(p.storageKey)),
     ];
     await Promise.allSettled(files);
 
     await this.audit.log({ actorId: userId, action: 'user.delete.self', entityType: 'User', entityId: userId });
     return { success: true };
+  }
+
+  /** Commande engagée, argent bloqué ou à verser, course en cours : le compte doit rester le temps de régler. */
+  private async assertNothingInProgress(userId: string): Promise<void> {
+    const party = [{ buyerId: userId }, { sellerId: userId }];
+    const [orders, rides] = await Promise.all([
+      this.prisma.order.count({
+        where: {
+          OR: [
+            { status: { in: ['ACCEPTED', 'IN_DELIVERY', 'DELIVERED', 'DISPUTED'] }, OR: party },
+            { escrowStatus: 'HELD', buyerId: userId },
+            { escrowStatus: 'RELEASED', sellerId: userId },
+          ],
+        },
+      }),
+      this.prisma.deliveryRequest.count({ where: { status: { in: ['ASSIGNED', 'PICKED_UP'] }, courier: { userId } } }),
+    ]);
+    if (orders || rides) throw E.conflict('errors.user.hasActiveOrders');
   }
 
   async publicProfile(userId: string) {
@@ -215,7 +254,15 @@ export class UsersService {
     const clash = await this.prisma.shop.findFirst({ where: { slug: slugBase, NOT: { ownerId: userId } } });
     const slug = clash ? `${slugBase}-${randomToken(3).toLowerCase().replace(/[^a-z0-9]/g, '')}` : slugBase;
     const shop = existing
-      ? await this.prisma.shop.update({ where: { ownerId: userId }, data: { ...dto, slug: existing.name === dto.name ? existing.slug : slug } })
+      ? await this.prisma.shop.update({
+          where: { ownerId: userId },
+          data: {
+            ...dto,
+            slug: existing.name === dto.name ? existing.slug : slug,
+            // le badge a été donné à un nom et une immatriculation précis
+            ...(existing.name !== dto.name || (dto.legalId !== undefined && dto.legalId !== existing.legalId) ? { isVerified: false } : {}),
+          },
+        })
       : await this.prisma.shop.create({ data: { ...dto, slug, ownerId: userId } });
     await this.prisma.user.update({ where: { id: userId }, data: { accountType: AccountType.PROFESSIONAL } });
     await this.prisma.listing.updateMany({ where: { sellerId: userId, shopId: null }, data: { shopId: shop.id } });
@@ -237,9 +284,9 @@ export class UsersService {
   async shopBySlug(slug: string) {
     const shop = await this.prisma.shop.findUnique({
       where: { slug },
-      include: { owner: { select: USER_PUBLIC_SELECT } },
+      include: { owner: { select: { ...USER_PUBLIC_SELECT, status: true } } },
     });
-    if (!shop) throw E.notFound();
+    if (!shop || shop.owner.status === UserStatus.BANNED || shop.owner.status === UserStatus.DELETED) throw E.notFound();
     const listingsCount = await this.prisma.listing.count({ where: { shopId: shop.id, status: ListingStatus.ACTIVE } });
     const { owner, ...rest } = shop;
     return { ...rest, owner: toPublicUser(owner), listingsCount };

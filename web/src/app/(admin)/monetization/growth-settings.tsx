@@ -107,7 +107,7 @@ export function GrowthSettings({ map, canEdit, set, saving }: Props) {
               </Field>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={t('monet2.adsCurrency')}><Input maxLength={3} value={cur} disabled={!canEdit} onChange={(e) => setCur(e.target.value.toUpperCase())} /></Field>
             <NumberSetting label={t('monet2.adsMaxDays')} value={num('ads.maxDays', 30)} min={1} max={365} onSave={save('ads.maxDays')} disabled={!canEdit} saving={saving} />
           </div>

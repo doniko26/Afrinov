@@ -37,6 +37,10 @@ const DELIVERY_INCLUDE = {
 
 type DeliveryRow = Prisma.DeliveryRequestGetPayload<{ include: typeof DELIVERY_INCLUDE }>;
 
+/** Essais de code erronés : notés dans l'historique (masqués à l'affichage), remis à zéro par un nouveau code. */
+const BAD_CODE = '__bad_code';
+const MAX_CODE_ATTEMPTS = 5;
+
 const ACTIVE: DeliveryStatus[] = [DeliveryStatus.OPEN, DeliveryStatus.REQUESTED, DeliveryStatus.ASSIGNED, DeliveryStatus.PICKED_UP];
 
 /**
@@ -238,7 +242,8 @@ export class DeliveriesService {
     const d = await this.assigned(courierUser.id, id, DeliveryStatus.ASSIGNED);
     // achat protégé : on ne remet pas le colis tant que l'argent n'est pas sécurisé
     if (d.orderId) await this.orders.assertPickable(d.orderId);
-    await this.prisma.deliveryRequest.update({ where: { id }, data: { status: DeliveryStatus.PICKED_UP, pickedUpAt: new Date() } });
+    const res = await this.prisma.deliveryRequest.updateMany({ where: { id, status: DeliveryStatus.ASSIGNED }, data: { status: DeliveryStatus.PICKED_UP, pickedUpAt: new Date() } });
+    if (!res.count) throw E.conflict('errors.delivery.invalidTransition');
     await this.event(id, DeliveryStatus.PICKED_UP, courierUser.id);
     if (d.orderId) await this.orders.onCourierPickedUp(d.orderId);
     const updated = await this.get(id);
@@ -248,15 +253,19 @@ export class DeliveriesService {
 
   async deliver(courierUser: AuthUser, id: string, code: string) {
     const d = await this.assigned(courierUser.id, id, DeliveryStatus.PICKED_UP);
+    if (d.events.filter((e) => e.note === BAD_CODE).length >= MAX_CODE_ATTEMPTS) throw E.tooMany('errors.delivery.codeLocked');
     if (!d.confirmationCodeHash || !safeEqual(d.confirmationCodeHash, hashToken(code, this.pepper))) {
+      await this.event(id, DeliveryStatus.PICKED_UP, courierUser.id, BAD_CODE);
       throw E.badRequest('errors.delivery.invalidCode');
     }
     // commission Ardoland (0 pendant la période de gratuité)
     const platformFee = await this.billing.deliveryCommission(Number(d.agreedFee ?? d.proposedFee ?? 0));
-    await this.prisma.$transaction([
-      this.prisma.deliveryRequest.update({ where: { id }, data: { status: DeliveryStatus.DELIVERED, deliveredAt: new Date(), platformFee: platformFee > 0 ? platformFee : null } }),
-      this.prisma.courierProfile.update({ where: { id: d.courierId! }, data: { completedCount: { increment: 1 } } }),
-    ]);
+    await this.prisma.$transaction(async (tx) => {
+      // une seule validation compte, même si l'application envoie deux fois
+      const res = await tx.deliveryRequest.updateMany({ where: { id, status: DeliveryStatus.PICKED_UP }, data: { status: DeliveryStatus.DELIVERED, deliveredAt: new Date(), platformFee: platformFee > 0 ? platformFee : null } });
+      if (!res.count) throw E.conflict('errors.delivery.invalidTransition');
+      await tx.courierProfile.update({ where: { id: d.courierId! }, data: { completedCount: { increment: 1 } } });
+    });
     await this.event(id, DeliveryStatus.DELIVERED, courierUser.id);
     if (d.orderId) await this.orders.onCourierDelivered(d.orderId);
     const updated = await this.get(id);
@@ -271,6 +280,8 @@ export class DeliveriesService {
     if (d.courierId !== courier.id || !failable.includes(d.status)) throw E.badRequest('errors.delivery.invalidTransition');
     await this.prisma.deliveryRequest.update({ where: { id }, data: { status: DeliveryStatus.FAILED, cancelReason: note } });
     await this.event(id, DeliveryStatus.FAILED, courierUser.id, note);
+    // sans cela la commande restait « en livraison » pour toujours, sans pouvoir relancer un livreur
+    if (d.orderId) await this.orders.onCourierFailed(d.orderId);
     const updated = await this.get(id);
     await this.notifyParties(updated, 'delivery.cancelled', { ref: updated.reference });
     return this.present(updated, courierUser.id);
@@ -311,7 +322,10 @@ export class DeliveriesService {
     const resendable: DeliveryStatus[] = [DeliveryStatus.OPEN, DeliveryStatus.REQUESTED, DeliveryStatus.ASSIGNED, DeliveryStatus.PICKED_UP];
     if (!resendable.includes(d.status)) throw E.badRequest('errors.delivery.invalidTransition');
     const code = randomDigits(6);
-    await this.prisma.deliveryRequest.update({ where: { id }, data: { confirmationCodeHash: hashToken(code, this.pepper) } });
+    await this.prisma.$transaction([
+      this.prisma.deliveryRequest.update({ where: { id }, data: { confirmationCodeHash: hashToken(code, this.pepper) } }),
+      this.prisma.deliveryEvent.deleteMany({ where: { deliveryId: id, note: BAD_CODE } }),
+    ]);
     await this.sms.send(d.dropoffContactPhone, this.i18n.t('notifications.delivery.code.body', await this.smsLang(d.dropoffCityId), { code, ref: d.reference }));
     if (d.order) {
       await this.notifications.notify({ userId: d.order.buyerId, type: NotificationType.DELIVERY, key: 'delivery.code', params: { code, ref: d.reference }, data: { deliveryId: id } });
@@ -399,7 +413,7 @@ export class DeliveriesService {
       package: { description: d.packageDescription, size: d.packageSize },
       fee: { proposed: toNumber(d.proposedFee), agreed: toNumber(d.agreedFee), currency: d.currencyCode },
       tracking: d.lastLatitude !== null ? { latitude: d.lastLatitude, longitude: d.lastLongitude } : null,
-      timeline: d.events.map((e) => ({ status: e.status, note: e.note, at: e.createdAt })),
+      timeline: d.events.filter((e) => e.note !== BAD_CODE).map((e) => ({ status: e.status, note: e.note, at: e.createdAt })),
       dates: { createdAt: d.createdAt, scheduledAt: d.scheduledAt, assignedAt: d.assignedAt, pickedUpAt: d.pickedUpAt, deliveredAt: d.deliveredAt, cancelledAt: d.cancelledAt },
       cancelReason: d.cancelReason,
     };

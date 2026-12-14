@@ -61,7 +61,7 @@ export function MailCard() {
     <Card className="mb-4">
       <div className="flex flex-wrap items-center gap-2">
         {data && !data.ready ? <MailWarning className="size-5 shrink-0 text-danger" /> : <MailCheck className="size-5 shrink-0 text-success" />}
-        <h2 className="min-w-0 flex-1 font-extrabold text-ink-strong">{t('mail.title')}</h2>
+        <h2 className="min-w-0 flex-[1_1_9rem] font-extrabold text-ink-strong">{t('mail.title')}</h2>
         {data ? <Badge tone={data.ready ? 'success' : 'danger'}>{data.ready ? t('mail.ready') : t('mail.down')}</Badge> : null}
         <Button small variant="ghost" loading={checking} icon={<RefreshCw className="size-4" />} onClick={recheck}>{t('mail.recheck')}</Button>
       </div>

@@ -132,7 +132,7 @@ export default function MyProSpace() {
       <Card>
         <AppText variant="title">{t('pros.me.availability')}</AppText>
         <AppText variant="caption" style={{ marginTop: 2 }}>{t('pros.me.availabilityHint')}</AppText>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           {AVAILS.map((a) => {
             const on = p.availability === a;
             return (

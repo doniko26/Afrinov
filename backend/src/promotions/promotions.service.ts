@@ -79,6 +79,9 @@ export class PromotionsService implements OnModuleInit {
     let amount = price;
     const ref = dto.paymentReference?.trim();
     if (dto.promoCode?.trim()) {
+      if (!dto.online && method === PaymentMethod.MOBILE_MONEY && !ref && (await this.growth.quote(user.id, dto.promoCode, price, plan.currencyCode)).finalAmount > 0) {
+        throw E.badRequest('errors.billing.referenceRequired');
+      }
       const applied = await this.growth.consume(user.id, dto.promoCode, price, plan.currencyCode, 'PROMOTION');
       amount = applied.finalAmount;
       if (amount <= 0) return this.activateNow(user.id, listingId, plan, method, `PROMO:${applied.code}`, 0, false);

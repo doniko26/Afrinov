@@ -18,6 +18,9 @@ export interface TokenPair {
   tokenType: 'Bearer';
 }
 
+/** Au-delà, un administrateur doit ressaisir un code reçu par e-mail. */
+export const ADMIN_MFA_MAX_DAYS = 30;
+
 /**
  * Jetons :
  *  - access token JWT court (15 min par défaut)
@@ -40,19 +43,21 @@ export class TokenService {
     this.accessTtl = config.get<string>('jwt.accessTtl') ?? '15m';
   }
 
-  async issue(user: { id: string; email: string }, meta: SessionMeta, family: string = randomUUID()): Promise<TokenPair> {
+  /** `mfaAt` : date du code e-mail validé (administrateurs), conservée à chaque rotation. */
+  async issue(user: { id: string; email: string }, meta: SessionMeta, family: string = randomUUID(), mfaAt: Date | null = null): Promise<TokenPair> {
     const refreshToken = randomToken(48);
     await this.prisma.session.create({
       data: {
         userId: user.id,
         tokenHash: hashToken(refreshToken, this.pepper),
         family,
+        mfaAt,
         ip: meta.ip,
         userAgent: meta.userAgent?.slice(0, 300),
         expiresAt: new Date(Date.now() + this.refreshDays * 86_400_000),
       },
     });
-    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, fam: family });
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, fam: family, ...(mfaAt ? { mfa: true } : {}) });
     return { accessToken, refreshToken, expiresIn: this.accessTtl, tokenType: 'Bearer' };
   }
 
@@ -72,6 +77,10 @@ export class TokenService {
       throw E.unauthorized('errors.auth.invalidRefresh');
     }
     if (session.expiresAt < new Date()) throw E.unauthorized('errors.auth.invalidRefresh');
+    if (session.mfaAt && Date.now() - session.mfaAt.getTime() > ADMIN_MFA_MAX_DAYS * 86_400_000) {
+      await this.revokeFamily(session.userId, session.family);
+      throw E.unauthorized('errors.auth.invalidRefresh');
+    }
     if (session.user.status === 'BANNED' || session.user.status === 'DELETED') throw E.unauthorized('errors.auth.invalidRefresh');
     if (session.user.status === 'SUSPENDED') throw E.forbidden('errors.auth.accountSuspended');
 
@@ -79,7 +88,7 @@ export class TokenService {
       where: { id: session.id },
       data: { replacedAt: new Date(), revokedAt: new Date() },
     });
-    const tokens = await this.issue(session.user, meta, session.family);
+    const tokens = await this.issue(session.user, meta, session.family, session.mfaAt);
     return { tokens, userId: session.user.id };
   }
 

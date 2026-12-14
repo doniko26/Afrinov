@@ -8,6 +8,7 @@ import type { AuthUser, Lang } from '../common/types';
 import { clientIp } from '../common/utils/request-context';
 import { AuthService } from './auth.service';
 import {
+  AdminLoginDto,
   ChangePasswordDto,
   CheckEmailDto,
   ForgotPasswordDto,
@@ -58,6 +59,15 @@ export class AuthController {
   @Post('login')
   login(@Body() dto: LoginDto, @Req() req: Request) {
     return this.auth.login(dto, this.meta(req));
+  }
+
+  /** Administration web : mot de passe, puis code reçu par e-mail. */
+  @Public()
+  @Throttle(STRICT)
+  @HttpCode(200)
+  @Post('admin/login')
+  adminLogin(@Body() dto: AdminLoginDto, @Req() req: Request) {
+    return this.auth.adminLogin(dto, this.meta(req));
   }
 
   @Public()

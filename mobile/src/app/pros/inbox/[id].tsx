@@ -76,8 +76,8 @@ export default function ProInboxItemScreen() {
               {r.client.identityVerified ? <MaterialCommunityIcons name="check-decagram" size={16} color={colors.success} /> : null}
               <AppText variant="caption">{timeAgo(lang, it.createdAt)}</AppText>
             </View>
+            <View style={{ marginTop: 4 }}><TargetStatusPill status={it.status} /></View>
           </View>
-          <TargetStatusPill status={it.status} />
         </View>
         <AppText variant="h1" style={{ fontSize: 20, marginTop: 14 }}>{r.title}</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>

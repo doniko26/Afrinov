@@ -17,15 +17,28 @@ import { PacksService } from '../packs/packs.service';
 import { AccessControlService } from './access-control.service';
 import { OtpService } from './otp.service';
 import { SessionMeta, TokenService } from './token.service';
-import { ChangePasswordDto, GoogleLoginDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
+import { AdminLoginDto, ChangePasswordDto, GoogleLoginDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
 
 const ARGON_OPTS: argon2.Options = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 };
+/** Plafonds horaires du code administrateur : un mot de passe volé ne permet ni de le deviner ni d'inonder la boîte. */
+const ADMIN_CODES_PER_HOUR = 10;
+const ADMIN_TRIES_PER_HOUR = 15;
+
+const maskEmail = (email: string) => email.replace(/^(.{1,2})[^@]*/, '$1•••');
+
+/** « Chrome · Windows » : suffisant pour reconnaître une connexion qui n'est pas la sienne. */
+function deviceLabel(userAgent = ''): string {
+  const browser = /Edg\//.test(userAgent) ? 'Edge' : /Firefox\//.test(userAgent) ? 'Firefox' : /Chrome\//.test(userAgent) ? 'Chrome' : /Safari\//.test(userAgent) ? 'Safari' : '?';
+  const os = /Android/.test(userAgent) ? 'Android' : /iPhone|iPad/.test(userAgent) ? 'iOS' : /Windows/.test(userAgent) ? 'Windows' : /Mac OS/.test(userAgent) ? 'macOS' : /Linux/.test(userAgent) ? 'Linux' : '?';
+  return `${browser} · ${os}`;
+}
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly google: OAuth2Client;
   private readonly googleClientIds: string[];
+  private readonly admin2fa: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -42,6 +55,8 @@ export class AuthService {
   ) {
     this.googleClientIds = config.get<string[]>('google.clientIds') ?? [];
     this.google = new OAuth2Client();
+    this.admin2fa = config.get<boolean>('admin2fa') !== false;
+    if (!this.admin2fa) this.logger.warn('ADMIN_2FA=false : les administrateurs se connectent avec leur seul mot de passe.');
   }
 
   /** Étape 1 (comme Leboncoin) : l'e-mail existe-t-il ? → écran connexion ou inscription. */
@@ -102,42 +117,42 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, meta: SessionMeta) {
-    const email = normalizeEmail(dto.email);
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-      include: { roles: { include: { role: true } }, shop: true },
+    const user = await this.checkPassword(dto.email, dto.password);
+    return this.openSession(user.id, meta, null);
+  }
+
+  /**
+   * Connexion à l'administration en deux temps : mot de passe → code envoyé par e-mail → mot de passe + code.
+   * Seule la session ouverte ici porte les droits d'administration (voir JwtAuthGuard).
+   */
+  async adminLogin(dto: AdminLoginDto, meta: SessionMeta) {
+    const user = await this.checkPassword(dto.email, dto.password);
+    this.access.invalidate(user.id);
+    const state = await this.access.get(user.id);
+    if (!state || !this.access.isStaff(state)) throw E.forbidden('errors.auth.adminOnly');
+    if (!this.admin2fa) return this.openSession(user.id, meta, null);
+    if (!dto.code) return this.sendAdminCode(user, meta);
+
+    const tries = await this.prisma.otpCode.aggregate({
+      where: { target: user.email, purpose: OtpPurpose.ADMIN_LOGIN, createdAt: { gt: new Date(Date.now() - 3_600_000) } },
+      _sum: { attempts: true },
     });
-    if (!user || !user.passwordHash || user.status === UserStatus.DELETED) {
-      await argon2.hash(dto.password, ARGON_OPTS); // temps constant : ne révèle pas l'existence du compte
-      throw E.unauthorized('errors.auth.invalidCredentials');
+    if ((tries._sum.attempts ?? 0) >= ADMIN_TRIES_PER_HOUR) throw E.tooMany('errors.auth.adminCodeLimit');
+    try {
+      await this.otp.verify(user.email, OtpPurpose.ADMIN_LOGIN, dto.code);
+    } catch (e) {
+      await this.audit.log({ actorId: user.id, action: 'auth.admin.code_failed', entityType: 'User', entityId: user.id, ip: meta.ip, userAgent: meta.userAgent });
+      throw e;
     }
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      throw E.forbidden('errors.auth.accountLocked', {
-        minutes: Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000),
-      });
-    }
-    const ok = await argon2.verify(user.passwordHash, dto.password);
-    if (!ok) {
-      const max = await this.settings.number('auth.maxFailedLogins');
-      const lockMinutes = await this.settings.number('auth.lockMinutes');
-      const failed = user.failedLoginCount + 1;
+    // le code reçu prouve aussi la possession de l'adresse
+    if (!user.emailVerifiedAt) {
       await this.prisma.user.update({
         where: { id: user.id },
-        data:
-          failed >= max
-            ? { failedLoginCount: 0, lockedUntil: new Date(Date.now() + lockMinutes * 60_000) }
-            : { failedLoginCount: failed },
+        data: { emailVerifiedAt: new Date(), status: user.status === UserStatus.PENDING_VERIFICATION ? UserStatus.ACTIVE : user.status },
       });
-      throw E.unauthorized('errors.auth.invalidCredentials');
+      this.access.invalidate(user.id);
     }
-    this.assertCanSignIn(user.status, user.suspendedUntil);
-    const updated = await this.prisma.user.update({
-      where: { id: user.id },
-      data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
-      include: { roles: { include: { role: true } }, shop: true },
-    });
-    await this.audit.log({ actorId: user.id, action: 'auth.login', entityType: 'User', entityId: user.id, ip: meta.ip, userAgent: meta.userAgent });
-    return { user: toPrivateUser(updated), tokens: await this.tokens.issue(updated, meta) };
+    return this.openSession(user.id, meta, new Date());
   }
 
   async loginWithGoogle(dto: GoogleLoginDto, meta: SessionMeta, lang: Lang) {
@@ -152,16 +167,21 @@ export class AuthService {
     if (!payload?.email || !payload.sub || !payload.email_verified) throw E.unauthorized('errors.auth.googleInvalid');
 
     const email = normalizeEmail(payload.email);
-    let user = await this.prisma.user.findFirst({
-      where: { OR: [{ googleId: payload.sub }, { email }] },
-      include: { roles: { include: { role: true } }, shop: true },
-    });
+    const include = { roles: { include: { role: true } }, shop: true } as const;
+    let user =
+      (await this.prisma.user.findUnique({ where: { googleId: payload.sub }, include })) ??
+      (await this.prisma.user.findUnique({ where: { email }, include }));
     if (user) {
       if (user.status === UserStatus.DELETED) throw E.unauthorized('errors.auth.invalidCredentials');
       this.assertCanSignIn(user.status, user.suspendedUntil);
+      // Compte créé avec cet e-mail mais jamais vérifié : rien ne prouve que son créateur en est le propriétaire.
+      // Google le prouve maintenant → on retire l'ancien mot de passe, les numéros non vérifiés et les sessions ouvertes.
+      const takeover = !user.googleId && !user.emailVerifiedAt;
+      if (takeover) await this.tokens.revokeAll(user.id);
       user = await this.prisma.user.update({
         where: { id: user.id },
         data: {
+          ...(takeover ? { passwordHash: null, whatsappNumber: null, ...(user.phoneVerifiedAt ? {} : { phone: null }) } : {}),
           googleId: user.googleId ?? payload.sub,
           emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
           status: user.status === UserStatus.PENDING_VERIFICATION ? UserStatus.ACTIVE : user.status,
@@ -335,6 +355,81 @@ export class AuthService {
     if (status === UserStatus.SUSPENDED && (!suspendedUntil || suspendedUntil > new Date())) {
       throw E.forbidden('errors.auth.accountSuspended');
     }
+  }
+
+  /** Vérifie e-mail + mot de passe, avec verrouillage du compte après trop d'échecs. */
+  private async checkPassword(rawEmail: string, password: string) {
+    const user = await this.prisma.user.findUnique({ where: { email: normalizeEmail(rawEmail) } });
+    if (!user || !user.passwordHash || user.status === UserStatus.DELETED) {
+      await argon2.hash(password, ARGON_OPTS); // temps constant : ne révèle pas l'existence du compte
+      throw E.unauthorized('errors.auth.invalidCredentials');
+    }
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      throw E.forbidden('errors.auth.accountLocked', {
+        minutes: Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000),
+      });
+    }
+    const ok = await argon2.verify(user.passwordHash, password);
+    if (!ok) {
+      const max = await this.settings.number('auth.maxFailedLogins');
+      const lockMinutes = await this.settings.number('auth.lockMinutes');
+      const failed = user.failedLoginCount + 1;
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data:
+          failed >= max
+            ? { failedLoginCount: 0, lockedUntil: new Date(Date.now() + lockMinutes * 60_000) }
+            : { failedLoginCount: failed },
+      });
+      throw E.unauthorized('errors.auth.invalidCredentials');
+    }
+    this.assertCanSignIn(user.status, user.suspendedUntil);
+    return user;
+  }
+
+  private async openSession(userId: string, meta: SessionMeta, mfaAt: Date | null) {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
+      include: { roles: { include: { role: true } }, shop: true },
+    });
+    await this.audit.log({ actorId: user.id, action: mfaAt ? 'auth.admin.login' : 'auth.login', entityType: 'User', entityId: user.id, ip: meta.ip, userAgent: meta.userAgent });
+    return { user: toPrivateUser(user), tokens: await this.tokens.issue(user, meta, undefined, mfaAt) };
+  }
+
+  private async sendAdminCode(user: { id: string; email: string; locale: string }, meta: SessionMeta) {
+    const sent = await this.prisma.otpCode.count({
+      where: { target: user.email, purpose: OtpPurpose.ADMIN_LOGIN, createdAt: { gt: new Date(Date.now() - 3_600_000) } },
+    });
+    if (sent >= ADMIN_CODES_PER_HOUR) throw E.tooMany('errors.auth.adminCodeLimit');
+
+    const challenge = {
+      codeRequired: true as const,
+      email: maskEmail(user.email),
+      resendSeconds: await this.settings.number('auth.otpResendSeconds'),
+      ttlMinutes: await this.settings.number('auth.otpTtlMinutes'),
+    };
+    let code: string;
+    try {
+      ({ code } = await this.otp.issue(user.email, OtpPurpose.ADMIN_LOGIN, user.id));
+    } catch (e) {
+      // un code vient de partir : on passe à la saisie avec le temps d'attente restant
+      const err = e as { key?: string; params?: { seconds?: number } };
+      if (err.key === 'errors.auth.resendTooSoon') return { ...challenge, resendSeconds: Number(err.params?.seconds ?? challenge.resendSeconds) };
+      throw e;
+    }
+    const result = await this.mail.sendTemplate(user.email, user.locale as Lang, 'adminLogin', {
+      code,
+      minutes: challenge.ttlMinutes,
+      device: deviceLabel(meta.userAgent),
+      ip: meta.ip ?? '?',
+    });
+    if (!result.ok) {
+      await this.otp.cancel(user.email, OtpPurpose.ADMIN_LOGIN);
+      throw E.unavailable('errors.mail.unavailable');
+    }
+    await this.audit.log({ actorId: user.id, action: 'auth.admin.code_sent', entityType: 'User', entityId: user.id, ip: meta.ip, userAgent: meta.userAgent });
+    return challenge;
   }
 
   private async sendEmailCode(userId: string, email: string, purpose: OtpPurpose, lang: Lang): Promise<void> {

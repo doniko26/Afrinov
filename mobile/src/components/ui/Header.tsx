@@ -45,7 +45,7 @@ export function Header({ title, back, onBack, left, right, brand, transparent }:
       </View>
       <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
         {title ? (
-          <AppText variant="h2" color={fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: 'Nunito_700Bold' }}>
+          <AppText variant="h2" color={fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[{ fontFamily: 'Nunito_700Bold' }, title.length > 16 ? { fontSize: 18 } : null]}>
             {title}
           </AppText>
         ) : null}

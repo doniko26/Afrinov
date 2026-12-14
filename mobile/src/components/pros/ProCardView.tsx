@@ -66,7 +66,7 @@ export function ProCardView({ pro, index = 0, selectable, selected, onToggle, on
               ) : null}
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="title" numberOfLines={1}>{name}</AppText>
+              <AppText variant="title" numberOfLines={compact ? 1 : 2}>{name}</AppText>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <MaterialCommunityIcons name={tradeIcon(pro.trade.icon)} size={15} color={colors.primaryDark} />
                 <AppText variant="smallStrong" color={colors.primaryDark} numberOfLines={1} style={{ flexShrink: 1 }}>{pro.trade.name}</AppText>

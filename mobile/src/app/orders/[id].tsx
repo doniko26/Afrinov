@@ -13,7 +13,7 @@ import { track } from '@/analytics/track';
 import { startPayment } from '@/utils/payment';
 import { colors, radius } from '@/theme';
 import { formatDate, formatMoney, parseAmount } from '@/utils/format';
-import { AppText, Avatar, Button, Card, Header, InfoBox, Input, ListRow, Pill, PressableScale, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Header, IconButton, InfoBox, Input, ListRow, Pill, PressableScale, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
 import { ORDER_TONE } from '@/components/OrderRow';
 import { DiasporaPay } from '@/components/diaspora/DiasporaPay';
 import { BuyerHandoverCard, OnSiteCard, SellerHandoverCard } from '@/components/diaspora/HandoverCards';
@@ -174,7 +174,7 @@ export default function OrderDetail() {
             <AppText variant="title">{other.displayName}</AppText>
             <Stars value={other.ratingAvg} count={other.ratingCount} />
           </View>
-          <Button small full={false} variant="secondary" icon="message-text-outline" label={t('orders.contact')} onPress={contact} />
+          <IconButton icon="message-text-outline" size={46} color={colors.successDark} bg={colors.successSoft} accessibilityLabel={t('orders.contact')} onPress={contact} />
         </View>
         {o.notes.buyer ? <AppText variant="small" style={{ marginTop: 10 }}>💬 {o.notes.buyer}</AppText> : null}
         {o.notes.seller ? <AppText variant="small" style={{ marginTop: 4 }}>🏪 {o.notes.seller}</AppText> : null}

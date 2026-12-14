@@ -43,6 +43,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         (client.handshake.auth?.token as string | undefined) ??
         String(client.handshake.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       const payload = await this.jwt.verifyAsync<{ sub: string }>(raw);
+      const account = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { status: true } });
+      if (!account || account.status === 'SUSPENDED' || account.status === 'BANNED' || account.status === 'DELETED') throw new Error('account');
       (client.data as SocketUser).userId = payload.sub;
       await client.join(`user:${payload.sub}`);
       this.online.set(payload.sub, (this.online.get(payload.sub) ?? 0) + 1);
@@ -60,6 +62,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       this.online.delete(userId);
       await this.prisma.user.update({ where: { id: userId }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
     } else this.online.set(userId, n);
+  }
+
+  /** Suspension, bannissement ou suppression : coupe immédiatement les connexions en cours. */
+  disconnectUser(userId: string): void {
+    this.server?.in(`user:${userId}`).disconnectSockets(true);
   }
 
   isOnline(userId: string): boolean {

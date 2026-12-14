@@ -52,10 +52,10 @@ export function TargetStatusPill({ status }: { status: ProTargetStatus }) {
 /** Petite statistique (valeur + libellé) en tuile. */
 export function StatTile({ value, label, icon, tint = colors.primaryDark, bg = colors.primarySoft }: { value: string; label: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>['name']; tint?: string; bg?: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: bg, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 10, gap: 2, alignItems: 'flex-start' }}>
+    <View style={{ flex: 1, backgroundColor: bg, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 7, gap: 2, alignItems: 'flex-start' }}>
       <MaterialCommunityIcons name={icon} size={18} color={tint} />
-      <AppText variant="title" color={tint}>{value}</AppText>
-      <AppText variant="tiny" numberOfLines={1}>{label}</AppText>
+      <AppText variant="title" color={tint} numberOfLines={1} adjustsFontSizeToFit style={value.length > 4 ? { fontSize: 13.5 } : undefined}>{value}</AppText>
+      <AppText variant="tiny" numberOfLines={2} style={{ fontSize: 10 }}>{label}</AppText>
     </View>
   );
 }

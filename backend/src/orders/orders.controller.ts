@@ -98,7 +98,7 @@ export class OrdersAdminController {
     return this.orders.adminList(q);
   }
 
-  @RequirePermissions(PERMISSIONS.ORDERS_VIEW_ALL)
+  @RequirePermissions(PERMISSIONS.ORDERS_VIEW_ALL, PERMISSIONS.PROMOTIONS_MANAGE)
   @Patch(':id/status')
   status(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AdminOrderStatusDto) {
     return this.orders.adminSetStatus(user, id, dto.status, dto.note);

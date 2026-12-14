@@ -59,11 +59,10 @@ export class OtpService {
     });
     if (!otp) throw E.badRequest('errors.auth.invalidCode');
     if (otp.expiresAt < new Date()) throw E.badRequest('errors.auth.codeExpired');
-    if (otp.attempts >= MAX_ATTEMPTS) throw E.tooMany('errors.auth.tooManyAttempts');
-    if (!safeEqual(otp.codeHash, hashToken(code, this.pepper))) {
-      await this.prisma.otpCode.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
-      throw E.badRequest('errors.auth.invalidCode');
-    }
+    // l'essai est réservé AVANT la comparaison : des requêtes simultanées ne peuvent pas dépasser la limite
+    const slot = await this.prisma.otpCode.updateMany({ where: { id: otp.id, consumedAt: null, attempts: { lt: MAX_ATTEMPTS } }, data: { attempts: { increment: 1 } } });
+    if (!slot.count) throw E.tooMany('errors.auth.tooManyAttempts');
+    if (!safeEqual(otp.codeHash, hashToken(code, this.pepper))) throw E.badRequest('errors.auth.invalidCode');
     await this.prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
   }
 }

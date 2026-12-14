@@ -4,7 +4,7 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } fro
 import { createHash, randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import * as path from 'path';
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import { AppException, E } from '../common/errors';
 
 export interface StoredImage {
@@ -108,7 +108,7 @@ export class StorageService {
   async saveImage(buffer: Buffer, folder: string, maxSize = 1600): Promise<StoredImage> {
     if (!buffer?.length) throw E.badRequest('errors.upload.missing');
     if (buffer.length > MAX_IMAGE_BYTES) throw E.badRequest('errors.upload.tooLarge');
-    let meta: sharp.Metadata;
+    let meta: Metadata;
     try {
       meta = await sharp(buffer, { limitInputPixels: 50_000_000 }).metadata();
     } catch {

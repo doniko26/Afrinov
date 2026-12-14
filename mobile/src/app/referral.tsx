@@ -77,10 +77,10 @@ export default function ReferralScreen() {
               { v: r.rewarded, l: t('referral.validated'), icon: 'check-decagram-outline' as const, c: colors.successDark },
               { v: r.boostCredits, l: t('referral.credits'), icon: 'rocket-launch-outline' as const, c: colors.coral },
             ].map((x, i) => (
-              <Animated.View key={x.l} entering={FadeInDown.delay(80 + i * 70).springify()} style={[{ flex: 1, backgroundColor: colors.white, borderRadius: radius.lg, padding: 14, gap: 4 }, shadow.soft]}>
+              <Animated.View key={x.l} entering={FadeInDown.delay(80 + i * 70).springify()} style={[{ flex: 1, backgroundColor: colors.white, borderRadius: radius.lg, paddingVertical: 12, paddingHorizontal: 8, gap: 2 }, shadow.soft]}>
                 <MaterialCommunityIcons name={x.icon} size={22} color={x.c} />
                 <AppText variant="h2">{x.v}</AppText>
-                <AppText variant="caption" numberOfLines={2}>{x.l}</AppText>
+                <AppText variant="caption" numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 15 }}>{x.l}</AppText>
               </Animated.View>
             ))}
           </View>

@@ -29,13 +29,17 @@
       "googleInvalid": "Início de sessão Google inválido",
       "wrongPassword": "Palavra-passe atual incorreta",
       "noPassword": "Esta conta utiliza o início de sessão Google",
-      "phoneNotVerified": "Confirme o seu número de telefone para publicar"
+      "phoneNotVerified": "Confirme o seu número de telefone para publicar",
+      "adminOnly": "Esta conta não tem acesso à administração",
+      "adminCodeLimit": "Demasiados códigos ou tentativas. Tente novamente dentro de uma hora."
     },
     "user": {
       "notFound": "Utilizador não encontrado",
       "cannotTargetSelf": "Não pode fazer isto na sua própria conta",
       "protected": "Esta conta está protegida",
-      "shopSlugTaken": "Este nome de loja já está em uso"
+      "shopSlugTaken": "Este nome de loja já está em uso",
+      "hasActiveOrders": "Há encomendas, pagamentos ou corridas em curso: conclua-os (ou aguarde o reembolso / transferência) antes de eliminar a conta.",
+      "staffDelete": "Esta conta tem uma função de gestão: retire-a antes de eliminar a conta."
     },
     "listing": {
       "notFound": "Anúncio não encontrado",
@@ -82,7 +86,8 @@
       "invalidTransition": "Ação impossível para esta entrega",
       "invalidCode": "Código de entrega incorreto",
       "notCourier": "Não é um estafeta validado",
-      "alreadyExists": "Já existe uma entrega para esta encomenda"
+      "alreadyExists": "Já existe uma entrega para esta encomenda",
+      "codeLocked": "Demasiadas tentativas: peça um novo código para o destinatário (“Reenviar código”)."
     },
     "courier": {
       "notFound": "Estafeta não encontrado",
@@ -336,6 +341,10 @@
       "handedOver": {
         "title": "Entrega confirmada",
         "body": "Encomenda {ref}: o vendedor confirmou a entrega. Reporte um problema em breve, caso contrário os fundos serão libertados."
+      },
+      "paidAfterCancel": {
+        "title": "Pagamento recebido após anulação",
+        "body": "A encomenda {ref} foi anulada: o seu dinheiro está guardado e será reembolsado."
       }
     },
     "delivery": {
@@ -600,6 +609,10 @@
         "SAVED_SEARCH": "Seja dos primeiros a contactar o vendedor: os bons negócios acabam depressa.",
         "SYSTEM": "Encontre todas as suas notificações na aplicação."
       }
+    },
+    "adminLogin": {
+      "subject": "O seu código de acesso de administrador",
+      "body": "O seu código de acesso à administração é {code}. Expira em {minutes} minutos. Pedido feito a partir de {device} (IP {ip}). Se não foi você, altere imediatamente a sua palavra-passe."
     }
   },
   "sms": {

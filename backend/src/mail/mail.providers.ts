@@ -2,7 +2,7 @@
  * Services d'envoi d'e-mails. Chacun sait « vérifier » ses identifiants (sans rien envoyer) et « envoyer ».
  * MailService les essaie dans l'ordre : Gmail → Brevo → SMTP, et passe au suivant en cas d'échec.
  */
-import nodemailer, { Transporter } from 'nodemailer';
+import nodemailer, { SendMailOptions, Transporter } from 'nodemailer';
 
 export type ProviderName = 'gmail' | 'brevo' | 'smtp';
 
@@ -36,7 +36,7 @@ export interface OutgoingMail {
   html: string;
   /** variante sans image intégrée (services qui ne gèrent pas les images « cid: ») */
   htmlNoImage: string;
-  attachments: nodemailer.SendMailOptions['attachments'];
+  attachments: SendMailOptions['attachments'];
 }
 
 export interface MailProvider {

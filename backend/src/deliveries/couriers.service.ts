@@ -127,6 +127,8 @@ export class CouriersService {
   async one(id: string) {
     const row = await this.prisma.courierProfile.findUnique({ where: { id }, include: COURIER_INCLUDE });
     if (!row || row.status !== CourierStatus.APPROVED) throw E.notFound('errors.courier.notFound');
+    const owner = await this.prisma.user.findUnique({ where: { id: row.userId }, select: { status: true } });
+    if (owner?.status !== 'ACTIVE') throw E.notFound('errors.courier.notFound');
     return this.present(row);
   }
 

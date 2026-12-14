@@ -41,11 +41,11 @@ export default function CategoriesPage() {
             const isOpen = open === root.id;
             return (
               <Card key={root.id} className={cn('anim-rise !p-0 overflow-hidden', !root.isActive && 'opacity-60')}>
-                <div className="flex items-center gap-3 p-4">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white" style={{ background: root.color ?? '#8288F6' }}>{tl(root.name).slice(0, 1)}</span>
+                <div className="flex items-center gap-2 p-3 sm:gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold text-white" style={{ background: root.color ?? '#8288F6' }}>{tl(root.name).slice(0, 1)}</span>
                   <button className="min-w-0 flex-1 text-left" onClick={() => setOpen(isOpen ? null : root.id)}>
-                    <div className="flex items-center gap-2"><span className="truncate font-extrabold text-ink-strong">{tl(root.name)}</span>{!root.isActive ? <Badge>{t('common.inactive')}</Badge> : null}</div>
-                    <div className="text-xs font-semibold text-ink-soft">{t('categories.children', { n: children.length })} · {t('categories.listings', { n: root.listingCount })} · {root.attributes?.length ?? 0} attr.</div>
+                    <div className="flex items-center gap-2"><span className="break-words font-extrabold leading-tight text-ink-strong">{tl(root.name)}</span>{!root.isActive ? <Badge>{t('common.inactive')}</Badge> : null}</div>
+                    <div className="text-xs font-semibold text-ink-soft">{t('categories.children', { n: children.length })} · {t('categories.listings', { n: root.listingCount })}{root.attributes?.length ? ` · ${root.attributes.length} attr.` : ''}</div>
                   </button>
                   {can('categories.manage') ? <Button small variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setEdit({ isNew: false, id: root.id })}><span className="sr-only">{t('common.edit')}</span></Button> : null}
                   <button onClick={() => setOpen(isOpen ? null : root.id)} aria-label="toggle" className="rounded-full p-2 hover:bg-blob"><ChevronRight className={cn('size-5 text-muted transition', isOpen && 'rotate-90')} /></button>

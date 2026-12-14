@@ -34,7 +34,8 @@ export class AnalyticsController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('events')
   async ingest(@CurrentUser() user: AuthUser | undefined, @Body() dto: EventsDto) {
-    await this.analytics.record(dto.events, { userId: user?.id, anonId: dto.anonId, platform: dto.platform });
+    // « server_error » est réservé à l'API : sinon n'importe qui remplirait le tableau des pannes avec de faux messages
+    await this.analytics.record(dto.events.filter((e) => e.name !== 'server_error'), { userId: user?.id, anonId: dto.anonId, platform: dto.platform });
     return { ok: true };
   }
 

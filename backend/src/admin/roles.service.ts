@@ -1,3 +1,5 @@
+import { SYSTEM_ROLES } from '../common/constants/permissions';
+import type { AuthUser } from '../common/types';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessControlService } from '../auth/access-control.service';
@@ -31,7 +33,11 @@ export class RolesService {
     }));
   }
 
-  async upsert(dto: UpsertRoleDto) {
+  async upsert(dto: UpsertRoleDto, actor: AuthUser) {
+    // hors super-administrateur : impossible d'ajouter à un rôle un droit qu'on ne possède pas
+    if (!actor.roles.includes(SYSTEM_ROLES.SUPER_ADMIN) && (dto.key === SYSTEM_ROLES.SUPER_ADMIN || dto.permissions.some((p) => !actor.permissions.includes(p)))) {
+      throw E.forbidden('errors.user.protected');
+    }
     const perms = await this.prisma.permission.findMany({ where: { key: { in: dto.permissions } } });
     if (perms.length !== new Set(dto.permissions).size) throw E.badRequest('errors.common.validation', undefined, ['permissions']);
     const role = await this.prisma.role.upsert({

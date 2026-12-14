@@ -184,7 +184,7 @@ function PackEditor({ code }: { code: string }) {
           </Field>
           <Field label={t('packs.payoutMethods')}>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
-              {PAYOUTS.map((m) => <Checkbox key={m} checked={f.payoutMethods.includes(m)} onChange={() => set('payoutMethods', toggleIn(f.payoutMethods, m))} label={m.replace('_', ' ')} />)}
+              {PAYOUTS.map((m) => <Checkbox key={m} checked={f.payoutMethods.includes(m)} onChange={() => set('payoutMethods', toggleIn(f.payoutMethods, m))} label={te('Payout', m)} />)}
             </div>
           </Field>
         </Card>

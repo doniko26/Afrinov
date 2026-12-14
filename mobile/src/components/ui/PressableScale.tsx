@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
+import { Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 
@@ -14,9 +14,12 @@ interface Props extends Omit<PressableProps, 'style' | 'children'> {
 export function PressableScale({ style, children, scaleTo = 0.96, haptic, onPressIn, onPressOut, onPress, ...rest }: Props) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  // le partage de largeur doit s'appliquer au conteneur tactile, sinon « flex: 1 » est sans effet dans une rangée
+  const { flex, flexGrow, flexShrink, flexBasis } = StyleSheet.flatten(style) ?? {};
   return (
     <Pressable
       {...rest}
+      style={{ flex, flexGrow, flexShrink, flexBasis }}
       onPressIn={(e) => {
         scale.value = withSpring(scaleTo, { damping: 18, stiffness: 320 });
         onPressIn?.(e);

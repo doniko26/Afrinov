@@ -14,7 +14,7 @@ interface Props {
 /** Carte blanche très arrondie à ombre douce (signature visuelle de l'app). */
 export function Card({ children, style, padded = true, delay = 0, animated = true }: Props) {
   const base: StyleProp<ViewStyle> = [
-    { backgroundColor: colors.card, borderRadius: radius.lg, padding: padded ? 18 : 0, overflow: 'visible' },
+    { backgroundColor: colors.card, borderRadius: radius.lg, padding: padded ? 15 : 0, overflow: 'visible' },
     shadow.card,
     style,
   ];

@@ -30,9 +30,9 @@ export function OrderRow({ o, index }: { o: Order; index: number }) {
           {o.listing.thumbUrl ? <Image source={{ uri: o.listing.thumbUrl }} style={{ flex: 1 }} contentFit="cover" /> : null}
         </View>
         <View style={{ flex: 1, gap: 3 }}>
-          <AppText variant="bodyStrong" numberOfLines={1}>{o.listing.title}</AppText>
-          <AppText variant="caption">{o.reference} · {other.displayName} · {timeAgo(lang, o.dates.createdAt)}</AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <AppText variant="bodyStrong" numberOfLines={2}>{o.listing.title}</AppText>
+          <AppText variant="caption" numberOfLines={1}>{timeAgo(lang, o.dates.createdAt)} · {other.displayName}</AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
             <Pill label={te(`orderStatus.${o.status}`)} color={fg} bg={bg} />
             <AppText variant="price" style={{ fontSize: 15 }}>{o.total !== null ? formatMoney({ amount: o.total, currency: o.currency }) : ''}</AppText>
           </View>

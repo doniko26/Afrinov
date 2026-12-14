@@ -12,7 +12,7 @@ import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { colors, fonts, radius } from '@/theme';
 import { formatDate, formatMoney } from '@/utils/format';
-import { AppText, Avatar, Button, Card, Header, InfoBox, Input, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Header, IconButton, InfoBox, Input, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
 
 export default function DeliveryDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -74,8 +74,8 @@ export default function DeliveryDetail() {
         {d.dropoff.contactName ? <AppText variant="small">{d.dropoff.contactName}</AppText> : null}
         {d.dropoff.contactPhone ? <AppText variant="smallStrong" color={colors.primaryDark} onPress={() => Linking.openURL(`tel:${d.dropoff.contactPhone}`)}>☎ {d.dropoff.contactPhone}</AppText> : null}
         <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 10 }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <AppText variant="body">📦 {d.package.description}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <AppText variant="body" style={{ flexShrink: 1 }}>📦 {d.package.description}</AppText>
           {fee !== null ? <AppText variant="price" color={colors.successDark}>{formatMoney({ amount: fee, currency: d.fee.currency })}</AppText> : null}
         </View>
       </Card>
@@ -89,7 +89,7 @@ export default function DeliveryDetail() {
               <AppText variant="small">{te(`vehicle.${d.courier.vehicleType}`)}</AppText>
               <Stars value={d.courier.rating.average} count={d.courier.rating.count} />
             </View>
-            {d.courier.phone ? <Button small full={false} icon="phone" label={t('listing.call')} onPress={() => Linking.openURL(`tel:${d.courier!.phone}`)} /> : null}
+            {d.courier.phone ? <IconButton icon="phone" size={46} color={colors.white} bg={colors.success} accessibilityLabel={t('listing.call')} onPress={() => Linking.openURL(`tel:${d.courier!.phone}`)} /> : null}
           </View>
           {pos?.latitude ? (
             <Button

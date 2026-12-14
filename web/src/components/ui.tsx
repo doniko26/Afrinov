@@ -203,7 +203,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 export function SearchField({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   const { t } = useT();
   return (
-    <div className={cn('relative min-w-0 flex-1', className)}>
+    <div className={cn('search-field relative min-w-0 flex-1', className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <input
         type="search"
@@ -557,19 +557,20 @@ export function Pagination({ page, totalPages, total, onPage }: { page: number; 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   const bare = !actions && !subtitle;
   return (
-    <div className={cn('anim-rise mb-3 items-center justify-between gap-3 sm:mb-5', bare ? 'hidden sm:flex' : 'flex')}>
-      <div className="min-w-0">
-        <h1 className={cn('truncate text-xl font-extrabold text-ink-strong sm:text-[28px]', !bare && 'max-sm:text-lg')}>{title}</h1>
+    <div className={cn('anim-rise mb-3 flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:mb-5', bare ? 'hidden sm:flex' : 'flex')}>
+      {/* le titre n'est jamais coupé : sur petit écran, les boutons passent à la ligne */}
+      <div className="min-w-0 flex-[1_1_10rem]">
+        <h1 className={cn('break-words text-xl font-extrabold leading-tight text-ink-strong sm:text-[28px]', !bare && 'max-sm:text-lg')}>{title}</h1>
         {subtitle ? <p className="mt-0.5 text-xs text-ink-soft sm:text-sm">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
     </div>
   );
 }
 
-/** Barre de filtres : une seule ligne compacte, dans une carte ombrée (recherche + listes + cases). */
+/** Barre de filtres compacte : sur téléphone la recherche prend toute la largeur, les listes passent dessous. */
 export function Toolbar({ children }: { children: ReactNode }) {
-  return <div className="surface surface-static anim-rise mb-3 flex flex-nowrap items-center gap-1.5 !rounded-[22px] p-1.5 sm:mb-4 sm:gap-2 sm:p-2">{children}</div>;
+  return <div className="surface surface-static anim-rise mb-3 flex flex-wrap items-center sm:flex-nowrap max-sm:[&>.search-field]:basis-full gap-1.5 !rounded-[22px] p-1.5 sm:mb-4 sm:gap-2 sm:p-2">{children}</div>;
 }
 
 export function InfoBox({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' }) {
@@ -649,8 +650,8 @@ export function KV({ label, children }: { label: string; children: ReactNode }) 
 export function Section({ title, children, action, icon }: { title: string; children: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
     <Card>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-base font-extrabold text-ink-strong">{icon ? <span className="text-primary">{icon}</span> : null}{title}</h3>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="flex min-w-0 items-center gap-2 text-base font-extrabold text-ink-strong">{icon ? <span className="text-primary">{icon}</span> : null}{title}</h3>
         {action}
       </div>
       {children}
@@ -675,12 +676,12 @@ export interface Column<T> {
 export function DataTable<T>({ rows, columns, rowKey, onRowClick, card }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; onRowClick?: (row: T) => void; card?: (row: T) => ReactNode }) {
   return (
     <>
-      <div className="surface surface-static anim-rise hidden overflow-hidden !p-0 md:block">
+      <div className="surface surface-static anim-rise hidden overflow-x-auto !p-0 xl:block">
         <table className="w-full table-auto text-left text-sm">
           <thead className="bg-bg/70 text-xs uppercase tracking-wide text-ink-soft">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} className={cn('px-4 py-3 font-bold', c.className)}>
+                <th key={c.key} className={cn('px-3 py-3 font-bold', c.className)}>
                   {c.header}
                 </th>
               ))}
@@ -690,7 +691,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, card }: { rows
             {rows.map((r) => (
               <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={cn('transition hover:bg-primary-soft/40', onRowClick && 'cursor-pointer')}>
                 {columns.map((c) => (
-                  <td key={c.key} className={cn('px-4 py-3 align-middle', c.className)}>
+                  <td key={c.key} className={cn('px-3 py-3 align-middle', c.className)}>
                     {c.cell(r)}
                   </td>
                 ))}
@@ -699,7 +700,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, card }: { rows
           </tbody>
         </table>
       </div>
-      <div className="space-y-2.5 md:hidden">
+      <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 xl:hidden">
         {rows.map((r, i) => (
           <div
             key={rowKey(r)}

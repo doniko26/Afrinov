@@ -252,8 +252,13 @@ export class ProsService {
     // une fiche en ligne dont le texte change repasse en revue si le site modère a priori ou si un terme est surveillé
     let status: ProProfileStatus | undefined;
     let flagData: Pick<Prisma.ProProfileUncheckedUpdateInput, 'isFlagged' | 'flagReasons'> = {};
-    if (existing?.status === ProProfileStatus.PUBLISHED) {
-      const changed = existing.headline !== data.headline || existing.about !== data.about || existing.businessName !== data.businessName;
+    if (existing?.status === ProProfileStatus.PUBLISHED || existing?.status === ProProfileStatus.PAUSED) {
+      const changed =
+        existing.headline !== data.headline ||
+        existing.about !== data.about ||
+        existing.businessName !== data.businessName ||
+        existing.services.join('|') !== data.services.join('|') ||
+        existing.skills.join('|') !== data.skills.join('|');
       if (changed) {
         const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
         if (pre || mod.action === 'FLAG') {

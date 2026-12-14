@@ -86,13 +86,13 @@ export default function AccountTab() {
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <PressableScale onPress={changeAvatar} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
-            <Avatar name={user.displayName} url={user.avatarUrl} size={84} />
+            <Avatar name={user.displayName} url={user.avatarUrl} size={68} />
             <View style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white }}>
               <MaterialCommunityIcons name="upload" size={16} color={colors.white} />
             </View>
           </PressableScale>
           <View style={{ flex: 1, gap: 3 }}>
-            <AppText variant="h2" numberOfLines={1}>{user.displayName}</AppText>
+            <AppText variant="h2" numberOfLines={2}>{user.displayName}</AppText>
             <AppText variant="small" numberOfLines={1}>{user.email}</AppText>
             <Stars value={user.rating.average} count={user.rating.count} />
           </View>

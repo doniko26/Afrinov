@@ -152,11 +152,11 @@ function TargetCard({ tg, index, request, onHire, onReview, hiring }: { tg: ProR
       <PressableScale onPress={() => router.push(`/pros/${pro.id}`)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Avatar name={pro.user.displayName} url={pro.user.avatarUrl} size={52} />
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="bodyStrong" numberOfLines={1}>{name}</AppText>
-          <AppText variant="caption" numberOfLines={1}>{pro.trade.name} · {proPrice(t, pro.price)}</AppText>
+          <AppText variant="bodyStrong" numberOfLines={2}>{name}</AppText>
+          <AppText variant="caption" numberOfLines={2}>{pro.trade.name} · {proPrice(t, pro.price)}</AppText>
           {pro.rating.count ? <Stars value={pro.rating.average} count={pro.rating.count} size={13} /> : null}
+          <View style={{ marginTop: 4 }}><TargetStatusPill status={tg.status} /></View>
         </View>
-        <TargetStatusPill status={tg.status} />
       </PressableScale>
 
       {tg.status === 'SENT' || tg.status === 'VIEWED' ? (

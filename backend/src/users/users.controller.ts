@@ -28,7 +28,7 @@ export class MeController {
   @AllowUnverified()
   @Get()
   me(@CurrentUser() user: AuthUser) {
-    return this.users.me(user.id);
+    return this.users.me(user.id, user.permissions);
   }
 
   @AllowUnverified()
