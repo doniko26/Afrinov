@@ -53,7 +53,7 @@
       ]
     ],
     "extra": {
-      "apiUrl": "https://afrinov-api.onrender.com/api/v1",
+      "apiUrl": "https://api-market.occaz.sarl/api/v1",
       "router": {
         "asyncRoutes": {
           "web": true
