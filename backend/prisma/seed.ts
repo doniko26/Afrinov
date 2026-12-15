@@ -1,5 +1,5 @@
 /**
- * Seed Ardoland — idempotent (peut être relancé sans dupliquer ni écraser les réglages de l'admin).
+ * Seed Occa’Z Market — idempotent (peut être relancé sans dupliquer ni écraser les réglages de l'admin).
  *   npx prisma db seed
  */
 import { AttributeType, ListingType, Locale, Prisma, PrismaClient, PromotionType, UserStatus } from '@prisma/client';
@@ -183,7 +183,7 @@ async function seedAdmin() {
     create: {
       email,
       passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
-      displayName: process.env.ADMIN_DISPLAY_NAME ?? 'Admin Ardoland',
+      displayName: process.env.ADMIN_DISPLAY_NAME ?? 'Admin Occa’Z Market',
       status: UserStatus.ACTIVE,
       emailVerifiedAt: new Date(),
       countryCode: 'GN',
@@ -247,7 +247,7 @@ async function seedTrust() {
 }
 
 async function main() {
-  console.log('🌱 Seed Ardoland…');
+  console.log('🌱 Seed Occa’Z Market…');
   await seedCurrencies();
   await seedGeo();
   await seedPacks();

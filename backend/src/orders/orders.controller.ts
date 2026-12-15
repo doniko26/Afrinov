@@ -68,7 +68,7 @@ export class OrdersController {
     return this.orders.dispute(user, id, dto.reason);
   }
 
-  /** Achat protégé : l'acheteur paie en ligne ; Ardoland garde les fonds jusqu'à la réception. */
+  /** Achat protégé : l'acheteur paie en ligne ; Occa’Z Market garde les fonds jusqu'à la réception. */
   @Post(':id/pay')
   @SkipPhoneCheck()
   pay(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: PayOrderDto) {

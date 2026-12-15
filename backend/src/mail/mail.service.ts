@@ -76,7 +76,7 @@ export class MailService implements OnApplicationBootstrap {
   ) {
     // Render définit toujours RENDER : sans service configuré, on ne fait pas semblant d'avoir envoyé
     this.production = config.get<string>('env') === 'production' || Boolean(process.env.RENDER);
-    const from = config.get<string>('mail.from') ?? 'ARDOLAND <no-reply@afrinov.com>';
+    const from = config.get<string>('mail.from') ?? 'Occa’Z Market <no-reply@afrinov.com>';
     const gmail = config.get<GmailConfig>('mail.gmail');
     if (gmail?.clientId && gmail.clientSecret && gmail.refreshToken) this.providers.push(new GmailProvider(gmail, from));
     const brevo = config.get<{ apiKey: string; sender: string }>('mail.brevo');
@@ -191,13 +191,13 @@ export class MailService implements OnApplicationBootstrap {
     const NAVY = '#17306B';
     const ORANGE = '#F59A23';
 
-    // --- en-tête : mot-symbole ARDOLAND puis logo juste à sa droite
+    // --- en-tête : mot-symbole Occa’Z Market puis logo juste à sa droite
     const logo = a.hasLogo
-      ? `<td valign="middle" style="padding-left:14px"><table cellpadding="0" cellspacing="0" role="presentation"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:14px;padding:5px"><img src="cid:${LOGO_CID}" width="44" height="44" alt="ARDOLAND" style="display:block;border:0;outline:none"></td></tr></table></td>`
+      ? `<td valign="middle" style="padding-left:14px"><table cellpadding="0" cellspacing="0" role="presentation"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:14px;padding:5px"><img src="cid:${LOGO_CID}" width="44" height="44" alt="Occa’Z Market" style="display:block;border:0;outline:none"></td></tr></table></td>`
       : '';
     const header = `<tr><td bgcolor="${NAVY}" style="background:${NAVY};background-image:linear-gradient(135deg,#17306B 0%,#1F4A9E 100%);padding:26px 28px 22px">
 <table cellpadding="0" cellspacing="0" role="presentation"><tr>
-<td valign="middle" style="font-size:28px;font-weight:800;letter-spacing:2px;color:#FFFFFF">ARDOLAND</td>${logo}</tr></table>
+<td valign="middle" style="font-size:28px;font-weight:800;letter-spacing:2px;color:#FFFFFF">Occa’Z Market</td>${logo}</tr></table>
 <div style="margin-top:6px;font-size:13px;color:#C9D6F2">${esc(t('mail.notice.tagline'))}</div></td></tr>
 <tr><td bgcolor="${ORANGE}" height="4" style="height:4px;line-height:4px;font-size:0;background:${ORANGE}">&nbsp;</td></tr>`;
 
@@ -238,7 +238,7 @@ ${code ? `<div style="text-align:center;margin:0 0 14px"><span style="display:in
 <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:560px;background:#FFFFFF;border-radius:20px;overflow:hidden;box-shadow:0 8px 30px rgba(23,48,107,.12)">
 ${header}
 <tr><td style="padding:28px">${content}</td></tr>
-<tr><td bgcolor="#F9FAFB" style="padding:18px 28px;background:#F9FAFB;color:#6B7280;font-size:12px;line-height:1.6">${esc(footer)}<br><span style="color:#9CA3AF">© ARDOLAND</span></td></tr>
+<tr><td bgcolor="#F9FAFB" style="padding:18px 28px;background:#F9FAFB;color:#6B7280;font-size:12px;line-height:1.6">${esc(footer)}<br><span style="color:#9CA3AF">© Occa’Z Market</span></td></tr>
 </table></td></tr></table></body></html>`;
   }
 }

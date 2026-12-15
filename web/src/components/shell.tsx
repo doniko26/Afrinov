@@ -26,7 +26,7 @@ function Brand() {
     <div className="flex items-center gap-2.5">
       <Logo size={44} />
       <div className="leading-tight">
-        <div className="text-lg font-extrabold tracking-wide text-[#17306B]">ARDOLAND</div>
+        <div className="text-lg font-extrabold tracking-wide text-[#17306B]">Occa’Z Market</div>
         <div className="text-[11px] font-bold uppercase tracking-widest text-[#E08700]">Admin</div>
       </div>
     </div>
@@ -156,10 +156,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         {/* barre supérieure : logo (mobile) · titre · langue · notifications */}
         <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-line bg-white/90 px-3 py-2 backdrop-blur sm:px-6 lg:px-8">
-          <Link href="/dashboard" aria-label="ARDOLAND" className="anim-pop shrink-0 transition active:scale-90 lg:hidden">
+          <Link href="/dashboard" aria-label="Occa’Z Market" className="anim-pop shrink-0 transition active:scale-90 lg:hidden">
             <Logo size={40} className="drop-shadow-md" />
           </Link>
-          <div className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink-strong max-[380px]:text-[15px] lg:text-xl">{current ? t(current.label) : 'ARDOLAND'}</div>
+          <div className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink-strong max-[380px]:text-[15px] lg:text-xl">{current ? t(current.label) : 'Occa’Z Market'}</div>
           <div className="flex shrink-0 items-center gap-1.5">
             <LangMenu />
             <NotificationBell />

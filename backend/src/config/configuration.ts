@@ -72,7 +72,7 @@ const configuration = () => ({
     secure: env('SMTP_SECURE') === 'true',
     user: env('SMTP_USER'),
     pass: env('SMTP_PASS'),
-    from: env('MAIL_FROM') || 'ARDOLAND <no-reply@afrinov.com>',
+    from: env('MAIL_FROM') || 'Occa’Z Market <no-reply@afrinov.com>',
     // Gmail via l'API HTTPS (port 443) : fonctionne sur Render gratuit, où le SMTP est bloqué
     gmail: {
       clientId: env('GMAIL_CLIENT_ID'),
@@ -89,7 +89,7 @@ const configuration = () => ({
   sms: { driver: process.env.SMS_DRIVER ?? 'log' },
   // Vérification du numéro par WhatsApp (API Cloud de Meta). Laisser vide = fonction désactivée.
   whatsapp: {
-    businessNumber: env('WHATSAPP_NUMBER').replace(/\D/g, ''), // numéro WhatsApp d'Ardoland, avec indicatif
+    businessNumber: env('WHATSAPP_NUMBER').replace(/\D/g, ''), // numéro WhatsApp d'Occa’Z Market, avec indicatif
     phoneNumberId: env('WHATSAPP_PHONE_NUMBER_ID'),
     token: env('WHATSAPP_TOKEN'),
     appSecret: env('WHATSAPP_APP_SECRET'),

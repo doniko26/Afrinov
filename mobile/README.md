@@ -1,6 +1,6 @@
-# ARDOLAND — application mobile
+# Occa’Z Market — application mobile
 
-Application mobile (Android, iOS et web) de la marketplace Ardoland, branchée sur l'API NestJS `afrinov-backend`.
+Application mobile (Android, iOS et web) de la marketplace Occa’Z Market, branchée sur l'API NestJS `afrinov-backend`.
 
 **Stack** : Expo SDK 58 · React Native 0.88 · Expo Router · TypeScript strict · TanStack Query · Zustand · Reanimated 4 · Socket.IO · police Nunito
 
@@ -11,7 +11,7 @@ Application mobile (Android, iOS et web) de la marketplace Ardoland, branchée s
 ```bash
 npm install
 copy .env.example .env      # Windows (cp sous macOS/Linux)
-# → EXPO_PUBLIC_API_URL = adresse de l'API Ardoland
+# → EXPO_PUBLIC_API_URL = adresse de l'API Occa’Z Market
 npx expo start
 ```
 
@@ -119,7 +119,7 @@ src/
 - **iOS** : `eas build -p ios` crée la clé APNs automatiquement (compte Apple Developer requis).
 - Ce qui est branché :
   - après connexion, l'appli demande l'autorisation, récupère le jeton Expo et l'enregistre (`POST /notifications/push-tokens`) ; il est supprimé à la déconnexion ;
-  - 3 canaux Android : *Messages*, *Commandes & livraisons*, *ARDOLAND* ;
+  - 3 canaux Android : *Messages*, *Commandes & livraisons*, *Occa’Z Market* ;
   - toucher une notification ouvre directement la **conversation**, la **commande**, la **livraison** ou l'**annonce** (même appli fermée) ;
   - pas de bannière pour la conversation déjà ouverte à l'écran ;
   - badge de l'icône = notifications + messages non lus ;

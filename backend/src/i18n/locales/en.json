@@ -206,7 +206,7 @@
       "notProtected": "This order is not a protected order.",
       "alreadyPaid": "This order is already paid.",
       "invalidState": "Action not possible in the current state of the order.",
-      "managedByPlatform": "Payment for this protected order is handled by Ardoland."
+      "managedByPlatform": "Payment for this protected order is handled by Occa’Z Market."
     },
     "stats": {
       "proRequired": "Detailed statistics are reserved for Pro accounts."
@@ -330,7 +330,7 @@
       },
       "escrowHeld": {
         "title": "Payment secured",
-        "body": "Order {ref}: the buyer has paid and Ardoland holds the funds. You can hand over the item."
+        "body": "Order {ref}: the buyer has paid and Occa’Z Market holds the funds. You can hand over the item."
       },
       "escrowPaid": {
         "title": "Payment received",
@@ -338,7 +338,7 @@
       },
       "escrowReleased": {
         "title": "Funds released",
-        "body": "Order {ref}: Ardoland will pay you {amount} {currency}."
+        "body": "Order {ref}: Occa’Z Market will pay you {amount} {currency}."
       },
       "escrowPaidOut": {
         "title": "Transfer sent",
@@ -525,7 +525,7 @@
         "body": "Keep your Pro badge and perks: choose a plan before the trial ends."
       },
       "weekly": {
-        "title": "Your week on Ardoland",
+        "title": "Your week on Occa’Z Market",
         "body": "{views} views and {contacts} contacts on your listings in the last 7 days."
       }
     },
@@ -590,25 +590,25 @@
   },
   "mail": {
     "test": {
-      "subject": "Ardoland test e-mail",
+      "subject": "Occa’Z Market test e-mail",
       "body": "Good news: e-mail delivery works. Verification codes will reach your users."
     },
     "verifyEmail": {
-      "subject": "Your Ardoland confirmation code",
+      "subject": "Your Occa’Z Market confirmation code",
       "body": "Your confirmation code is {code}. It expires in {minutes} minutes."
     },
     "resetPassword": {
       "subject": "Reset your password",
       "body": "Your reset code is {code}. It expires in {minutes} minutes. If you did not request this, ignore this email."
     },
-    "footer": "The Ardoland team — never share this code.",
+    "footer": "The Occa’Z Market team — never share this code.",
     "notice": {
       "hello": "Hello {name},",
       "tagline": "The West African marketplace",
       "cta": "Open in the app",
-      "ctaHint": "The button doesn't open? Just launch the Ardoland app.",
-      "footer": "You are receiving this email because email notifications are enabled on your Ardoland account. You can manage them at any time in the app settings.",
-      "security": "Ardoland will never ask for your password or a code by email or phone.",
+      "ctaHint": "The button doesn't open? Just launch the Occa’Z Market app.",
+      "footer": "You are receiving this email because email notifications are enabled on your Occa’Z Market account. You can manage them at any time in the app settings.",
+      "security": "Occa’Z Market will never ask for your password or a code by email or phone.",
       "codeHint": "Enter this code in the app to continue.",
       "tips": {
         "JOB_APPLICATION": "Open your listing to review their profile, CV and cover letter. A quick reply (shortlist or message) greatly improves your chances of hiring the right candidate: the best profiles are often contacted by several recruiters.",
@@ -659,11 +659,11 @@
     }
   },
   "whatsapp": {
-    "prefill": "Ardoland: I confirm this number is mine. Code {code}",
-    "verified": "✅ Number confirmed for {name}’s Ardoland account. Go back to the app.\n\nNot you? Write to {support}.",
+    "prefill": "Occa’Z Market: I confirm this number is mine. Code {code}",
+    "verified": "✅ Number confirmed for {name}’s Occa’Z Market account. Go back to the app.\n\nNot you? Write to {support}.",
     "wrongNumber": "This code was requested for {phone}, but you are writing from another number. Go back to the app: you can choose this one.",
-    "expired": "This code is no longer valid. Go back to Ardoland and tap “Open WhatsApp”.",
+    "expired": "This code is no longer valid. Go back to Occa’Z Market and tap “Open WhatsApp”.",
     "shareContact": "To confirm, tap the button below and share your number.",
-    "taken": "This number is already confirmed on another Ardoland account. Write to {support}."
+    "taken": "This number is already confirmed on another Occa’Z Market account. Write to {support}."
   }
 }

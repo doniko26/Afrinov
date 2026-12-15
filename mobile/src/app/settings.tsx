@@ -104,7 +104,7 @@ export default function Settings() {
       <Card animated={false}>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Logo size={64} />
-          <AppText variant="h2">ARDOLAND</AppText>
+          <AppText variant="h2">Occa’Z Market</AppText>
           <AppText variant="caption">{t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</AppText>
         </View>
       </Card>

@@ -477,7 +477,7 @@ export class ListingsService {
       // l'annonce peut afficher un autre numéro que celui que le vendeur a prouvé
       verified: Boolean(listing.seller.phoneVerifiedAt && phone === listing.seller.phone),
       whatsapp: wa,
-      whatsappUrl: wa ? `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(`ARDOLAND ${listing.reference} — ${listing.title}`)}` : null,
+      whatsappUrl: wa ? `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(`Occa’Z Market ${listing.reference} — ${listing.title}`)}` : null,
     };
   }
 

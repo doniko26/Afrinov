@@ -164,7 +164,7 @@ export class DeliveriesService {
       include: DELIVERY_INCLUDE,
     });
 
-    // le code part chez le destinataire (notification si acheteur Ardoland + SMS)
+    // le code part chez le destinataire (notification si acheteur Occa’Z Market + SMS)
     if (buyerId) {
       await this.notifications.notify({
         userId: buyerId,
@@ -258,7 +258,7 @@ export class DeliveriesService {
       await this.event(id, DeliveryStatus.PICKED_UP, courierUser.id, BAD_CODE);
       throw E.badRequest('errors.delivery.invalidCode');
     }
-    // commission Ardoland (0 pendant la période de gratuité)
+    // commission Occa’Z Market (0 pendant la période de gratuité)
     const platformFee = await this.billing.deliveryCommission(Number(d.agreedFee ?? d.proposedFee ?? 0));
     await this.prisma.$transaction(async (tx) => {
       // une seule validation compte, même si l'application envoie deux fois

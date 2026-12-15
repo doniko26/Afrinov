@@ -18,7 +18,7 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   offerMessageId?: string;
-  @ApiPropertyOptional({ description: 'Achat protégé : Ardoland garde le paiement jusqu\'à la réception' }) @IsOptional() @IsBoolean() protected?: boolean;
+  @ApiPropertyOptional({ description: 'Achat protégé : Occa’Z Market garde le paiement jusqu\'à la réception' }) @IsOptional() @IsBoolean() protected?: boolean;
   @ApiPropertyOptional({ enum: OrderKind, default: 'PURCHASE', description: 'Achat, location ou acompte de réservation' }) @IsOptional() @IsEnum(OrderKind) kind?: OrderKind;
   @ApiPropertyOptional({ description: 'Location : nombre de périodes (mois, jours…)' }) @IsOptional() @IsInt() @Min(1) @Max(120) periods?: number;
   @ApiPropertyOptional({ description: "Pays depuis lequel on paie (diaspora), ex. FR, US" }) @IsOptional() @IsString() @Length(2, 2) payerCountryCode?: string;

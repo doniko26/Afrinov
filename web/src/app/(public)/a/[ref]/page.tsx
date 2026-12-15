@@ -21,12 +21,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const image = l.images[0]?.url;
   const url = SITE_URL ? `${SITE_URL}/a/${l.reference}` : undefined;
   return {
-    title: `${title} | ARDOLAND`,
+    title: `${title} | Occa’Z Market`,
     description,
     robots: { index: l.status === 'ACTIVE', follow: true },
     alternates: url ? { canonical: url } : undefined,
     // aperçu riche quand le lien est partagé sur WhatsApp, Facebook, Telegram, X…
-    openGraph: { type: 'website', siteName: 'ARDOLAND', title, description, url, images: image ? [{ url: image, width: l.images[0]?.width ?? 1200, height: l.images[0]?.height ?? 900, alt: l.title }] : undefined },
+    openGraph: { type: 'website', siteName: 'Occa’Z Market', title, description, url, images: image ? [{ url: image, width: l.images[0]?.width ?? 1200, height: l.images[0]?.height ?? 900, alt: l.title }] : undefined },
     twitter: { card: 'summary_large_image', title, description, images: image ? [image] : undefined },
   };
 }

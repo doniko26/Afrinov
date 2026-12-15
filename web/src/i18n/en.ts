@@ -1,7 +1,7 @@
 import type { TKey } from './fr';
 
 export const en: Record<TKey, string> = {
-  'app.name': 'Ardoland',
+  'app.name': 'Occa’Z Market',
   'app.admin': 'Administration',
   'common.save': 'Save',
   'common.cancel': 'Cancel',
@@ -96,7 +96,7 @@ export const en: Record<TKey, string> = {
   'reviews.visibility': 'Visibility',
 
   'login.title': 'Administrator area',
-  'login.subtitle': 'Sign in to manage the Ardoland platform.',
+  'login.subtitle': 'Sign in to manage the Occa’Z Market platform.',
   'login.email': 'E-mail address',
   'login.password': 'Password',
   'login.submit': 'Sign in',
@@ -112,7 +112,7 @@ export const en: Record<TKey, string> = {
   'login.spam': 'Remember to check your spam folder.',
   'login.logout': 'Sign out',
   'login.secure': 'Secure sign-in — every action is logged.',
-  'pwa.installTitle': 'Install Ardoland Admin',
+  'pwa.installTitle': 'Install Occa’Z Market Admin',
   'pwa.installBody': 'Open the admin in one tap from your home screen, full screen.',
   'pwa.install': 'Install',
   'pwa.later': 'Later',
@@ -545,7 +545,7 @@ export const en: Record<TKey, string> = {
   'wa.user_sends': "The customer sends the code",
   'wa.user_sendsHint': "A button opens WhatsApp with the message ready; confirmation is automatic.",
   'wa.free': "Free",
-  'wa.business_sends': "Ardoland sends the code",
+  'wa.business_sends': "Occa’Z Market sends the code",
   'wa.business_sendsHint': "The customer receives a 6-digit code. Meta charges for each message.",
   'wa.paid': "Paid",
   'wa.missing': "Add these variables on Render, then redeploy:",
@@ -639,7 +639,7 @@ export const en: Record<TKey, string> = {
   'DeliveryStatus.FAILED': 'Failed',
   'DeliveryMode.PICKUP': 'Pickup',
   'DeliveryMode.SELLER_DELIVERY': 'Seller delivery',
-  'DeliveryMode.COURIER': 'Ardoland courier',
+  'DeliveryMode.COURIER': 'Occa’Z Market courier',
   'PackageSize.SMALL': 'Small',
   'PackageSize.MEDIUM': 'Medium',
   'PackageSize.LARGE': 'Large',

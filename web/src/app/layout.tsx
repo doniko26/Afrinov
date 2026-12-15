@@ -8,11 +8,11 @@ import type { ReactNode } from 'react';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'ARDOLAND — Administration',
-  description: 'Espace d’administration de la plateforme Ardoland',
+  title: 'Occa’Z Market — Administration',
+  description: 'Espace d’administration de la plateforme Occa’Z Market',
   robots: { index: false, follow: false },
-  applicationName: 'ARDOLAND Admin',
-  appleWebApp: { capable: true, title: 'ARDOLAND Admin', statusBarStyle: 'default' },
+  applicationName: 'Occa’Z Market Admin',
+  appleWebApp: { capable: true, title: 'Occa’Z Market Admin', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
   formatDetection: { telephone: false },
 };

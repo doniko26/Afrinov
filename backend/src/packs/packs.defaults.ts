@@ -67,15 +67,15 @@ export function westAfricaPack(code: string): PackSeed {
 }
 
 const FR_ADDENDUM: Tri = {
-  fr: "Ardoland est un intermédiaire de mise en relation : le contrat est conclu directement entre l'acheteur et le vendeur. Pour un paiement à distance, les fonds sont conservés en séquestre par un prestataire de paiement jusqu'à la remise du bien, puis versés au vendeur. Vous pouvez contacter le médiateur de la consommation indiqué ci-dessous en cas de litige.",
-  en: 'Ardoland is a matchmaking intermediary: the contract is concluded directly between buyer and seller. For remote payments, funds are held in escrow by a payment provider until the item is handed over, then paid to the seller. You may contact the consumer mediator below in case of dispute.',
-  pt: 'A Ardoland é um intermediário: o contrato é celebrado diretamente entre comprador e vendedor. Nos pagamentos à distância, os fundos ficam em depósito por um prestador de pagamento até à entrega do bem e só depois são pagos ao vendedor. Em caso de litígio, pode contactar o mediador de consumo indicado abaixo.',
+  fr: "Occa’Z Market est un intermédiaire de mise en relation : le contrat est conclu directement entre l'acheteur et le vendeur. Pour un paiement à distance, les fonds sont conservés en séquestre par un prestataire de paiement jusqu'à la remise du bien, puis versés au vendeur. Vous pouvez contacter le médiateur de la consommation indiqué ci-dessous en cas de litige.",
+  en: 'Occa’Z Market is a matchmaking intermediary: the contract is concluded directly between buyer and seller. For remote payments, funds are held in escrow by a payment provider until the item is handed over, then paid to the seller. You may contact the consumer mediator below in case of dispute.',
+  pt: 'O Occa’Z Market é um intermediário: o contrato é celebrado diretamente entre comprador e vendedor. Nos pagamentos à distância, os fundos ficam em depósito por um prestador de pagamento até à entrega do bem e só depois são pagos ao vendedor. Em caso de litígio, pode contactar o mediador de consumo indicado abaixo.',
 };
 
 const US_ADDENDUM: Tri = {
-  fr: "Ardoland est un intermédiaire de mise en relation, pas une banque. Les paiements par carte ou virement sont traités par un prestataire agréé ; les fonds sont conservés jusqu'à la remise du bien. Les montants sont facturés en dollars américains au taux affiché avant paiement.",
-  en: 'Ardoland is a marketplace intermediary, not a bank. Card and bank payments are processed by a licensed provider; funds are held until the item is handed over. Amounts are charged in US dollars at the rate shown before you pay.',
-  pt: 'A Ardoland é um intermediário de mercado, não um banco. Os pagamentos por cartão ou transferência são tratados por um prestador autorizado; os fundos ficam retidos até à entrega do bem. Os valores são cobrados em dólares americanos à taxa mostrada antes do pagamento.',
+  fr: "Occa’Z Market est un intermédiaire de mise en relation, pas une banque. Les paiements par carte ou virement sont traités par un prestataire agréé ; les fonds sont conservés jusqu'à la remise du bien. Les montants sont facturés en dollars américains au taux affiché avant paiement.",
+  en: 'Occa’Z Market is a marketplace intermediary, not a bank. Card and bank payments are processed by a licensed provider; funds are held until the item is handed over. Amounts are charged in US dollars at the rate shown before you pay.',
+  pt: 'O Occa’Z Market é um intermediário de mercado, não um banco. Os pagamentos por cartão ou transferência são tratados por um prestador autorizado; os fundos ficam retidos até à entrega do bem. Os valores são cobrados em dólares americanos à taxa mostrada antes do pagamento.',
 };
 
 /**

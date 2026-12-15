@@ -3,9 +3,9 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'ARDOLAND — Administration',
-    short_name: 'ARDOLAND Admin',
-    description: 'Espace d’administration de la plateforme Ardoland',
+    name: 'Occa’Z Market — Administration',
+    short_name: 'Occa’Z Market Admin',
+    description: 'Espace d’administration de la plateforme Occa’Z Market',
     lang: 'fr',
     start_url: '/dashboard',
     scope: '/',

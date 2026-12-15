@@ -1,4 +1,4 @@
-# Construit l'APK Android d'Ardoland sur les serveurs de GitHub (`eas build --local`).
+# Construit l'APK Android d'Occa’Z Market sur les serveurs de GitHub (`eas build --local`).
 # Ce build ne consomme PAS le quota de builds EAS et garde la même clé de signature (stockée sur Expo).
 # Lancement : GitHub > onglet « Actions » > « APK Android » > « Run workflow ».
 # Secret obligatoire : EXPO_TOKEN (jeton du compte propriétaire du projet Expo).
@@ -91,13 +91,13 @@ jobs:
           eas build --local --non-interactive \
             --platform android \
             --profile "${{ inputs.profile }}" \
-            --output "$RUNNER_TEMP/ardoland-${{ inputs.profile }}-${{ github.run_number }}.apk"
+            --output "$RUNNER_TEMP/occaz-market-${{ inputs.profile }}-${{ github.run_number }}.apk"
 
       - name: Mettre l'APK à disposition
         uses: actions/upload-artifact@v4
         with:
-          name: ardoland-${{ inputs.profile }}-${{ github.run_number }}
-          path: ${{ runner.temp }}/ardoland-*.apk
+          name: occaz-market-${{ inputs.profile }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/occaz-market-*.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -106,7 +106,7 @@ jobs:
       - name: Créer le lien d'installation (Expo)
         continue-on-error: true
         run: |
-          apk=$(ls "$RUNNER_TEMP"/ardoland-*.apk | head -n 1)
+          apk=$(ls "$RUNNER_TEMP"/occaz-market-*.apk | head -n 1)
           eas upload --platform android --build-path "$apk" --non-interactive 2>&1 | tee "$RUNNER_TEMP/upload.log"
           url=$(grep -oE 'https://expo\.dev/[A-Za-z0-9_./@?=&%-]+' "$RUNNER_TEMP/upload.log" | tail -n 1)
           if [ -z "$url" ]; then
@@ -114,7 +114,7 @@ jobs:
             exit 1
           fi
           {
-            echo "## APK Ardoland prêt"
+            echo "## APK Occa’Z Market prêt"
             echo
             echo "[Ouvrir la page d'installation]($url)"
             echo

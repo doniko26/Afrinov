@@ -175,7 +175,7 @@ export const Orders = {
     protected?: boolean;
     kind?: OrderKind; periods?: number; payerCountryCode?: string; onSiteName?: string; onSitePhone?: string; onSiteRelation?: string;
   }) => api<Order>('/orders', { body }),
-  /** Achat protégé : lance le paiement en ligne (l'argent reste chez Ardoland jusqu'à la réception). `channel` = paiement depuis l'étranger. */
+  /** Achat protégé : lance le paiement en ligne (l'argent reste chez Occa’Z Market jusqu'à la réception). `channel` = paiement depuis l'étranger. */
   pay: (id: string, channel?: PayChannel) => api<{ payment: PaymentInit }>(`/orders/${id}/pay`, { body: channel ? { channel } : {} }),
   /** Code de remise (acheteur) : à donner à la personne sur place. */
   handover: (id: string) => api<HandoverInfo>(`/orders/${id}/handover`),

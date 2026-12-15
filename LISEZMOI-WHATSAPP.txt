@@ -1,4 +1,4 @@
-ARDOLAND — Vérification obligatoire du numéro par WhatsApp
+Occa’Z Market — Vérification obligatoire du numéro par WhatsApp
 ==========================================================
 
 CE QUI CHANGE
@@ -13,12 +13,12 @@ DEUX MÉTHODES
    L'appli ouvre WhatsApp avec un message prêt ; le client appuie sur Envoyer ; la confirmation est automatique.
    Les messages reçus sont gratuits. La petite réponse « ✅ Numéro confirmé » est un message de service :
    1 000 gratuits par mois et par numéro, payants ensuite (au-delà, il faut un moyen de paiement chez Meta).
-2. Ardoland envoie le code (PAYANT à chaque message, prix selon le pays du client)
+2. Occa’Z Market envoie le code (PAYANT à chaque message, prix selon le pays du client)
    Tarifs : https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/
    Limite intégrée : 5 codes par compte et par numéro sur 24 h.
 
 MISE EN PLACE CHEZ META (une seule fois)
-1. Prévoir un numéro de téléphone réservé à Ardoland (pas celui de votre WhatsApp personnel).
+1. Prévoir un numéro de téléphone réservé à Occa’Z Market (pas celui de votre WhatsApp personnel).
 2. https://developers.facebook.com > Mes applications > Créer une application > cas d'usage WhatsApp.
 3. WhatsApp > Configuration de l'API : ajouter le numéro, noter le « Phone number ID ».
 4. https://business.facebook.com/latest/settings > Utilisateurs système : créer un utilisateur,

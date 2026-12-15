@@ -1,7 +1,7 @@
 /** Dictionnaire source (français). Les autres langues doivent avoir exactement les mêmes clés. */
 export const fr = {
   // ---- général
-  'app.name': 'Ardoland',
+  'app.name': 'Occa’Z Market',
   'app.admin': 'Administration',
   'common.save': 'Enregistrer',
   'common.cancel': 'Annuler',
@@ -98,7 +98,7 @@ export const fr = {
 
   // ---- connexion
   'login.title': 'Espace administrateur',
-  'login.subtitle': 'Connectez-vous pour gérer la plateforme Ardoland.',
+  'login.subtitle': 'Connectez-vous pour gérer la plateforme Occa’Z Market.',
   'login.email': 'Adresse e-mail',
   'login.password': 'Mot de passe',
   'login.submit': 'Se connecter',
@@ -114,7 +114,7 @@ export const fr = {
   'login.spam': 'Pensez à regarder dans les spams.',
   'login.logout': 'Se déconnecter',
   'login.secure': 'Connexion sécurisée — toutes les actions sont journalisées.',
-  'pwa.installTitle': 'Installer Ardoland Admin',
+  'pwa.installTitle': 'Installer Occa’Z Market Admin',
   'pwa.installBody': 'Ouvrez l’administration en un geste depuis votre écran d’accueil, en plein écran.',
   'pwa.install': 'Installer',
   'pwa.later': 'Plus tard',
@@ -561,7 +561,7 @@ export const fr = {
   'wa.user_sends': "Le client envoie le code",
   'wa.user_sendsHint': "Un bouton ouvre WhatsApp avec le message prêt ; la confirmation est automatique.",
   'wa.free': "Gratuit",
-  'wa.business_sends': "Ardoland envoie le code",
+  'wa.business_sends': "Occa’Z Market envoie le code",
   'wa.business_sendsHint': "Le client reçoit un code à 6 chiffres. Meta facture chaque message.",
   'wa.paid': "Payant",
   'wa.missing': "Ajoutez ces variables sur Render, puis redéployez :",
@@ -658,7 +658,7 @@ export const fr = {
   'DeliveryStatus.FAILED': 'Échec',
   'DeliveryMode.PICKUP': 'Retrait sur place',
   'DeliveryMode.SELLER_DELIVERY': 'Livraison vendeur',
-  'DeliveryMode.COURIER': 'Livreur Ardoland',
+  'DeliveryMode.COURIER': 'Livreur Occa’Z Market',
   'PackageSize.SMALL': 'Petit',
   'PackageSize.MEDIUM': 'Moyen',
   'PackageSize.LARGE': 'Grand',

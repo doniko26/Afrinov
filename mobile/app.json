@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ardoland",
+    "name": "Occa’Z Market",
     "slug": "afrinov",
     "owner": "afrinov",
     "scheme": "ardo",
@@ -41,14 +41,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ardoland accède à vos photos pour illustrer vos annonces.",
-          "cameraPermission": "Ardoland utilise l’appareil photo pour photographier vos articles et vos pièces."
+          "photosPermission": "Occa’Z Market accède à vos photos pour illustrer vos annonces.",
+          "cameraPermission": "Occa’Z Market utilise l’appareil photo pour photographier vos articles et vos pièces."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Ardoland utilise votre position pour afficher les annonces autour de vous et le suivi des livraisons."
+          "locationWhenInUsePermission": "Occa’Z Market utilise votre position pour afficher les annonces autour de vous et le suivi des livraisons."
         }
       ]
     ],

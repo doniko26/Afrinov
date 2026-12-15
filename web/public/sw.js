@@ -1,6 +1,6 @@
-/* ARDOLAND Admin — service worker.
+/* Occa’Z Market Admin — service worker.
  * - Coquille de l'application (JS/CSS/icônes) : servie depuis le cache → ouverture instantanée.
- * - Pages : réseau d'abord ; hors connexion → page « offline » aux couleurs d'Ardoland.
+ * - Pages : réseau d'abord ; hors connexion → page « offline » aux couleurs d'Occa’Z Market.
  * - JAMAIS de cache pour l'API ni pour les données : tout ce qui n'est pas de la même origine passe tel quel. */
 const VERSION = 'ardo-admin-v4';
 const STATIC_CACHE = `${VERSION}-static`;

@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: config.name ?? 'Ardoland',
+    name: config.name ?? 'Occa’Z Market',
     slug: config.slug ?? 'afrinov',
     plugins,
     android: {

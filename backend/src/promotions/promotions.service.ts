@@ -92,7 +92,7 @@ export class PromotionsService implements OnModuleInit {
         data: { listingId, planId: plan.id, userId: user.id, amount, currencyCode: plan.currencyCode, paymentMethod: PaymentMethod.MOBILE_MONEY, paymentReference: 'EN LIGNE' },
         include: { plan: true },
       });
-      const payment = await this.payments.initiate({ userId: user.id, purpose: PaymentPurpose.PROMOTION, targetId: promo.id, amount, currencyCode: plan.currencyCode, description: `ARDOLAND – ${listing.title}` });
+      const payment = await this.payments.initiate({ userId: user.id, purpose: PaymentPurpose.PROMOTION, targetId: promo.id, amount, currencyCode: plan.currencyCode, description: `Occa’Z Market – ${listing.title}` });
       return { ...promo, payment };
     }
 

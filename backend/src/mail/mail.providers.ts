@@ -77,7 +77,7 @@ export class GmailProvider implements MailProvider {
     fallbackFrom: string,
   ) {
     // Google réécrit le champ From : autant utiliser directement l'adresse authentifiée
-    this.from = cfg.user ? `ARDOLAND <${cfg.user}>` : fallbackFrom;
+    this.from = cfg.user ? `Occa’Z Market <${cfg.user}>` : fallbackFrom;
   }
 
   /** Jeton d'accès (1 h) renouvelé automatiquement à partir du jeton d'actualisation. */
@@ -148,7 +148,7 @@ export class BrevoProvider implements MailProvider {
     private readonly apiKey: string,
     private readonly sender: string,
   ) {
-    this.from = `ARDOLAND <${sender}>`;
+    this.from = `Occa’Z Market <${sender}>`;
   }
 
   private async fail(res: Response): Promise<never> {
@@ -170,7 +170,7 @@ export class BrevoProvider implements MailProvider {
       method: 'POST',
       headers: { 'api-key': this.apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
-        sender: { name: 'ARDOLAND', email: this.sender },
+        sender: { name: 'Occa’Z Market', email: this.sender },
         to: [{ email: mail.to }],
         subject: mail.subject,
         textContent: mail.text,

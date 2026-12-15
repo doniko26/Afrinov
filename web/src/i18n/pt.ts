@@ -1,7 +1,7 @@
 import type { TKey } from './fr';
 
 export const pt: Record<TKey, string> = {
-  'app.name': 'Ardoland',
+  'app.name': 'Occa’Z Market',
   'app.admin': 'Administração',
   'common.save': 'Guardar',
   'common.cancel': 'Cancelar',
@@ -96,7 +96,7 @@ export const pt: Record<TKey, string> = {
   'reviews.visibility': 'Visibilidade',
 
   'login.title': 'Área de administração',
-  'login.subtitle': 'Inicie sessão para gerir a plataforma Ardoland.',
+  'login.subtitle': 'Inicie sessão para gerir a plataforma Occa’Z Market.',
   'login.email': 'Endereço de e-mail',
   'login.password': 'Palavra-passe',
   'login.submit': 'Iniciar sessão',
@@ -112,7 +112,7 @@ export const pt: Record<TKey, string> = {
   'login.spam': 'Verifique também a pasta de spam.',
   'login.logout': 'Terminar sessão',
   'login.secure': 'Ligação segura — todas as ações ficam registadas.',
-  'pwa.installTitle': 'Instalar Ardoland Admin',
+  'pwa.installTitle': 'Instalar Occa’Z Market Admin',
   'pwa.installBody': 'Abra a administração num toque a partir do ecrã inicial, em ecrã inteiro.',
   'pwa.install': 'Instalar',
   'pwa.later': 'Mais tarde',
@@ -545,7 +545,7 @@ export const pt: Record<TKey, string> = {
   'wa.user_sends': "O cliente envia o código",
   'wa.user_sendsHint': "Um botão abre o WhatsApp com a mensagem pronta; a confirmação é automática.",
   'wa.free': "Gratuito",
-  'wa.business_sends': "O Ardoland envia o código",
+  'wa.business_sends': "O Occa’Z Market envia o código",
   'wa.business_sendsHint': "O cliente recebe um código de 6 dígitos. A Meta cobra cada mensagem.",
   'wa.paid': "Pago",
   'wa.missing': "Adicione estas variáveis no Render e volte a implementar:",
@@ -639,7 +639,7 @@ export const pt: Record<TKey, string> = {
   'DeliveryStatus.FAILED': 'Falhou',
   'DeliveryMode.PICKUP': 'Levantamento',
   'DeliveryMode.SELLER_DELIVERY': 'Entrega do vendedor',
-  'DeliveryMode.COURIER': 'Estafeta Ardoland',
+  'DeliveryMode.COURIER': 'Estafeta Occa’Z Market',
   'PackageSize.SMALL': 'Pequeno',
   'PackageSize.MEDIUM': 'Médio',
   'PackageSize.LARGE': 'Grande',

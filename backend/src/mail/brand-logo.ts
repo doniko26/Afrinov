@@ -3,7 +3,7 @@ import sharp from 'sharp';
 const NAVY = '#17306B';
 const ORANGE = '#F59A23';
 
-/** Logo ARDOLAND « Horizon » — même dessin que l'application. */
+/** Logo Occa’Z Market « Horizon » — même dessin que l'application. */
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <rect width="1024" height="1024" rx="230" fill="${NAVY}"/>
 <path d="M330 640 L512 240 L694 640" fill="none" stroke="#FFFFFF" stroke-width="124" stroke-linecap="round" stroke-linejoin="round"/>

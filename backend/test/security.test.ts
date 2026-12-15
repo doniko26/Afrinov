@@ -84,10 +84,10 @@ test('session administrateur de plus de 30 jours : un nouveau code est exigé', 
 
 test('réglages e-mail : des guillemets collés par erreur sont ignorés', () => {
   const saved = { ...process.env };
-  Object.assign(process.env, { SMTP_HOST: '""', MAIL_FROM: '"ARDOLAND <a@b.c>"', BREVO_API_KEY: " 'xkeysib-1' " });
+  Object.assign(process.env, { SMTP_HOST: '""', MAIL_FROM: '"Occa’Z Market <a@b.c>"', BREVO_API_KEY: " 'xkeysib-1' " });
   const { mail } = configuration();
   process.env = saved;
   assert.equal(mail.host, '');
-  assert.equal(mail.from, 'ARDOLAND <a@b.c>');
+  assert.equal(mail.from, 'Occa’Z Market <a@b.c>');
   assert.equal(mail.brevo.apiKey, 'xkeysib-1');
 });

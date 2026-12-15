@@ -46,7 +46,7 @@ test('options : carte Stripe en EUR, mobile money CinetPay en GNF, virement indi
 });
 
 test('options : le virement devient disponible quand les coordonnées bancaires sont saisies', async () => {
-  const svc = build({ providers: { cinetpay: false, stripe: false, manual: true }, bank: { EUR: { iban: 'FR7612345678901234567890123', accountName: 'Ardoland' } } });
+  const svc = build({ providers: { cinetpay: false, stripe: false, manual: true }, bank: { EUR: { iban: 'FR7612345678901234567890123', accountName: 'Occa’Z Market' } } });
   const r = await svc.options(1_000_000, 'GNF', 'FR');
   const by = Object.fromEntries(r.options.map((o) => [o.channel, o]));
   assert.equal(by.BANK_TRANSFER.available, true);
