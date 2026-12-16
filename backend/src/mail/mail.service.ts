@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { I18nService, TranslateParams } from '../i18n/i18n.service';
 import type { Lang } from '../common/types';
 import { brandLogoPng } from './brand-logo';
-import { BrevoProvider, GmailConfig, GmailProvider, MailProblem, MailProvider, MailProviderError, OutgoingMail, ProviderName, SmtpConfig, SmtpProvider } from './mail.providers';
+import { BrevoProvider, GmailConfig, GmailProvider, MailProblem, MailProvider, MailProviderError, OutgoingMail, ProviderName, ResendProvider, SmtpConfig, SmtpProvider } from './mail.providers';
 
 export interface MailOptions {
   /** code = e-mail de code à saisir (vérification, mot de passe) ; notice = notification enrichie */
@@ -51,6 +51,8 @@ const HINTS: Record<MailProblem, string> = {
   gmail_client_invalid: 'GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET incorrects.',
   gmail_api_disabled: 'Activez l’API Gmail dans le projet Google Cloud.',
   gmail_scope: 'Le jeton n’a pas l’autorisation gmail.send : générez-en un nouveau.',
+  resend_key_invalid: 'RESEND_API_KEY refusée : créez une nouvelle clé dans Resend > API keys.',
+  resend_domain_unverified: 'Le domaine de MAIL_FROM n’est pas vérifié dans Resend > Domains (occaz.sarl).',
   brevo_key_invalid: 'BREVO_API_KEY refusée (vérifiez aussi Brevo > Security > Authorised IPs).',
   brevo_sender_unverified: 'Validez l’adresse d’expédition dans Brevo > Senders.',
   smtp_blocked: 'Connexion SMTP impossible : Render gratuit bloque le SMTP, utilisez Gmail ou Brevo.',
@@ -77,6 +79,8 @@ export class MailService implements OnApplicationBootstrap {
     // Render définit toujours RENDER : sans service configuré, on ne fait pas semblant d'avoir envoyé
     this.production = config.get<string>('env') === 'production' || Boolean(process.env.RENDER);
     const from = config.get<string>('mail.from') ?? 'Occa’Z Market <no-reply@afrinov.com>';
+    const resendKey = config.get<string>('mail.resendApiKey');
+    if (resendKey) this.providers.push(new ResendProvider(resendKey, from));
     const gmail = config.get<GmailConfig>('mail.gmail');
     if (gmail?.clientId && gmail.clientSecret && gmail.refreshToken) this.providers.push(new GmailProvider(gmail, from));
     const brevo = config.get<{ apiKey: string; sender: string }>('mail.brevo');
@@ -97,7 +101,7 @@ export class MailService implements OnApplicationBootstrap {
   /** Au démarrage : le journal Render dit tout de suite si les e-mails partiront (sans bloquer le démarrage). */
   onApplicationBootstrap(): void {
     if (!this.providers.length) {
-      const message = 'Aucun service d’envoi configuré (GMAIL_*, BREVO_API_KEY ou SMTP_HOST).';
+      const message = 'Aucun service d’envoi configuré (RESEND_API_KEY, GMAIL_*, BREVO_API_KEY ou SMTP_HOST).';
       if (this.production) this.logger.error(`E-mails : ${message} Aucun code ne sera envoyé.`);
       else this.logger.log(`E-mails : ${message} Les e-mails s’affichent dans la console.`);
       return;

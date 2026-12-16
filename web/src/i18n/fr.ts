@@ -546,6 +546,8 @@ export const fr = {
   'mail.problem.gmail_client_invalid': "Identifiants Google incorrects (GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET).",
   'mail.problem.gmail_api_disabled': "Activez l’API Gmail dans votre projet Google Cloud.",
   'mail.problem.gmail_scope': "Le jeton n’a pas le droit d’envoyer (gmail.send) : générez-en un nouveau.",
+  'mail.problem.resend_key_invalid': "Clé Resend refusée. Créez une nouvelle clé dans Resend > API keys et mettez-la dans RESEND_API_KEY.",
+  'mail.problem.resend_domain_unverified': "Le domaine de l’expéditeur n’est pas vérifié dans Resend > Domains.",
   'mail.problem.brevo_key_invalid': "Clé Brevo refusée. Vérifiez BREVO_API_KEY et les adresses IP autorisées (Brevo > Security).",
   'mail.problem.brevo_sender_unverified': "Validez l’adresse d’expédition dans Brevo > Senders.",
   'mail.problem.smtp_blocked': "Le SMTP est bloqué par l’hébergeur (Render gratuit). Utilisez Gmail ou Brevo.",

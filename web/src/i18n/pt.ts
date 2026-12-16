@@ -530,6 +530,8 @@ export const pt: Record<TKey, string> = {
   'mail.problem.gmail_client_invalid': "Credenciais Google incorretas (GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET).",
   'mail.problem.gmail_api_disabled': "Ative a API Gmail no seu projeto Google Cloud.",
   'mail.problem.gmail_scope': "O token não tem permissão para enviar (gmail.send): gere um novo.",
+  'mail.problem.resend_key_invalid': "Chave Resend recusada. Crie uma nova chave em Resend > API keys e defina RESEND_API_KEY.",
+  'mail.problem.resend_domain_unverified': "O domínio do remetente não está verificado em Resend > Domains.",
   'mail.problem.brevo_key_invalid': "Chave Brevo recusada. Verifique BREVO_API_KEY e os IP autorizados (Brevo > Security).",
   'mail.problem.brevo_sender_unverified': "Valide o endereço do remetente em Brevo > Senders.",
   'mail.problem.smtp_blocked': "O SMTP está bloqueado pelo alojamento (Render gratuito). Use Gmail ou Brevo.",

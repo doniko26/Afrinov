@@ -73,6 +73,8 @@ const configuration = () => ({
     user: env('SMTP_USER'),
     pass: env('SMTP_PASS'),
     from: env('MAIL_FROM') || 'Occa’Z Market <no-reply@afrinov.com>',
+    // Resend (API HTTPS) : clé d'envoi ; l'expéditeur MAIL_FROM doit être sur un domaine vérifié dans Resend
+    resendApiKey: env('RESEND_API_KEY'),
     // Gmail via l'API HTTPS (port 443) : fonctionne sur Render gratuit, où le SMTP est bloqué
     gmail: {
       clientId: env('GMAIL_CLIENT_ID'),

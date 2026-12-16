@@ -1,10 +1,10 @@
 /**
  * Services d'envoi d'e-mails. Chacun sait « vérifier » ses identifiants (sans rien envoyer) et « envoyer ».
- * MailService les essaie dans l'ordre : Gmail → Brevo → SMTP, et passe au suivant en cas d'échec.
+ * MailService les essaie dans l'ordre : Resend → Gmail → Brevo → SMTP, et passe au suivant en cas d'échec.
  */
 import nodemailer, { SendMailOptions, Transporter } from 'nodemailer';
 
-export type ProviderName = 'gmail' | 'brevo' | 'smtp';
+export type ProviderName = 'resend' | 'gmail' | 'brevo' | 'smtp';
 
 /** Cause reconnue d'un échec : traduite dans l'administration web. */
 export type MailProblem =
@@ -12,6 +12,8 @@ export type MailProblem =
   | 'gmail_client_invalid'
   | 'gmail_api_disabled'
   | 'gmail_scope'
+  | 'resend_key_invalid'
+  | 'resend_domain_unverified'
   | 'brevo_key_invalid'
   | 'brevo_sender_unverified'
   | 'smtp_blocked'
@@ -58,6 +60,47 @@ async function http(url: string, init: RequestInit): Promise<Response> {
 }
 
 const isTransient = (status: number) => status === 429 || status >= 500;
+
+// ------------------------------------------------------------------ Resend (API HTTPS, domaine occaz.sarl vérifié)
+export class ResendProvider implements MailProvider {
+  readonly name = 'resend' as const;
+
+  constructor(
+    private readonly apiKey: string,
+    readonly from: string,
+  ) {}
+
+  private async fail(res: Response): Promise<never> {
+    const body = (await res.text().catch(() => '')).slice(0, 300);
+    const problem: MailProblem =
+      res.status === 401 || res.status === 403
+        ? /restricted_api_key/i.test(body) ? 'unknown' : 'resend_key_invalid'
+        : res.status === 429
+          ? 'quota'
+          : res.status === 422 && /domain|verif/i.test(body)
+            ? 'resend_domain_unverified'
+            : 'unknown';
+    throw new MailProviderError(`Resend ${res.status} ${body}`, problem, isTransient(res.status));
+  }
+
+  /** Une clé « envoi seulement » ne peut pas lister les domaines : son refus « restricted » prouve que la clé est valide. */
+  async check(): Promise<void> {
+    const res = await http('https://api.resend.com/domains', { headers: { Authorization: `Bearer ${this.apiKey}`, Accept: 'application/json' } });
+    if (res.ok) return;
+    const body = (await res.clone().text().catch(() => '')).slice(0, 300);
+    if ((res.status === 401 || res.status === 403) && /restricted_api_key/i.test(body)) return;
+    await this.fail(res);
+  }
+
+  async send(mail: OutgoingMail): Promise<void> {
+    const res = await http('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ from: this.from, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.htmlNoImage }),
+    });
+    if (!res.ok) await this.fail(res);
+  }
+}
 
 // ------------------------------------------------------------------ Gmail (API HTTPS)
 export interface GmailConfig {

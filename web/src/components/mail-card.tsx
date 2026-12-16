@@ -7,7 +7,7 @@ import { useT, type TKey } from '@/i18n';
 import { api, errorText } from '@/lib/api';
 import { toast, useAuth } from '@/lib/store';
 
-type Name = 'gmail' | 'brevo' | 'smtp';
+type Name = 'resend' | 'gmail' | 'brevo' | 'smtp';
 interface Status {
   ready: boolean;
   providers: { name: Name; from: string; ok: boolean; error?: string; problem?: string }[];
@@ -16,7 +16,7 @@ interface Status {
 }
 interface TestResult { ok: boolean; to: string; provider: Name | 'console' | null; error?: string; problem?: string }
 
-const NAMES: Record<Name, string> = { gmail: 'Gmail', brevo: 'Brevo', smtp: 'SMTP' };
+const NAMES: Record<Name, string> = { resend: 'Resend', gmail: 'Gmail', brevo: 'Brevo', smtp: 'SMTP' };
 
 /** Diagnostic des e-mails : état de chaque service d'envoi + e-mail de test. */
 export function MailCard() {
