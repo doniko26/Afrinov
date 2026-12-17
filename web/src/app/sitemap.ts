@@ -17,11 +17,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     publicApi<CatNode[]>('/categories?counts=false', 'fr', 3600),
     publicApi<{ code: string }[]>('/geo/countries', 'fr', 3600),
   ]);
-  const cityPages: MetadataRoute.Sitemap = [];
-  for (const c of countries ?? []) {
-    const cities = await publicApi<{ slug: string }[]>(`/geo/countries/${c.code}/cities`, 'fr', 3600);
-    for (const city of cities ?? []) cityPages.push({ url: `${SITE_URL}/v/${c.code.toLowerCase()}/${city.slug}`, changeFrequency: 'daily', priority: 0.6 });
-  }
+  // Villes de tous les pays en parallèle (et non l'une après l'autre) : plan du site rapide, même si l'API vient de se réveiller.
+  const cityLists = await Promise.all(
+    (countries ?? []).map(async (c) => ({
+      code: c.code.toLowerCase(),
+      cities: (await publicApi<{ slug: string }[]>(`/geo/countries/${c.code}/cities`, 'fr', 3600)) ?? [],
+    })),
+  );
+  const cityPages: MetadataRoute.Sitemap = cityLists.flatMap(({ code, cities }) =>
+    cities.map((city) => ({ url: `${SITE_URL}/v/${code}/${city.slug}`, changeFrequency: 'daily' as const, priority: 0.6 })),
+  );
   return [
     { url: `${SITE_URL}/`, changeFrequency: 'daily' as const, priority: 1 },
     ...(cats ? flat(cats) : []).map((slug) => ({ url: `${SITE_URL}/c/${slug}`, changeFrequency: 'daily' as const, priority: 0.7 })),

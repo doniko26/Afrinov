@@ -2,7 +2,17 @@ import { API_URL } from './api';
 import type { Lang } from './types';
 
 /** Lecture publique de l'API côté serveur (pages partageables et référencement) — aucune authentification. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '');
+function normalizeSiteUrl(raw: string | undefined): string {
+  let v = (raw ?? '').trim();
+  if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`; // tolère "market.occaz.sarl" sans protocole
+  try {
+    return new URL(v).origin;
+  } catch {
+    return '';
+  }
+}
+export const SITE_URL = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
 
 export function pickLang(raw: string | string[] | undefined): Lang {
   const v = Array.isArray(raw) ? raw[0] : raw;
