@@ -24,7 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const hydrated = useHydrated();
   // pages publiques (annonces partagées) : pas d'invitation à installer l'application d'administration
   const pathname = usePathname();
-  const isPublic = /^\/(a|c|v)\//.test(pathname ?? '');
+  const isPublic = /^\/(a|c|v)\//.test(pathname ?? '') || pathname === '/';
 
   useEffect(() => {
     document.documentElement.lang = lang;

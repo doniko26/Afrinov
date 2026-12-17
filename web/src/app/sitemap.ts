@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const city of cities ?? []) cityPages.push({ url: `${SITE_URL}/v/${c.code.toLowerCase()}/${city.slug}`, changeFrequency: 'daily', priority: 0.6 });
   }
   return [
+    { url: `${SITE_URL}/`, changeFrequency: 'daily' as const, priority: 1 },
     ...(cats ? flat(cats) : []).map((slug) => ({ url: `${SITE_URL}/c/${slug}`, changeFrequency: 'daily' as const, priority: 0.7 })),
     ...cityPages,
     ...(listings ?? []).map((l) => ({ url: `${SITE_URL}/a/${l.ref}`, lastModified: new Date(l.updatedAt), changeFrequency: 'weekly' as const, priority: 0.8 })),
