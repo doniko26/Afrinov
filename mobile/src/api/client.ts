@@ -102,6 +102,14 @@ function xhrUpload(url: string, method: string, headers: Record<string, string>,
   });
 }
 
+/** Délais entre deux essais quand le serveur se réveille (≈ 50 s au total : la durée d'un réveil). */
+const WAKE_DELAYS_MS = [2_000, 4_000, 6_000, 8_000, 10_000, 10_000, 10_000];
+const NETWORK_RETRIES = 2;
+const WAKING_STATUSES = new Set([502, 503, 504]);
+/** Appels POST sans effet de bord : on peut les rejouer sans risque. */
+const WAKE_SAFE_POST = new Set(['/auth/check-email', '/auth/login', '/auth/google', '/auth/refresh']);
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 let refreshing: Promise<boolean> | null = null;
 
 /** Rotation du refresh token — une seule requête à la fois même si plusieurs appels échouent en 401. */
@@ -142,14 +150,28 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   const url = `${API_URL}${path}${buildQuery(opts.query)}`;
   const method = opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET');
   const timeoutMs = opts.timeoutMs ?? (opts.form ? 120_000 : 60_000);
-  let res: Transport;
-  try {
-    res = opts.form
-      ? await xhrUpload(url, method, headers, opts.form, timeoutMs)
-      : await fetchJson(url, method, headers, opts.body !== undefined ? JSON.stringify(opts.body) : undefined, timeoutMs);
-  } catch (e) {
-    const aborted = (e as Error)?.name === 'AbortError';
-    throw new ApiError(0, 'network', aborted ? 'timeout' : (e as Error)?.message ?? 'network', { cause: aborted ? 'timeout' : (e as Error)?.message });
+  // Serveur en réveil (hébergeur gratuit) : 502/503/504 = la requête n'a pas atteint l'application, on réessaie
+  // quelques secondes plus tard au lieu d'afficher une erreur. Réservé aux lectures et aux appels de connexion sans effet de bord.
+  const retryable = !opts.form && (method === 'GET' || WAKE_SAFE_POST.has(path.split('?')[0]));
+  let res!: Transport;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = opts.form
+        ? await xhrUpload(url, method, headers, opts.form, timeoutMs)
+        : await fetchJson(url, method, headers, opts.body !== undefined ? JSON.stringify(opts.body) : undefined, timeoutMs);
+    } catch (e) {
+      const aborted = (e as Error)?.name === 'AbortError';
+      if (retryable && !aborted && attempt < NETWORK_RETRIES) {
+        await sleep(WAKE_DELAYS_MS[attempt]);
+        continue;
+      }
+      throw new ApiError(0, 'network', aborted ? 'timeout' : (e as Error)?.message ?? 'network', { cause: aborted ? 'timeout' : (e as Error)?.message });
+    }
+    if (retryable && WAKING_STATUSES.has(res.status) && attempt < WAKE_DELAYS_MS.length) {
+      await sleep(WAKE_DELAYS_MS[attempt]);
+      continue;
+    }
+    break;
   }
 
   if (res.status === 401 && token && !retried && path !== '/auth/refresh') {
