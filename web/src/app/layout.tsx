@@ -13,7 +13,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   applicationName: 'Occa’Z Market Admin',
   appleWebApp: { capable: true, title: 'Occa’Z Market Admin', statusBarStyle: 'default' },
-  icons: { apple: '/icons/apple-touch-icon.png' },
+  icons: {
+    // icône de l'onglet et des résultats Google (Google préfère un PNG dont la taille est un multiple de 48 px)
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
   formatDetection: { telephone: false },
 };
 

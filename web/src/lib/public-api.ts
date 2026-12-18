@@ -80,5 +80,57 @@ const T = {
 export type PublicKey = keyof (typeof T)['fr'];
 export const pt = (lang: Lang, key: PublicKey): string => T[lang][key];
 
+/** « 1 annonce » / « 12 annonces » (et équivalents EN/PT) : bon accord au singulier. */
+export function countLabel(lang: Lang, n: number): string {
+  const one = n === 1;
+  if (lang === 'en') return `${n} ${one ? 'listing' : 'listings'}`;
+  if (lang === 'pt') return `${n} ${one ? 'anúncio' : 'anúncios'}`;
+  return `${n} ${one ? 'annonce' : 'annonces'}`;
+}
+
+/** Titre, description et phrase d'introduction d'une page catégorie : texte utile pour les moteurs de recherche et les visiteurs. */
+export function categoryCopy(lang: Lang, name: string, total: number): { title: string; description: string; intro: string } {
+  const n = countLabel(lang, total);
+  if (lang === 'en')
+    return {
+      title: `${name}: listings in Guinea and West Africa | Occa’Z Market`,
+      description: `Browse ${name.toLowerCase()} listings in Guinea and West Africa on Occa’Z Market: ${n} online, no account needed.`,
+      intro: `Browse ${name.toLowerCase()} listings in Guinea and West Africa, no account needed.`,
+    };
+  if (lang === 'pt')
+    return {
+      title: `${name}: anúncios na Guiné e na África Ocidental | Occa’Z Market`,
+      description: `Consulte os anúncios de ${name.toLowerCase()} na Guiné e na África Ocidental no Occa’Z Market: ${n} online, sem conta.`,
+      intro: `Consulte os anúncios de ${name.toLowerCase()} na Guiné e na África Ocidental, sem criar conta.`,
+    };
+  return {
+    title: `${name} : annonces en Guinée et Afrique de l’Ouest | Occa’Z Market`,
+    description: `Consultez les annonces ${name.toLowerCase()} en Guinée et en Afrique de l’Ouest sur Occa’Z Market : ${n} en ligne, sans créer de compte.`,
+    intro: `Consultez les annonces ${name.toLowerCase()} en Guinée et en Afrique de l’Ouest, sans créer de compte.`,
+  };
+}
+
+/** Titre, description et introduction d'une page ville. */
+export function cityCopy(lang: Lang, city: string, total: number): { title: string; description: string; intro: string } {
+  const n = countLabel(lang, total);
+  if (lang === 'en')
+    return {
+      title: `Listings in ${city}: property, vehicles, jobs | Occa’Z Market`,
+      description: `${n} in ${city}: property, vehicles, jobs, electronics and services on Occa’Z Market, no account needed.`,
+      intro: `Property, vehicles, jobs and services in ${city}, no account needed.`,
+    };
+  if (lang === 'pt')
+    return {
+      title: `Anúncios em ${city}: imóveis, veículos, empregos | Occa’Z Market`,
+      description: `${n} em ${city}: imóveis, veículos, empregos, eletrónica e serviços no Occa’Z Market, sem conta.`,
+      intro: `Imóveis, veículos, empregos e serviços em ${city}, sem criar conta.`,
+    };
+  return {
+    title: `Annonces à ${city} : immobilier, véhicules, emplois | Occa’Z Market`,
+    description: `${n} à ${city} : immobilier, véhicules, emplois, électronique et services sur Occa’Z Market, sans créer de compte.`,
+    intro: `Immobilier, véhicules, emplois et services à ${city}, sans créer de compte.`,
+  };
+}
+
 /** Lien « ouvrir dans l'application » (pont https → ardo://). */
 export const openInApp = (path: string): string => `${API_URL}/open?to=${encodeURIComponent(path)}`;

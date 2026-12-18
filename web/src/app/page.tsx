@@ -10,7 +10,7 @@ import { AdminRedirect } from '@/components/admin-redirect';
 import { ListingGrid, PublicShell } from '@/components/public';
 import { pickLang, publicApi, SITE_URL, type PublicCard, type PublicPage } from '@/lib/public-api';
 
-const TITLE = 'Occa’Z Market — Petites annonces en Guinée et Afrique de l’Ouest';
+const TITLE = 'Occa’Z Market — Petites annonces en Guinée';
 const DESCRIPTION =
   'Petites annonces à consulter sans compte : immobilier, véhicules, emplois, électronique, services et livreurs en Guinée et Afrique de l’Ouest. Achat protégé.';
 const MAIN_SITE = 'https://occaz.sarl';

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ListingGrid, PublicShell } from '@/components/public';
-import { pickLang, pt, publicApi, SITE_URL, type PublicCard, type PublicPage } from '@/lib/public-api';
+import { cityCopy, countLabel, pickLang, pt, publicApi, SITE_URL, type PublicCard, type PublicPage } from '@/lib/public-api';
 
 type Props = { params: Promise<{ cc: string; city: string }>; searchParams: Promise<{ lang?: string; page?: string }> };
 interface City {
@@ -24,8 +24,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const lang = pickLang((await searchParams).lang);
   const data = await load(cc, city, lang, 1);
   if (!data) return { title: 'Occa’Z Market', robots: { index: false } };
-  const title = `${pt(lang, 'allIn')} ${pt(lang, 'in')} ${data.city.name} | Occa’Z Market`;
-  const description = `${data.list.meta.total} ${pt(lang, 'allIn').toLowerCase()} ${pt(lang, 'in')} ${data.city.name}. ${pt(lang, 'tagline')}.`;
+  const { title, description } = cityCopy(lang, data.city.name, data.list.meta.total);
   const url = SITE_URL ? `${SITE_URL}/v/${cc}/${city}` : undefined;
   return { title, description, robots: { index: true, follow: true }, alternates: url ? { canonical: url } : undefined, openGraph: { title, description, url, siteName: 'Occa’Z Market', type: 'website' } };
 }
@@ -42,7 +41,8 @@ export default async function CityPage({ params, searchParams }: Props) {
   return (
     <PublicShell lang={lang}>
       <h1 className="mb-1 text-2xl font-extrabold text-ink-strong">{pt(lang, 'allIn')} {pt(lang, 'in')} {city.name}</h1>
-      <p className="mb-5 text-sm text-ink-soft">{list.meta.total} {pt(lang, 'allIn').toLowerCase()}</p>
+      <p className="mb-1 text-sm text-ink-soft">{cityCopy(lang, city.name, list.meta.total).intro}</p>
+      <p className="mb-5 text-xs font-bold text-ink-soft">{countLabel(lang, list.meta.total)}</p>
       <ListingGrid items={list.items} lang={lang} />
       {list.meta.totalPages > 1 ? (
         <nav className="mt-6 flex items-center justify-center gap-3 text-sm font-bold">

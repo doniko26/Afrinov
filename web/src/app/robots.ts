@@ -9,7 +9,7 @@ import { SITE_URL } from '@/lib/public-api';
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: '*', allow: ['/$', '/a/', '/c/', '/v/', '/terms', '/privacy', '/sitemap.xml', '/_next/'], disallow: ['/'] }],
+    rules: [{ userAgent: '*', allow: ['/$', '/a/', '/c/', '/v/', '/terms', '/privacy', '/sitemap.xml', '/_next/', '/icon.svg', '/icons/', '/favicon.ico'], disallow: ['/'] }],
     sitemap: SITE_URL ? `${SITE_URL}/sitemap.xml` : undefined,
   };
 }
