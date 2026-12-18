@@ -16,6 +16,7 @@ import { useAuth } from '@/store/auth';
 import { usePrefs } from '@/store/prefs';
 import { usePublishDraft } from '@/store/publishDraft';
 import { track } from '@/analytics/track';
+import { pickerQuality, prepareImage } from '@/utils/dataSaver';
 import { toast } from '@/store/toast';
 import { colors, pastelFor, radius, shadow } from '@/theme';
 import { formatListingPrice, parseAmount } from '@/utils/format';
@@ -259,15 +260,17 @@ export default function PublishWizard() {
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
     const res = camera
-      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
-      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: remaining, quality: 0.8 });
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: pickerQuality(0.8) })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: remaining, quality: pickerQuality(0.8) });
     if (res.canceled) return;
+    // mode économie de données : redimensionnement + recompression avant l'envoi (sans effet sinon)
+    const prepared = await Promise.all(res.assets.slice(0, remaining).map((a) => prepareImage(a)));
     setPhotos((p) => [
       ...p,
-      ...res.assets.slice(0, remaining).map((a, i) => ({
+      ...prepared.map((f, i) => ({
         key: `${Date.now()}_${i}`,
-        uri: a.uri,
-        file: { uri: a.uri, name: a.fileName ?? `photo_${Date.now()}_${i}.jpg`, mimeType: a.mimeType ?? 'image/jpeg', file: a.file },
+        uri: f.uri,
+        file: { uri: f.uri, name: f.name ?? `photo_${Date.now()}_${i}.jpg`, mimeType: f.mimeType ?? 'image/jpeg', file: f.file },
         roomLabel: null,
       })),
     ]);
@@ -389,6 +392,26 @@ export default function PublishWizard() {
 
   const [barWidth, setBarWidth] = useState(0);
   const progress = useAnimatedStyle(() => ({ width: withTiming(((step + 1) / TOTAL) * barWidth, { duration: 350 }) }));
+
+  // Location de véhicule : après le dépôt, on propose tout de suite de fixer les tarifs (jour / semaine / mois)
+  let isVehicleRental = false;
+  for (let n = cat, guard = 0; n && guard < 6; guard++) {
+    if (n.slug === 'location-vehicules') { isVehicleRental = true; break; }
+    n = n.parentId ? findCategory(categories.data, n.parentId) : undefined;
+  }
+  if (done && isVehicleRental) {
+    return (
+      <Screen header={<Header />}>
+        <EmptyState
+          kind="success"
+          title={done.live ? t('publish.successTitle') : t('publish.pendingTitle')}
+          body={t('rental.setupIntro')}
+          secondary={{ label: t('rental.setupLater'), onPress: () => router.replace(`/listing/${done.id}`) }}
+          action={{ label: t('rental.setupCta'), onPress: () => router.replace({ pathname: '/rental-setup/[id]', params: { id: done.id, first: '1' } }) }}
+        />
+      </Screen>
+    );
+  }
 
   if (done) {
     return (

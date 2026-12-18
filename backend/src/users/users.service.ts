@@ -393,6 +393,20 @@ export class UsersService {
     return { ...rest, owner: toPublicUser(owner), listingsCount };
   }
 
+  /** Plan du site : boutiques publiques qui ont au moins une annonce en ligne. */
+  async shopsSitemap(limit = 2000) {
+    const rows = await this.prisma.shop.findMany({
+      where: {
+        owner: { status: { notIn: [UserStatus.BANNED, UserStatus.DELETED] } },
+        listings: { some: { status: ListingStatus.ACTIVE, deletedAt: null } },
+      },
+      select: { slug: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+      take: Math.min(limit, 5000),
+    });
+    return rows;
+  }
+
   // ---------------------------------------------------------------- identité
   async submitIdentity(
     userId: string,

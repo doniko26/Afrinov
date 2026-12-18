@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { perceptualHash, hashBands } from '../moderation/image-hash';
 import { AccountType, ListingStatus, ListingType, NotificationType, Prisma, PriceUnit } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
@@ -93,6 +94,37 @@ export class ListingsService {
       take: Math.min(limit, 10000),
     });
     return rows.map((r) => ({ ref: r.reference, updatedAt: r.updatedAt }));
+  }
+
+  /**
+   * Pages « ville + catégorie » du site public (ex. « Locations à Conakry ») : combinaisons qui ont au moins une annonce en ligne.
+   * Chaque annonce compte aussi pour les catégories parentes ; un plan du site n'indique donc jamais de page vide.
+   */
+  async sitemapCombos(limit = 4000) {
+    const groups = await this.prisma.listing.groupBy({
+      by: ['countryCode', 'cityId', 'categoryId'],
+      where: { status: ListingStatus.ACTIVE, deletedAt: null, seller: { status: { not: 'BANNED' } } },
+      _count: { _all: true },
+    });
+    if (!groups.length) return [];
+    const cities = await this.prisma.city.findMany({
+      where: { id: { in: [...new Set(groups.map((g) => g.cityId))] } },
+      select: { id: true, slug: true, name: true },
+    });
+    const cityById = new Map(cities.map((c) => [c.id, c]));
+    const totals = new Map<string, { cc: string; city: string; cityName: string; category: string; count: number }>();
+    for (const g of groups) {
+      const city = cityById.get(g.cityId);
+      if (!city) continue;
+      const chain = await this.categories.ancestors(g.categoryId).catch(() => []);
+      for (const cat of chain) {
+        const key = `${g.countryCode}|${city.slug}|${cat.slug}`;
+        const row = totals.get(key) ?? { cc: g.countryCode.toLowerCase(), city: city.slug, cityName: city.name, category: cat.slug, count: 0 };
+        row.count += g._count._all;
+        totals.set(key, row);
+      }
+    }
+    return [...totals.values()].sort((a, b) => b.count - a.count).slice(0, Math.min(limit, 8000));
   }
 
   private async countView(listingId: string, key?: string): Promise<void> {
@@ -264,6 +296,7 @@ export class ListingsService {
       const res = await this.moderation.check(dto.title ?? listing.title, dto.description ?? listing.description);
       if (res.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, res.matches);
       const extra = await this.moderation.autoFlags({ id, sellerId: listing.sellerId, title: dto.title ?? listing.title, description: dto.description ?? listing.description, categoryId });
+      extra.push(...(await this.moderation.mediaFlags({ id, sellerId: listing.sellerId, categoryId, type: listing.type, countryCode: listing.countryCode, priceInPivot: data.priceInPivot ?? listing.priceInPivot })));
       const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
       const flagged = res.action === 'FLAG' || extra.length > 0;
       if (flagged || pre) {
@@ -303,6 +336,7 @@ export class ListingsService {
     const res = await this.moderation.check(listing.title, listing.description);
     if (res.action === 'REJECT') throw E.badRequest('errors.listing.bannedContent', undefined, res.matches);
     const extra = await this.moderation.autoFlags({ id, sellerId: listing.sellerId, title: listing.title, description: listing.description, categoryId: listing.categoryId });
+    extra.push(...(await this.moderation.mediaFlags({ id, sellerId: listing.sellerId, categoryId: listing.categoryId, type: listing.type, countryCode: listing.countryCode, priceInPivot: listing.priceInPivot })));
     const flagged = res.action === 'FLAG' || extra.length > 0;
     const pre = (await this.settings.get<string>('moderation.mode')) === 'PRE';
     // déjà refusée par la modération : la nouvelle version repasse par une relecture
@@ -386,6 +420,7 @@ export class ListingsService {
     const created = [];
     for (const [index, file] of files.entries()) {
       const img = await this.storage.saveImage(file.buffer, `listings/${id}`);
+      const phash = await perceptualHash(file.buffer); // empreinte pour repérer les photos reprises d'une autre annonce
       created.push(
         await this.prisma.listingImage.create({
           data: {
@@ -397,6 +432,7 @@ export class ListingsService {
             height: img.height,
             position: position++,
             roomLabel: labels[index] ?? null,
+            ...(phash ? { phash, phashBands: hashBands(phash) } : {}),
           },
         }),
       );

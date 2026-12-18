@@ -47,6 +47,8 @@ export interface PushData {
   type?: string;
   conversationId?: string;
   orderId?: string;
+  /** location de véhicule : réservation */
+  rentalId?: string;
   deliveryId?: string;
   listingId?: string;
   savedSearchId?: string;
@@ -74,6 +76,7 @@ export function hrefFromData(data: PushData | undefined | null): Href | null {
   }
   if (data.conversationId) return `/chat/${data.conversationId}`;
   if (data.orderId) return `/orders/${data.orderId}`;
+  if (data.rentalId) return `/rentals/${data.rentalId}`;
   if (data.deliveryId) return `/delivery/${data.deliveryId}`;
   if (data.matchesFor) return `/matches/${data.matchesFor}`;
   if (data.listingId) return `/listing/${data.listingId}`;

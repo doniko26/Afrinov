@@ -272,6 +272,41 @@
     },
     "admin": {
       "whatsappNotConfigured": "O WhatsApp não está configurado no servidor (variáveis em falta: {missing})"
+    },
+    "rental": {
+      "rateInvalid": "As tarifas devem ser valores superiores a zero.",
+      "durationInvalid": "A duração mínima não pode exceder a duração máxima.",
+      "weekTooHigh": "O preço da semana não pode exceder 7 dias à tarifa diária.",
+      "monthTooHigh": "O preço do mês não pode exceder 30 dias à tarifa diária nem 5 semanas à tarifa semanal.",
+      "categoryInvalid": "Só os anúncios da categoria «Aluguer de veículos» podem ter tarifas de aluguer.",
+      "offerMissing": "Este anúncio não está disponível para aluguer.",
+      "datesInvalid": "Datas inválidas (formato AAAA-MM-DD).",
+      "startInPast": "A data de início não pode estar no passado.",
+      "endBeforeStart": "A data de devolução deve ser posterior à data de entrega.",
+      "unavailable": "Este veículo não está disponível para aluguer neste momento.",
+      "tooShort": "Duração mínima do aluguer: {min} dia(s).",
+      "tooLong": "Duração máxima do aluguer: {max} dia(s).",
+      "ownListing": "Não pode alugar o seu próprio veículo.",
+      "datesTaken": "Estas datas já não estão disponíveis.",
+      "alreadyRequested": "Já tem um pedido para estas datas.",
+      "tooManyPending": "Tem demasiados pedidos pendentes. Aguarde as respostas ou cancele alguns.",
+      "notFound": "Reserva não encontrada.",
+      "notPending": "Este pedido já foi respondido.",
+      "notAccepted": "Este aluguer não está confirmado.",
+      "notStarted": "O aluguer ainda não começou.",
+      "cannotCancel": "Esta reserva já não pode ser cancelada."
+    },
+    "goBridge": {
+      "disabled": "O seguimento de encomendas Occa’Z GO não está ativado.",
+      "notConfigured": "A ponte Occa’Z GO ainda não foi configurada pelo administrador.",
+      "unreachable": "O Occa’Z GO não responde de momento. Tente novamente dentro de alguns minutos.",
+      "orderNotLinkable": "Só é possível associar uma encomenda a um pedido aceite ou em entrega.",
+      "invalidNumber": "Número de seguimento inválido. Começa por OCZ seguido de 10 caracteres.",
+      "alreadyLinked": "Já existe uma encomenda associada a este pedido.",
+      "numberUsed": "Este número de seguimento já é usado noutro pedido.",
+      "unknownNumber": "Nenhuma encomenda Occa’Z GO corresponde a este número (o envio tem de estar pago no Occa’Z GO).",
+      "notLinked": "Nenhuma encomenda associada a este pedido.",
+      "alreadyDelivered": "Esta encomenda já foi entregue."
     }
   },
   "notifications": {
@@ -585,6 +620,54 @@
       "suspended": {
         "title": "Ficha suspensa",
         "body": "A sua ficha profissional foi suspensa: {reason}"
+      }
+    },
+    "rental": {
+      "requested": {
+        "title": "Novo pedido de aluguer",
+        "body": "{name} quer alugar «{listing}» de {start} a {end}"
+      },
+      "instant": {
+        "title": "Novo aluguer confirmado",
+        "body": "{name} reservou «{listing}» de {start} a {end}"
+      },
+      "accepted": {
+        "title": "Aluguer confirmado 🎉",
+        "body": "O seu aluguer de «{listing}» de {start} a {end} está confirmado"
+      },
+      "declined": {
+        "title": "Pedido recusado",
+        "body": "O seu pedido para «{listing}» de {start} a {end} não foi aceite"
+      },
+      "cancelled": {
+        "title": "Aluguer cancelado",
+        "body": "O aluguer de «{listing}» de {start} a {end} foi cancelado"
+      },
+      "completed": {
+        "title": "Aluguer concluído",
+        "body": "Obrigado! Deixe uma avaliação sobre o aluguer de «{listing}»"
+      },
+      "expired": {
+        "title": "Pedido expirado",
+        "body": "O proprietário não respondeu ao seu pedido para «{listing}»"
+      }
+    },
+    "goBridge": {
+      "linked": {
+        "title": "A sua encomenda viaja com o Occa’Z GO",
+        "body": "Pedido {ref}: acompanhe a encomenda {number} em direto."
+      },
+      "delivered": {
+        "title": "Encomenda entregue 📦",
+        "body": "A encomenda {number} do pedido {ref} foi entregue. Confirme a receção no pedido."
+      },
+      "cancelled": {
+        "title": "Envio cancelado",
+        "body": "O envio Occa’Z GO {number} do pedido {ref} foi cancelado."
+      },
+      "incident": {
+        "title": "Problema na encomenda",
+        "body": "Foi registado um incidente na encomenda {number} (pedido {ref}). Consulte o seguimento."
       }
     }
   },

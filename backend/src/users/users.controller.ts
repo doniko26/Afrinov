@@ -115,6 +115,13 @@ export class UsersController {
     return this.users.publicProfile(id);
   }
 
+  /** Plan du site : boutiques publiques (déclarée avant « shops/:slug »). */
+  @Public()
+  @Get('shops/sitemap/all')
+  shopsSitemap() {
+    return this.users.shopsSitemap();
+  }
+
   @Public()
   @Get('shops/:slug')
   shop(@Param('slug') slug: string) {

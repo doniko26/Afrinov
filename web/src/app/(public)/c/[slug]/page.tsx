@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ListingGrid, PublicShell } from '@/components/public';
-import { categoryCopy, countLabel, pickLang, pt, publicApi, SITE_URL, type PublicCard, type PublicPage } from '@/lib/public-api';
+import { categoryCopy, countLabel, pickLang, pt, publicApi, SITE_URL, type PublicCard, type PublicCombo, type PublicPage } from '@/lib/public-api';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string; page?: string }> };
 interface Cat {
@@ -35,12 +35,27 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const data = await load(slug, lang, page);
   if (!data) notFound();
   const { cat, list } = data;
+  // maillage interne : villes où cette catégorie a des annonces
+  const combos = await publicApi<PublicCombo[]>('/listings/sitemap/combos', 'fr', 3600);
+  const lq = lang !== 'fr' ? `?lang=${lang}` : '';
+  const cityLinks = (combos ?? []).filter((c) => c.category === slug).slice(0, 16);
   const q = (p: number) => `?${new URLSearchParams({ ...(lang !== 'fr' ? { lang } : {}), ...(p > 1 ? { page: String(p) } : {}) }).toString()}`.replace(/\?$/, '');
   return (
     <PublicShell lang={lang}>
       <h1 className="mb-1 text-2xl font-extrabold text-ink-strong">{cat.name}</h1>
       <p className="mb-1 text-sm text-ink-soft">{categoryCopy(lang, cat.name, list.meta.total).intro}</p>
       <p className="mb-5 text-xs font-bold text-ink-soft">{countLabel(lang, list.meta.total)}</p>
+      {cityLinks.length ? (
+        <ul className="-mt-2 mb-5 flex flex-wrap gap-2">
+          {cityLinks.map((c) => (
+            <li key={`${c.cc}-${c.city}`}>
+              <Link href={`/v/${c.cc}/${c.city}/${c.category}${lq}`} className="inline-block rounded-full bg-white px-3 py-1.5 text-xs font-bold text-navy shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover">
+                {c.cityName} <span className="text-ink-soft">· {c.count}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ListingGrid items={list.items} lang={lang} />
       {list.meta.totalPages > 1 ? (
         <nav className="mt-6 flex items-center justify-center gap-3 text-sm font-bold">

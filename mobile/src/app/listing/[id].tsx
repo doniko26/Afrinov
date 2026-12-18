@@ -21,6 +21,10 @@ import { Gallery } from '@/components/listing/Gallery';
 import { FavoriteButton } from '@/components/listing/FavoriteButton';
 import { ListingCard } from '@/components/listing/ListingCard';
 import { QuickReplies } from '@/components/QuickReplies';
+import { TrustPill } from '@/components/TrustMeter';
+import { RentalCard } from '@/components/rental/RentalCard';
+import { RentalBookingSheet } from '@/components/rental/RentalBookingSheet';
+import { Rentals } from '@/api/rentals';
 import { AdBanner } from '@/components/AdBanner';
 import { PayModePicker, PromoField, type AppliedPromo, type PayMode } from '@/components/PayOptions';
 import { track } from '@/analytics/track';
@@ -49,10 +53,14 @@ export default function ListingScreen() {
   const [details, setDetails] = useState('');
   const [phone, setPhone] = useState<{ phone: string; verified?: boolean; whatsappUrl: string | null } | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [rentOpen, setRentOpen] = useState(false);
 
   const q = useQuery({ queryKey: ['listing', id], queryFn: () => Listings.detail(id) });
   const similar = useQuery({ queryKey: ['similar', id], queryFn: () => Listings.similar(id), enabled: Boolean(q.data) });
   const l = q.data;
+  // Location de véhicule : tarifs jour / semaine / mois (uniquement pour la catégorie « Location de véhicules »)
+  const isVehicleRental = Boolean(l?.breadcrumb.some((c) => c.slug === 'location-vehicules'));
+  const rental = useQuery({ queryKey: ['rental', id], queryFn: () => Rentals.offer(id), enabled: isVehicleRental, retry: false });
   const viewedId = l?.id;
   useEffect(() => {
     if (viewedId) track('listing_view', { id: viewedId });
@@ -153,7 +161,9 @@ export default function ListingScreen() {
 
   const ordersEnabled = settings.data?.['orders.enabled'] !== false;
   const canOrder = !l.isOwner && l.status === 'ACTIVE' && (l.type === 'SALE' || l.type === 'RENT') && l.price && ordersEnabled;
-  const canBuy = canOrder;
+  const rentalOffer = rental.data?.offer && rental.data.offer.isActive ? rental.data.offer : null;
+  const canBook = Boolean(!l.isOwner && l.status === 'ACTIVE' && rentalOffer);
+  const canBuy = canOrder && !rentalOffer;
   const isJob = l.type === 'JOB_OFFER';
   const wanted = l.type === 'WANTED';
 
@@ -217,6 +227,15 @@ export default function ListingScreen() {
             ) : null}
           </Card>
 
+          {isVehicleRental && rental.data?.offer ? (
+            <RentalCard listingId={l.id} offer={rental.data.offer} busy={rental.data.busy} isOwner={l.isOwner} onBook={() => requireAuth(() => setRentOpen(true))} />
+          ) : null}
+          {isVehicleRental && l.isOwner && !rental.data?.offer && !rental.isLoading ? (
+            <PressableScale onPress={() => router.push(`/rental-setup/${l.id}`)} scaleTo={0.98} accessibilityRole="button">
+              <InfoBox icon="car-key" tone="warning" text={`${t('rental.setupBanner')} ${t('rental.setupBannerBody')}`} />
+            </PressableScale>
+          ) : null}
+
           <Card delay={140}>
             <AppText variant="title" style={{ marginBottom: 10 }}>{t('listing.location')}</AppText>
             <PressableScale
@@ -248,11 +267,12 @@ export default function ListingScreen() {
               <MaterialCommunityIcons name="chevron-right" size={28} color={colors.ink} />
             </PressableScale>
             {/* pas de ligne vide quand le vendeur n'a aucun badge */}
-            {l.seller.accountType === 'PROFESSIONAL' || l.seller.badges.identityVerified || l.seller.badges.phoneVerified ? (
+            {l.seller.accountType === 'PROFESSIONAL' || l.seller.badges.identityVerified || l.seller.badges.phoneVerified || (l.seller.trust && l.seller.trust.level !== 'NEW') ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
               {l.seller.accountType === 'PROFESSIONAL' ? <Pill label={t('badges.pro')} icon="storefront-outline" /> : null}
               {l.seller.badges.identityVerified ? <Pill label={t('account.identityVerified')} icon="shield-check" color={colors.successDark} bg={colors.successSoft} /> : null}
               {l.seller.badges.phoneVerified ? <VerifiedPhone explain /> : null}
+              <TrustPill trust={l.seller.trust} />
             </View>
             ) : null}
           </Card>
@@ -371,13 +391,16 @@ export default function ListingScreen() {
             {l.contact.allowMessages ? (
               <View style={{ flex: 1 }}>
                 <Button
-                  compact={Boolean(canBuy)}
-                  variant={canBuy ? 'secondary' : 'primary'}
+                  compact={Boolean(canBuy || canBook)}
+                  variant={canBuy || canBook ? 'secondary' : 'primary'}
                   icon="message-text-outline"
-                  label={canBuy ? t('messages.title') : wanted ? t('listing.haveIt') : t('listing.message')}
+                  label={canBuy || canBook ? t('messages.title') : wanted ? t('listing.haveIt') : t('listing.message')}
                   onPress={() => requireAuth(() => { setMessage(t(wanted ? 'messages.firstWanted' : 'messages.firstMessage', { title: l.title })); setSheet('message'); })}
                 />
               </View>
+            ) : null}
+            {canBook ? (
+              <View style={{ flex: 1 }}><Button compact icon="calendar-check" label={t('rental.book')} onPress={() => requireAuth(() => setRentOpen(true))} /></View>
             ) : null}
             {canBuy ? (
               <View style={{ flex: 1 }}><Button compact icon={l.type === 'RENT' ? 'home-clock-outline' : 'cart-outline'} label={l.type === 'RENT' ? t('diaspora.rentCta') : t('listing.buy')} onPress={() => requireAuth(() => router.push(`/checkout/${l.id}`))} /></View>
@@ -427,6 +450,7 @@ export default function ListingScreen() {
         <Input label={t('report.details')} multiline value={details} onChangeText={setDetails} />
       </Sheet>
 
+      {rentalOffer && rental.data ? <RentalBookingSheet visible={rentOpen} onClose={() => setRentOpen(false)} listingId={l.id} offer={rentalOffer} busy={rental.data.busy} /> : null}
       <ApplySheet visible={sheet === 'apply'} onClose={() => setSheet(null)} listing={l} />
       <BoostSheet visible={sheet === 'boost'} onClose={() => setSheet(null)} listing={l} />
 
@@ -434,6 +458,7 @@ export default function ListingScreen() {
         <Card padded={false} style={{ paddingHorizontal: 16 }} animated={false}>
           {l.status === 'ACTIVE' ? <ListRow icon="rocket-launch-outline" title={t('listing.promote')} onPress={() => setSheet('boost')} /> : null}
           {l.status === 'ACTIVE' && l.type === 'SALE' ? <ListRow icon="check-decagram-outline" title={t('listing.markSold')} onPress={() => owner('sold')} /> : null}
+          {isVehicleRental ? <ListRow icon="car-key" title={t('rental.manage')} onPress={() => { setSheet(null); router.push(`/rental-setup/${l.id}`); }} /> : null}
           {['EXPIRED', 'ARCHIVED', 'SOLD', 'ACTIVE'].includes(l.status) ? <ListRow icon="refresh" title={t('listing.renew')} onPress={() => owner('renew')} /> : null}
           {['DRAFT', 'REJECTED'].includes(l.status) ? <ListRow icon="send-outline" title={t('publish.publishNow')} onPress={async () => { if (l.images.length === 0 && !wanted) { setSheet(null); toast.error(t('publish.minPhotos', { count: 1 })); router.push({ pathname: '/publish/new', params: { id: l.id } }); return; } try { await Listings.publish(l.id); refresh(); setSheet(null); toast.success(t('common.saved')); } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); } }} /> : null}
           {l.status !== 'ARCHIVED' ? <ListRow icon={wanted ? 'check-decagram-outline' : 'archive-outline'} title={wanted ? t('listing.found') : t('listing.archive')} onPress={() => owner('archive')} /> : null}

@@ -119,6 +119,8 @@ export function GrowthSettings({ map, canEdit, set, saving }: Props) {
           <SwitchSetting k="nudges.enabled" label="monet2.nudges" hint="monet2.nudgesHint" map={map} canEdit={canEdit} set={set} saving={saving} />
           <SwitchSetting k="moderation.flagPhoneInText" label="monet2.flagPhone" hint="monet2.flagPhoneHint" map={map} canEdit={canEdit} set={set} saving={saving} />
           <SwitchSetting k="moderation.flagDuplicates" label="monet2.flagDup" hint="monet2.flagDupHint" map={map} canEdit={canEdit} set={set} saving={saving} />
+          <SwitchSetting k="moderation.flagPhotoReuse" label="monet2.flagPhoto" hint="monet2.flagPhotoHint" map={map} canEdit={canEdit} set={set} saving={saving} />
+          <SwitchSetting k="moderation.flagPrice" label="monet2.flagPrice" hint="monet2.flagPriceHint" map={map} canEdit={canEdit} set={set} saving={saving} />
           <SwitchSetting k="analytics.enabled" label="monet2.analytics" hint="monet2.analyticsHint" map={map} canEdit={canEdit} set={set} saving={saving} />
         </div>
       </Section>

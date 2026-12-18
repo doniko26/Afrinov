@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCountries, useCurrencies } from '@/hooks/useCatalog';
 import { LANGS, useT } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
-import { AppText, Button, Card, Chip, Header, Logo, Screen } from '@/components/ui';
+import { AppText, Button, Card, Chip, Header, Logo, Screen, Toggle } from '@/components/ui';
 import { router } from 'expo-router';
 import { useLockedCountry } from '@/hooks/useCountryLock';
 import { PushSettingRow } from '@/components/PushBanner';
@@ -63,6 +63,14 @@ export default function Settings() {
     ]);
   return (
     <Screen header={<Header back title={t('settings.title')} />}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="title">{t('settings.dataSaver')}</AppText>
+          <AppText variant="small">{t('settings.dataSaverHint')}</AppText>
+        </View>
+        <Toggle value={prefs.dataSaver} onChange={(v) => prefs.set({ dataSaver: v })} />
+      </View>
+
       <AppText variant="title">{t('settings.language')}</AppText>
       <AppText variant="small">{t('settings.languageHint')}</AppText>
       <View style={wrap}>

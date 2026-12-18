@@ -6,6 +6,7 @@ import { Users } from '@/api/endpoints';
 import { useT } from '@/i18n';
 import { colors, radius } from '@/theme';
 import { formatDate, timeAgo } from '@/utils/format';
+import { TrustPill } from '@/components/TrustMeter';
 import { AppText, Avatar, Card, CardGridSkeleton, EmptyState, Header, Pill, Screen, Segmented, Stars, VerifiedPhone } from '@/components/ui';
 import { ListingGrid } from '@/components/listing/ListingCard';
 
@@ -34,6 +35,7 @@ export default function PublicProfile() {
               {p.accountType === 'PROFESSIONAL' ? <Pill label={t('badges.pro')} icon="storefront-outline" /> : null}
               {p.badges.identityVerified ? <Pill label={t('account.identityVerified')} icon="shield-check" color={colors.successDark} bg={colors.successSoft} /> : null}
               {p.badges.phoneVerified ? <VerifiedPhone explain /> : null}
+              <TrustPill trust={p.trust} />
               {p.city ? <Pill label={p.city.name} icon="map-marker-outline" color={colors.inkStrong} bg={colors.segment} /> : null}
             </View>
             {p.bio ? <AppText variant="body" center>{p.bio}</AppText> : null}

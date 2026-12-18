@@ -25,6 +25,8 @@ import { UsersModule } from './users/users.module';
 import { CategoriesModule } from './categories/categories.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { ListingsModule } from './listings/listings.module';
+import { RentalsModule } from './rentals/rentals.module';
+import { GoBridgeModule } from './go-bridge/go-bridge.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { OrdersModule } from './orders/orders.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
@@ -80,6 +82,8 @@ import { HealthController } from './health/health.controller';
     UsersModule,
     PhoneModule,
     ListingsModule,
+    RentalsModule,
+    GoBridgeModule,
     MessagingModule,
     OrdersModule,
     DeliveriesModule,

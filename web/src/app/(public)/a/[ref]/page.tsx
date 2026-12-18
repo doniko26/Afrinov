@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ListingGallery } from '@/components/listing-gallery';
+import { RentalPlanner } from '@/components/rental-planner';
 import { PublicShell, wrapCurrency } from '@/components/public';
+import { ShareBar } from '@/components/share-bar';
 import { formatDate, formatMoney } from '@/lib/format';
-import { openInApp, pickLang, pt, publicApi, SITE_URL, type PublicDetail } from '@/lib/public-api';
+import { openInApp, pickLang, pt, publicApi, SITE_URL, unitSuffix, type PublicDetail, type PublicRental } from '@/lib/public-api';
 
 type Props = { params: Promise<{ ref: string }>; searchParams: Promise<{ lang?: string }> };
 
@@ -15,7 +18,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const l = await publicApi<PublicDetail>(`/listings/${encodeURIComponent(ref)}?preview=1`, lang);
   if (!l) return { title: pt(lang, 'notFound'), robots: { index: false, follow: false } };
   const amount = l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '';
-  const price = l.type === 'WANTED' && amount ? `${pt(lang, 'budget')} : ${amount}` : amount;
+  const price = l.type === 'WANTED' && amount ? `${pt(lang, 'budget')} : ${amount}` : amount ? `${amount}${unitSuffix(lang, l.priceUnit)}` : amount;
   const title = [l.title, price].filter(Boolean).join(' — ');
   const description = snippet(`${l.location.city.name}. ${l.description}`);
   const image = l.images[0]?.url;
@@ -38,8 +41,11 @@ export default async function ListingPage({ params, searchParams }: Props) {
   if (!l) notFound();
   const wanted = l.type === 'WANTED';
   const amount = l.price ? formatMoney(l.price.amount, l.price.currency, lang) : null;
-  const price = wanted ? (amount ? `${pt(lang, 'budget')} : ${amount}` : pt(lang, 'budgetOpen')) : amount;
+  const price = wanted ? (amount ? `${pt(lang, 'budget')} : ${amount}` : pt(lang, 'budgetOpen')) : amount ? `${amount}${unitSuffix(lang, l.priceUnit)}` : amount;
+  // location de véhicule : tarifs jour / semaine / mois et calendrier (une requête de plus seulement pour cette catégorie)
+  const rental = l.breadcrumb.some((b) => b.slug === 'location-vehicules') ? await publicApi<PublicRental>(`/listings/${encodeURIComponent(l.reference)}/rental`, lang, 60) : null;
   const sold = l.status === 'SOLD';
+  const professional = l.seller.accountType === 'PROFESSIONAL';
   const jsonLd = {
     '@context': 'https://schema.org',
     // une demande n'est pas un produit en vente : pas d'offre annoncée aux moteurs de recherche
@@ -49,7 +55,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
     image: l.images.map((i) => i.url),
     sku: l.reference,
     category: l.category.name,
-    offers: l.price && !wanted ? { '@type': 'Offer', price: l.price.amount, priceCurrency: l.price.currency, availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: SITE_URL ? `${SITE_URL}/a/${l.reference}` : undefined } : undefined,
+    offers: l.price && !wanted ? { '@type': 'Offer', price: l.price.amount, priceCurrency: l.price.currency, priceSpecification: l.priceUnit === 'PER_DAY' ? { '@type': 'UnitPriceSpecification', price: l.price.amount, priceCurrency: l.price.currency, unitCode: 'DAY' } : undefined, availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: SITE_URL ? `${SITE_URL}/a/${l.reference}` : undefined } : undefined,
   };
 
   return (
@@ -66,25 +72,12 @@ export default async function ListingPage({ params, searchParams }: Props) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <section className="min-w-0 space-y-3" style={{ animation: 'rise .5s ease both' }}>
-          <div className="relative overflow-hidden rounded-card bg-blob shadow-card">
-            {l.images[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={l.images[0].url} alt={l.title} className="aspect-[4/3] w-full object-cover" />
-            ) : (
-              <div className="aspect-[4/3]" />
-            )}
-            {sold ? <div className="absolute inset-0 grid place-items-center bg-black/45 text-lg font-extrabold text-white">{pt(lang, 'sold')}</div> : null}
-          </div>
-          {l.images.length > 1 ? (
-            <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-              {l.images.slice(1, 11).map((im) => (
-                <li key={im.id} className="overflow-hidden rounded-xl bg-blob shadow-card">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={im.thumbUrl || im.url} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <ListingGallery
+            images={l.images}
+            title={l.title}
+            soldLabel={sold ? pt(lang, 'sold') : null}
+            labels={{ zoom: pt(lang, 'zoom'), close: pt(lang, 'close'), prev: pt(lang, 'prev'), next: pt(lang, 'next') }}
+          />
         </section>
 
         <aside className="min-w-0 space-y-4" style={{ animation: 'rise .5s ease .08s both' }}>
@@ -112,19 +105,57 @@ export default async function ListingPage({ params, searchParams }: Props) {
             <p className="mt-2 text-[11px] leading-relaxed text-muted">{pt(lang, 'safety')}</p>
           </div>
 
+          <ShareBar
+            path={`/a/${l.reference}`}
+            siteUrl={SITE_URL}
+            text={[l.title, price].filter(Boolean).join(' — ')}
+            labels={{ share: pt(lang, 'share'), whatsapp: pt(lang, 'shareWhatsApp'), copy: pt(lang, 'copyLink'), copied: pt(lang, 'linkCopied'), more: pt(lang, 'shareMore') }}
+          />
+
+          {/* vie privée : le nom d'un particulier n'est jamais affiché sur la page publique, seulement celui d'un professionnel */}
           <div className="flex items-center gap-3 rounded-card bg-white p-4 shadow-card">
-            <div className="grid size-11 place-items-center rounded-full bg-primary-soft text-base font-extrabold text-primary-dark">{l.seller.displayName.slice(0, 1).toUpperCase()}</div>
+            <div className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-base font-extrabold text-primary-dark">
+              {professional ? l.seller.displayName.slice(0, 1).toUpperCase() : '👤'}
+            </div>
             <div className="min-w-0">
               <div className="text-xs text-muted">{pt(lang, 'seller')}</div>
-              <div className="line-clamp-2 break-words font-bold text-ink-strong">{l.seller.displayName}</div>
+              <div className="line-clamp-2 break-words font-bold text-ink-strong">{professional ? l.seller.displayName : pt(lang, 'privateSeller')}</div>
               <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
-                {l.seller.identityStatus === 'VERIFIED' ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-success-dark">✔ {pt(lang, 'verified')}</span> : null}
-                {l.seller.accountType === 'PROFESSIONAL' ? <span className="rounded-full bg-info-soft px-2 py-0.5 text-navy">{pt(lang, 'pro')}</span> : null}
+                {l.seller.badges?.identityVerified || l.seller.identityStatus === 'VERIFIED' ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-success-dark">✔ {pt(lang, 'verified')}</span> : null}
+                {professional ? <span className="rounded-full bg-info-soft px-2 py-0.5 text-navy">{pt(lang, 'pro')}</span> : null}
+                {l.seller.trust?.level === 'EXCELLENT' || l.seller.trust?.level === 'TRUSTED' ? <span className="rounded-full bg-orange/15 px-2 py-0.5 text-primary-dark">🛡 {pt(lang, l.seller.trust.level === 'EXCELLENT' ? 'trustExcellent' : 'trustTrusted')}</span> : null}
               </div>
+              {professional && l.seller.shop?.slug ? (
+                <Link href={`/boutique/${l.seller.shop.slug}${lang === 'fr' ? '' : `?lang=${lang}`}`} className="mt-1.5 inline-block text-xs font-bold text-primary-dark hover:underline">
+                  🏪 {pt(lang, 'viewShop')} →
+                </Link>
+              ) : null}
             </div>
           </div>
         </aside>
       </div>
+
+      {rental?.offer ? (
+        <div className="mt-6 max-w-2xl">
+          <RentalPlanner
+            listingRef={l.reference}
+            lang={lang}
+            offer={rental.offer}
+            busy={rental.busy}
+            appHref={openInApp(`listing/${l.id}`)}
+            labels={{
+              title: pt(lang, 'rentTitle'), hint: pt(lang, 'rentHint'), day: pt(lang, 'rentDay'), week: pt(lang, 'rentWeek'), month: pt(lang, 'rentMonth'),
+              deposit: pt(lang, 'deposit'), minDuration: pt(lang, 'minDuration'), maxDuration: pt(lang, 'maxDuration'), nDays: pt(lang, 'nDays'),
+              mileage: pt(lang, 'mileage'), unlimited: pt(lang, 'mileageUnlimited'), mileageLimit: pt(lang, 'mileageLimit'), withDriver: pt(lang, 'withDriver'),
+              instant: pt(lang, 'instantBooking'), pickDates: pt(lang, 'pickDates'), start: pt(lang, 'dateStart'), end: pt(lang, 'dateEnd'),
+              total: pt(lang, 'quoteTotal'), checking: pt(lang, 'quoteChecking'), free: pt(lang, 'quoteFree'), taken: pt(lang, 'quoteTaken'),
+              saving: pt(lang, 'quoteSaving'), error: pt(lang, 'quoteError'), book: pt(lang, 'bookInApp'),
+              unitMonth: pt(lang, 'unitMonth'), unitMonths: pt(lang, 'unitMonths'), unitWeek: pt(lang, 'unitWeek'), unitWeeks: pt(lang, 'unitWeeks'),
+              unitDay: pt(lang, 'unitDay'), unitDays: pt(lang, 'unitDays'), busyTitle: pt(lang, 'busyTitle'), busyNone: pt(lang, 'busyNone'), pickup: pt(lang, 'pickupNote'),
+            }}
+          />
+        </div>
+      ) : null}
 
       <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="rounded-card bg-white p-5 shadow-card">

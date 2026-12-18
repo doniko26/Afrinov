@@ -4,6 +4,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { E } from '../common/errors';
 import { escapeRegExp } from '../common/utils/text.util';
+import { hammingDistance, PHOTO_MATCH_MAX_DISTANCE } from './image-hash';
+import { isSuspiciousLowPrice } from './price-check.logic';
 
 const SEP = '[\\s.\\-]?';
 /** Numéro de téléphone saisi dans le texte (international, ou 10 chiffres groupés par 2) — pas un prix. */
@@ -86,6 +88,45 @@ export class ModerationService {
         });
         if (copied > 0) reasons.push('copied');
       }
+    }
+    return reasons;
+  }
+
+  /**
+   * Contrôles anti-arnaque complémentaires (réglables) : photo déjà utilisée par un autre vendeur
+   * (`photo_reused`) et prix très inférieur à celui de la catégorie (`price_low`). Un échec du contrôle ne bloque jamais.
+   */
+  async mediaFlags(l: { id: string; sellerId: string; categoryId: string; type: string; countryCode: string; priceInPivot: unknown }): Promise<string[]> {
+    const reasons: string[] = [];
+    try {
+      if (await this.settings.bool('moderation.flagPhotoReuse')) {
+        const mine = await this.prisma.listingImage.findMany({ where: { listingId: l.id, phash: { not: null } }, select: { phash: true, phashBands: true } });
+        const bands = [...new Set(mine.flatMap((i) => i.phashBands))];
+        if (bands.length) {
+          const others = await this.prisma.listingImage.findMany({
+            where: {
+              phashBands: { hasSome: bands },
+              listing: { sellerId: { not: l.sellerId }, deletedAt: null, status: { in: ['ACTIVE', 'PENDING_REVIEW', 'SOLD'] } },
+            },
+            select: { phash: true },
+            take: 400,
+          });
+          const hashes = others.map((o) => o.phash).filter((h): h is string => Boolean(h));
+          const reused = mine.some((m) => m.phash && hashes.some((h) => hammingDistance(m.phash!, h) <= PHOTO_MATCH_MAX_DISTANCE));
+          if (reused) reasons.push('photo_reused');
+        }
+      }
+      if (l.priceInPivot !== null && l.priceInPivot !== undefined && (await this.settings.bool('moderation.flagPrice')) && ['SALE', 'RENT'].includes(l.type)) {
+        const rows = await this.prisma.listing.findMany({
+          where: { categoryId: l.categoryId, countryCode: l.countryCode, type: l.type as 'SALE' | 'RENT', status: 'ACTIVE', deletedAt: null, priceInPivot: { gt: 0 }, NOT: { id: l.id } },
+          select: { priceInPivot: true },
+          orderBy: { createdAt: 'desc' },
+          take: 60,
+        });
+        if (isSuspiciousLowPrice(Number(l.priceInPivot), rows.map((r) => Number(r.priceInPivot)))) reasons.push('price_low');
+      }
+    } catch {
+      /* un contrôle complémentaire en échec ne doit jamais empêcher une publication */
     }
     return reasons;
   }

@@ -41,6 +41,7 @@ export interface Rating {
 }
 
 export interface Me {
+  trust?: TrustInfo;
   id: string;
   email: string;
   emailVerified: boolean;
@@ -79,6 +80,15 @@ export interface Me {
   createdAt: string;
 }
 
+/** Score de confiance d'un vendeur (0-100) calculé par le serveur. */
+export interface TrustInfo {
+  score: number;
+  level: 'NEW' | 'GROWING' | 'TRUSTED' | 'EXCELLENT';
+  signals: string[];
+  /** vérifications que le vendeur peut encore faire (identity | phone | email) */
+  todo: string[];
+}
+
 export interface PublicUser {
   id: string;
   displayName: string;
@@ -91,6 +101,7 @@ export interface PublicUser {
   shop: { id: string; name: string; slug: string; logoUrl: string | null; isVerified: boolean } | null;
   memberSince: string;
   lastSeenAt: string | null;
+  trust?: TrustInfo;
 }
 
 export interface PublicProfile extends PublicUser {

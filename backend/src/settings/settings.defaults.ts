@@ -43,6 +43,9 @@ export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
   'pros.nudgeHours': { value: 24, description: "Délai avant de proposer d'autres artisans au client sans réponse (heures)", isPublic: false },
   'pros.maxPhotos': { value: 10, description: 'Photos de réalisations par fiche', isPublic: true },
   'pros.maxExperiences': { value: 12, description: "Expériences listées par fiche", isPublic: true },
+  'delivery.goBridge.enabled': { value: false, description: "Pont Occa'Z GO : le vendeur peut rattacher un colis Occa'Z GO (numéro de suivi OCZ…) à une commande", isPublic: true },
+  'delivery.goBridge.apiUrl': { value: '', description: "Adresse de l'API d'Occa'Z GO, ex. https://api.occaz.sarl/api/v1 (suivi public des colis)", isPublic: false },
+  'delivery.goBridge.webUrl': { value: 'https://occaz.sarl', description: "Site d'Occa'Z GO (page publique de suivi /suivi/OCZ…)", isPublic: true },
   'orders.enabled': { value: true, description: "Activer l'achat dans l'application", isPublic: true },
   'delivery.enabled': { value: true, description: 'Activer la mise en relation avec les livreurs', isPublic: true },
   'notifications.pushTypes': {
@@ -92,6 +95,8 @@ export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
   'nudges.enabled': { value: true, description: 'Relances automatiques aux vendeurs (annonce qui expire, aucun contact, bilan hebdomadaire)', isPublic: false },
   'moderation.flagPhoneInText': { value: true, description: "Signaler les annonces qui contiennent un numéro de téléphone ou un e-mail dans le titre/la description", isPublic: false },
   'moderation.flagDuplicates': { value: true, description: 'Signaler les annonces en doublon (même titre, même catégorie, 30 jours)', isPublic: false },
+  'moderation.flagPhotoReuse': { value: true, description: "Signaler les annonces dont une photo est déjà utilisée par un autre vendeur", isPublic: false },
+  'moderation.flagPrice': { value: true, description: "Signaler les annonces dont le prix est très inférieur au prix habituel de la catégorie (appât d'arnaque)", isPublic: false },
   'analytics.enabled': { value: true, description: "Collecter les événements d'usage anonymes (entonnoir de publication, erreurs)", isPublic: false },
   // ---- Vérification d'identité
   'verification.requiredToPublish': { value: true, description: "Exiger pièce d'identité + selfie validés (ou en cours de validation) avant de publier une annonce", isPublic: true },

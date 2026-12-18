@@ -12,6 +12,8 @@ import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { disconnectRealtime } from '@/realtime/socket';
 import { colors, radius } from '@/theme';
+import { Rentals } from '@/api/rentals';
+import { TrustCard } from '@/components/TrustMeter';
 import { AppText, Avatar, Button, Card, EmptyState, Header, InfoBox, ListRow, Pill, PressableScale, Screen, Stars } from '@/components/ui';
 import { unregisterPush } from '@/notifications/push';
 import { signOutGoogle } from '@/auth/google';
@@ -26,6 +28,7 @@ export default function AccountTab() {
   const pending = useQuery({ queryKey: ['pending-reviews'], queryFn: MeApi.pendingReviews, enabled: authed });
   const ent = useQuery({ queryKey: ['entitlements'], queryFn: Billing.entitlements, enabled: authed });
   const proMe = useQuery({ queryKey: ['pro-me'], queryFn: Pros.me, enabled: authed, staleTime: 30_000 });
+  const rentalPending = useQuery({ queryKey: ['rentals', 'pending'], queryFn: Rentals.pendingCount, enabled: authed, staleTime: 30_000, retry: false });
   const prosOn = useProLimits().enabled;
   const billing = useQuery({ queryKey: ['billing-config'], queryFn: Billing.config, enabled: authed, staleTime: 60_000 });
   const adsOn = Boolean(billing.data?.adsSelfService.enabled);
@@ -131,6 +134,8 @@ export default function AccountTab() {
         </Card>
       ) : null}
 
+      <TrustCard trust={user.trust} />
+
       <Card padded={false} style={{ paddingHorizontal: 18 }} delay={70}>
         <ListRow
           icon="shield-check-outline"
@@ -152,6 +157,7 @@ export default function AccountTab() {
         <ListRow icon="heart-outline" iconBg={colors.dangerSoft} iconColor={colors.dangerDark} title={t('account.favorites')} onPress={() => router.push('/favorites')} />
         <ListRow icon="bell-ring-outline" title={t('account.savedSearches')} onPress={() => router.push('/saved-searches')} />
         <ListRow icon="shopping-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('account.orders')} onPress={() => router.push('/orders')} />
+        <ListRow icon="car-key" iconBg={colors.primarySoft} iconColor={colors.primaryDark} title={t('rental.title')} subtitle={t('rental.menuHint')} badge={rentalPending.data?.pending || undefined} onPress={() => router.push('/rentals')} />
         <ListRow icon="wallet-outline" iconBg={colors.primarySoft} iconColor={colors.primaryDark} title={t('diaspora.payoutMenu')} subtitle={t('diaspora.payoutMenuHint')} divider={false} onPress={() => router.push('/payout-accounts')} />
       </Card>
 

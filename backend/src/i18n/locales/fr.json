@@ -272,6 +272,41 @@
     },
     "admin": {
       "whatsappNotConfigured": "WhatsApp n’est pas configuré sur le serveur (variables manquantes : {missing})"
+    },
+    "rental": {
+      "rateInvalid": "Les tarifs doivent être des montants supérieurs à zéro.",
+      "durationInvalid": "La durée minimale doit être inférieure ou égale à la durée maximale.",
+      "weekTooHigh": "Le prix de la semaine doit être inférieur ou égal à 7 jours au tarif journalier.",
+      "monthTooHigh": "Le prix du mois doit être inférieur ou égal au prix de 30 jours au tarif journalier ou de 5 semaines.",
+      "categoryInvalid": "Seules les annonces de la catégorie « Location de véhicules » peuvent avoir des tarifs de location.",
+      "offerMissing": "Cette annonce n’est pas proposée à la location.",
+      "datesInvalid": "Dates invalides (format AAAA-MM-JJ).",
+      "startInPast": "La date de début ne peut pas être dans le passé.",
+      "endBeforeStart": "La date de restitution doit être après la date de remise.",
+      "unavailable": "Ce véhicule n’est pas disponible à la location pour le moment.",
+      "tooShort": "Durée minimale de location : {min} jour(s).",
+      "tooLong": "Durée maximale de location : {max} jour(s).",
+      "ownListing": "Vous ne pouvez pas louer votre propre véhicule.",
+      "datesTaken": "Ces dates ne sont plus disponibles.",
+      "alreadyRequested": "Vous avez déjà une demande pour ces dates.",
+      "tooManyPending": "Vous avez trop de demandes en attente. Attendez les réponses ou annulez-en.",
+      "notFound": "Réservation introuvable.",
+      "notPending": "Cette demande a déjà reçu une réponse.",
+      "notAccepted": "Cette location n’est pas confirmée.",
+      "notStarted": "La location n’a pas encore commencé.",
+      "cannotCancel": "Cette réservation ne peut plus être annulée."
+    },
+    "goBridge": {
+      "disabled": "Le suivi des colis Occa’Z GO n’est pas activé.",
+      "notConfigured": "Le pont Occa’Z GO n’est pas encore configuré par l’administrateur.",
+      "unreachable": "Occa’Z GO ne répond pas pour le moment. Réessayez dans quelques minutes.",
+      "orderNotLinkable": "Un colis ne peut être rattaché qu’à une commande acceptée ou en livraison.",
+      "invalidNumber": "Numéro de suivi invalide. Il commence par OCZ suivi de 10 caractères.",
+      "alreadyLinked": "Un colis est déjà rattaché à cette commande.",
+      "numberUsed": "Ce numéro de suivi est déjà utilisé pour une autre commande.",
+      "unknownNumber": "Aucun colis Occa’Z GO ne correspond à ce numéro (le colis doit être payé dans Occa’Z GO).",
+      "notLinked": "Aucun colis n’est rattaché à cette commande.",
+      "alreadyDelivered": "Ce colis est déjà livré."
     }
   },
   "notifications": {
@@ -585,6 +620,54 @@
       "suspended": {
         "title": "Fiche suspendue",
         "body": "Votre fiche métier a été suspendue : {reason}"
+      }
+    },
+    "rental": {
+      "requested": {
+        "title": "Nouvelle demande de location",
+        "body": "{name} souhaite louer « {listing} » du {start} au {end}"
+      },
+      "instant": {
+        "title": "Nouvelle location confirmée",
+        "body": "{name} a réservé « {listing} » du {start} au {end}"
+      },
+      "accepted": {
+        "title": "Location confirmée 🎉",
+        "body": "Votre location de « {listing} » du {start} au {end} est confirmée"
+      },
+      "declined": {
+        "title": "Demande refusée",
+        "body": "Votre demande pour « {listing} » du {start} au {end} n’a pas été retenue"
+      },
+      "cancelled": {
+        "title": "Location annulée",
+        "body": "La location de « {listing} » du {start} au {end} a été annulée"
+      },
+      "completed": {
+        "title": "Location terminée",
+        "body": "Merci ! Laissez un avis sur la location de « {listing} »"
+      },
+      "expired": {
+        "title": "Demande expirée",
+        "body": "Le propriétaire n’a pas répondu à votre demande pour « {listing} »"
+      }
+    },
+    "goBridge": {
+      "linked": {
+        "title": "Votre colis voyage avec Occa’Z GO",
+        "body": "Commande {ref} : suivez le colis {number} en direct."
+      },
+      "delivered": {
+        "title": "Colis livré 📦",
+        "body": "Le colis {number} de la commande {ref} est livré. Confirmez la réception dans la commande."
+      },
+      "cancelled": {
+        "title": "Envoi annulé",
+        "body": "L’envoi Occa’Z GO {number} de la commande {ref} a été annulé."
+      },
+      "incident": {
+        "title": "Problème sur le colis",
+        "body": "Un incident est signalé sur le colis {number} (commande {ref}). Consultez le suivi."
       }
     }
   },

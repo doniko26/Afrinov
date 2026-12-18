@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatMoney } from '@/lib/format';
-import { openInApp, pt, type PublicCard } from '@/lib/public-api';
+import { openInApp, pt, unitSuffix, type PublicCard } from '@/lib/public-api';
 import type { Lang } from '@/lib/types';
 import { Logo } from './logo';
 
@@ -49,7 +49,16 @@ export function ListingGrid({ items, lang }: { items: PublicCard[]; lang: Lang }
             <div className="relative aspect-[4/3] overflow-hidden bg-blob">
               {l.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={l.cover.thumbUrl || l.cover.url} alt={l.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <img
+                  src={l.cover.url || l.cover.thumbUrl}
+                  // petite miniature sur grand écran, photo en pleine définition sur mobile (écrans très denses) : nette dans les deux cas
+                  srcSet={l.cover.thumbUrl && l.cover.url && l.cover.thumbUrl !== l.cover.url ? `${l.cover.thumbUrl} 480w, ${l.cover.url} 1600w` : undefined}
+                  sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw"
+                  alt={l.title}
+                  loading={i < 4 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
               ) : null}
               <div className="absolute left-2 top-2 flex flex-wrap gap-1">
                 {l.type === 'WANTED' ? <span className="rounded-full bg-navy px-2 py-0.5 text-[10px] font-extrabold uppercase text-white shadow">{pt(lang, 'wanted')}</span> : null}
@@ -61,7 +70,7 @@ export function ListingGrid({ items, lang }: { items: PublicCard[]; lang: Lang }
               <div className="line-clamp-2 text-sm font-bold text-ink-strong">{l.title}</div>
               <div className="mt-1 text-sm font-extrabold leading-tight text-navy sm:text-base">{wrapCurrency(l.type === 'WANTED'
                 ? l.price ? `${pt(lang, 'budget')} : ${formatMoney(l.price.amount, l.price.currency, lang)}` : pt(lang, 'budgetOpen')
-                : l.price ? formatMoney(l.price.amount, l.price.currency, lang) : '—')}</div>
+                : l.price ? `${formatMoney(l.price.amount, l.price.currency, lang)}${unitSuffix(lang, l.priceUnit)}` : '—')}</div>
               <div className="mt-0.5 truncate text-xs text-ink-soft">{[l.city?.name, l.category.name].filter(Boolean).join(' · ')}</div>
             </div>
           </Link>

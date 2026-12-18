@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   Bell,
   Activity,
+  ServerCog,
   Bike,
   Coins,
   Flag,
@@ -88,6 +89,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'nav.group.system',
     items: [
+      { href: '/system', label: 'nav.system', icon: ServerCog, permission: 'dashboard.view' },
       { href: '/analytics', label: 'nav.analytics', icon: Activity, permission: 'dashboard.view' },
       { href: '/roles', label: 'nav.roles', icon: KeyRound, permission: 'roles.manage' },
       { href: '/settings', label: 'nav.settings', icon: Settings, permission: 'settings.manage' },

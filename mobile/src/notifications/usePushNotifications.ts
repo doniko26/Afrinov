@@ -42,6 +42,7 @@ export function usePushNotifications() {
         void qc.invalidateQueries({ queryKey: ['messages', data.conversationId] });
       }
       if (data.orderId) void qc.invalidateQueries({ queryKey: ['orders'] });
+      if (data.rentalId) void qc.invalidateQueries({ queryKey: ['rentals'] });
       if (data.deliveryId) void qc.invalidateQueries({ queryKey: ['deliveries'] });
     });
     return () => sub.remove();

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ListingImage } from '@/api/types';
 import { useT } from '@/i18n';
 import { colors, radius } from '@/theme';
+import { usePrefs } from '@/store/prefs';
 import { AppText, IconButton, Pill } from '@/components/ui';
 
 /** Galerie plein écran avec pagination, étiquette de pièce et visionneuse. `onDelete` affiche la corbeille (auteur / modération). */
@@ -13,6 +14,7 @@ export function Gallery({ images, height = 340, fallbackColor, onDelete }: { ima
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { t, te } = useT();
+  const dataSaver = usePrefs((s) => s.dataSaver);
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState(false);
   // après une suppression, l'index peut dépasser la dernière photo restante
@@ -52,7 +54,7 @@ export function Gallery({ images, height = 340, fallbackColor, onDelete }: { ima
         onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
         renderItem={({ item }) => (
           <Pressable onPress={() => { setViewerIndex(current); setViewer(true); }}>
-            <Image source={{ uri: item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height }} contentFit="cover" transition={250} />
+            <Image source={{ uri: dataSaver ? item.thumbUrl : item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height }} contentFit="cover" transition={250} />
           </Pressable>
         )}
       />

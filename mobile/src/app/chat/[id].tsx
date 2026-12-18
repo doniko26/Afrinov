@@ -18,6 +18,7 @@ import { colors, fonts, radius, shadow } from '@/theme';
 import { clockTime, formatMoney, parseAmount } from '@/utils/format';
 import { AppText, Avatar, Button, Header, IconButton, InfoBox, Input, PressableScale, Sheet, VerifiedPhone } from '@/components/ui';
 import { QuickReplies } from '@/components/QuickReplies';
+import { pickerQuality, prepareImage } from '@/utils/dataSaver';
 import { setActiveConversation } from '@/notifications/push';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 
@@ -142,12 +143,13 @@ export default function ChatScreen() {
   const sendImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: pickerQuality(0.7) });
     if (res.canceled) return;
     const a = res.assets[0];
     try {
       setSending(true);
-      append(await Messaging.image(id, { uri: a.uri, name: a.fileName, mimeType: a.mimeType, file: a.file }));
+      const f = await prepareImage(a);
+      append(await Messaging.image(id, { uri: f.uri, name: f.name, mimeType: f.mimeType, file: f.file }));
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
     } finally {

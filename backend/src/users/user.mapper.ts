@@ -1,5 +1,6 @@
 import type { Prisma, User } from '@prisma/client';
 import { maskPhone } from '../common/utils/text.util';
+import { computeTrust } from '../trust/trust.logic';
 
 export const USER_PUBLIC_SELECT = {
   id: true,
@@ -39,6 +40,16 @@ export function toPublicUser(u: PublicUserRow) {
     shop: u.shop,
     memberSince: u.createdAt,
     lastSeenAt: u.lastSeenAt,
+    trust: computeTrust({
+      identityVerified: u.identityStatus === 'VERIFIED',
+      phoneVerified: Boolean(u.phoneVerifiedAt),
+      emailVerified: Boolean(u.emailVerifiedAt),
+      proShopVerified: Boolean(u.shop?.isVerified),
+      ratingAvg: u.ratingAvg,
+      ratingCount: u.ratingCount,
+      createdAt: u.createdAt,
+      lastSeenAt: u.lastSeenAt,
+    }),
   };
 }
 
@@ -84,5 +95,15 @@ export function toPrivateUser(u: PrivateUser) {
     lastLoginAt: u.lastLoginAt,
     shop: u.shop ?? null,
     createdAt: u.createdAt,
+    trust: computeTrust({
+      identityVerified: u.identityStatus === 'VERIFIED',
+      phoneVerified: Boolean(u.phoneVerifiedAt),
+      emailVerified: Boolean(u.emailVerifiedAt),
+      proShopVerified: Boolean(u.shop?.isVerified),
+      ratingAvg: u.ratingAvg,
+      ratingCount: u.ratingCount,
+      createdAt: u.createdAt,
+      lastSeenAt: u.lastSeenAt ?? u.lastLoginAt,
+    }),
   };
 }

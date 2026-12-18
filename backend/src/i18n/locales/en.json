@@ -272,6 +272,41 @@
     },
     "admin": {
       "whatsappNotConfigured": "WhatsApp is not configured on the server (missing variables: {missing})"
+    },
+    "rental": {
+      "rateInvalid": "Rates must be amounts greater than zero.",
+      "durationInvalid": "The minimum duration must not exceed the maximum duration.",
+      "weekTooHigh": "The weekly price must not exceed 7 days at the daily rate.",
+      "monthTooHigh": "The monthly price must not exceed 30 days at the daily rate or 5 weeks at the weekly rate.",
+      "categoryInvalid": "Only listings in the “Vehicle rental” category can have rental rates.",
+      "offerMissing": "This listing is not offered for rental.",
+      "datesInvalid": "Invalid dates (format YYYY-MM-DD).",
+      "startInPast": "The start date cannot be in the past.",
+      "endBeforeStart": "The return date must be after the pick-up date.",
+      "unavailable": "This vehicle is not available for rental right now.",
+      "tooShort": "Minimum rental duration: {min} day(s).",
+      "tooLong": "Maximum rental duration: {max} day(s).",
+      "ownListing": "You cannot rent your own vehicle.",
+      "datesTaken": "These dates are no longer available.",
+      "alreadyRequested": "You already have a request for these dates.",
+      "tooManyPending": "You have too many pending requests. Wait for replies or cancel some.",
+      "notFound": "Booking not found.",
+      "notPending": "This request has already been answered.",
+      "notAccepted": "This rental is not confirmed.",
+      "notStarted": "The rental has not started yet.",
+      "cannotCancel": "This booking can no longer be cancelled."
+    },
+    "goBridge": {
+      "disabled": "Occa’Z GO parcel tracking is not enabled.",
+      "notConfigured": "The Occa’Z GO bridge has not been configured by the administrator yet.",
+      "unreachable": "Occa’Z GO is not responding right now. Please try again in a few minutes.",
+      "orderNotLinkable": "A parcel can only be linked to an accepted order or one in delivery.",
+      "invalidNumber": "Invalid tracking number. It starts with OCZ followed by 10 characters.",
+      "alreadyLinked": "A parcel is already linked to this order.",
+      "numberUsed": "This tracking number is already used for another order.",
+      "unknownNumber": "No Occa’Z GO parcel matches this number (the shipment must be paid in Occa’Z GO).",
+      "notLinked": "No parcel is linked to this order.",
+      "alreadyDelivered": "This parcel has already been delivered."
     }
   },
   "notifications": {
@@ -585,6 +620,54 @@
       "suspended": {
         "title": "Profile suspended",
         "body": "Your trade profile has been suspended: {reason}"
+      }
+    },
+    "rental": {
+      "requested": {
+        "title": "New rental request",
+        "body": "{name} would like to rent “{listing}” from {start} to {end}"
+      },
+      "instant": {
+        "title": "New rental confirmed",
+        "body": "{name} booked “{listing}” from {start} to {end}"
+      },
+      "accepted": {
+        "title": "Rental confirmed 🎉",
+        "body": "Your rental of “{listing}” from {start} to {end} is confirmed"
+      },
+      "declined": {
+        "title": "Request declined",
+        "body": "Your request for “{listing}” from {start} to {end} was not accepted"
+      },
+      "cancelled": {
+        "title": "Rental cancelled",
+        "body": "The rental of “{listing}” from {start} to {end} was cancelled"
+      },
+      "completed": {
+        "title": "Rental completed",
+        "body": "Thank you! Please leave a review for the rental of “{listing}”"
+      },
+      "expired": {
+        "title": "Request expired",
+        "body": "The owner did not reply to your request for “{listing}”"
+      }
+    },
+    "goBridge": {
+      "linked": {
+        "title": "Your parcel travels with Occa’Z GO",
+        "body": "Order {ref}: follow parcel {number} live."
+      },
+      "delivered": {
+        "title": "Parcel delivered 📦",
+        "body": "Parcel {number} of order {ref} has been delivered. Confirm receipt in the order."
+      },
+      "cancelled": {
+        "title": "Shipment cancelled",
+        "body": "Occa’Z GO shipment {number} of order {ref} was cancelled."
+      },
+      "incident": {
+        "title": "Problem with the parcel",
+        "body": "An incident was reported on parcel {number} (order {ref}). Check the tracking."
       }
     }
   },

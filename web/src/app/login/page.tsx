@@ -1,5 +1,6 @@
 'use client';
-import { Eye, EyeOff, Loader2, Lock, Mail, ServerOff, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, ServerOff, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { CodeStep, type CodeChallenge } from './code-step';
@@ -62,10 +63,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden p-4">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden p-4 pt-16 sm:pt-4">
       {/* décor : formes douces comme dans l'application mobile */}
       <div className="pointer-events-none absolute -left-24 -top-24 size-80 rounded-full bg-primary-tint/60 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -right-20 size-96 rounded-full bg-success-soft blur-3xl" />
+
+      {/* retour vers le site public (accueil, annonces) */}
+      <Link
+        href="/"
+        className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-10 inline-flex items-center gap-2 rounded-full border border-line bg-white/90 px-4 py-2 text-sm font-bold text-navy shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-95"
+      >
+        <ArrowLeft className="size-4" />
+        {t('login.backToSite')}
+      </Link>
 
       <div className="anim-rise relative w-full max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">

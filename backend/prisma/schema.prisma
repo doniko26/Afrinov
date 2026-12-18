@@ -523,6 +523,8 @@ model User {
   @@index([countryCode, cityId])
   @@index([createdAt])
   @@index([referredById])
+  rentalsAsRenter RentalBooking[] @relation("RentalRenter")
+  rentalsAsOwner  RentalBooking[] @relation("RentalOwner")
 }
 
 model Role {
@@ -813,6 +815,9 @@ model Listing {
   jobApplications JobApplication[]
   promotions      ListingPromotion[]
   dailyStats      ListingDailyStat[]
+  rentalOffer     RentalOffer?
+  rentalBookings  RentalBooking[]
+  rentalBlocks    RentalBlock[]
 
   @@index([status, categoryId, bumpedAt])
   @@index([status, countryCode, cityId])
@@ -837,10 +842,14 @@ model ListingImage {
   roomLabel  String? // pièce du logement : salon, chambre, cuisine, douche, cour…
   caption    String?
   createdAt  DateTime @default(now())
+  // empreinte perceptuelle (16 hex) + 4 tranches de 16 bits : détection d'une photo reprise d'une autre annonce
+  phash      String?
+  phashBands Int[]    @default([])
 
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@index([listingId, position])
+  @@index([phashBands], type: Gin)
 }
 
 model Favorite {
@@ -1006,12 +1015,35 @@ model Order {
   delivery      DeliveryRequest?
   reviews       Review[]
   payins        Payin[]
+  goParcel      GoParcelLink?
 
   @@index([buyerId, status])
   @@index([sellerId, status])
   @@index([isProtected, escrowStatus])
   @@index([isDiaspora, escrowStatus])
   @@index([releaseAfter])
+}
+
+/// Colis Occa'Z GO rattaché à une commande Market (pont entre les deux applications, fermé par défaut).
+model GoParcelLink {
+  id               String    @id @default(cuid())
+  orderId          String    @unique
+  trackingNumber   String    @unique // OCZ + 10 caractères
+  linkedById       String
+  lastStatus       String?   @db.VarChar(40)
+  lastOutcome      String    @default("ACTIVE") @db.VarChar(12)
+  lastHeadline     String?   @db.VarChar(200)
+  pickupCity       String?   @db.VarChar(120)
+  deliveryCity     String?   @db.VarChar(120)
+  driverFirstName  String?   @db.VarChar(80)
+  progress         Json?
+  lastCheckedAt    DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([lastOutcome, lastCheckedAt])
 }
 
 // -----------------------------------------------------------------------------
@@ -1846,4 +1878,84 @@ model ProRequestTarget {
   @@unique([requestId, profileId])
   @@index([proUserId, status, createdAt])
   @@index([status, createdAt])
+}
+
+
+// -----------------------------------------------------------------------------
+//  LOCATION DE VÉHICULES (tarifs jour / semaine / mois, calendrier, réservations)
+// -----------------------------------------------------------------------------
+
+enum RentalBookingStatus {
+  PENDING // demande envoyée, le propriétaire n'a pas encore répondu
+  ACCEPTED // confirmée : les dates sont bloquées
+  DECLINED // refusée par le propriétaire
+  CANCELLED // annulée par le locataire ou le propriétaire
+  COMPLETED // véhicule restitué
+  EXPIRED // sans réponse à temps, ou dates dépassées
+}
+
+/** Conditions de location d'une annonce de véhicule (une seule offre par annonce). Montants dans la devise de l'annonce. */
+model RentalOffer {
+  id              String   @id @default(cuid())
+  listingId       String   @unique
+  pricePerDay     Decimal  @db.Decimal(18, 2)
+  pricePerWeek    Decimal? @db.Decimal(18, 2)
+  pricePerMonth   Decimal? @db.Decimal(18, 2)
+  securityDeposit Decimal? @db.Decimal(18, 2)
+  minDays         Int      @default(1)
+  maxDays         Int      @default(90)
+  withDriver      Boolean  @default(false)
+  mileageLimitKm  Int? // km par jour inclus ; vide = kilométrage illimité
+  pickupNote      String?  @db.VarChar(300)
+  instantBooking  Boolean  @default(false) // réservation immédiate : acceptée sans validation du propriétaire
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+/** Période de location : « du jour de remise au jour de restitution (exclu) » — une nouvelle location peut commencer le jour de la restitution. */
+model RentalBooking {
+  id              String              @id @default(cuid())
+  reference       String              @unique // LOC-7KQ2M9
+  listingId       String
+  renterId        String
+  ownerId         String
+  startDate       DateTime            @db.Date
+  endDate         DateTime            @db.Date
+  days            Int
+  currencyCode    String              @db.VarChar(3)
+  totalAmount     Decimal             @db.Decimal(18, 2)
+  securityDeposit Decimal?            @db.Decimal(18, 2)
+  breakdown       Json                @default("{}") // { months, weeks, days, perDay, perWeek, perMonth }
+  status          RentalBookingStatus @default(PENDING)
+  message         String?             @db.VarChar(500)
+  declineReason   String?             @db.VarChar(500)
+  respondedAt     DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  renter  User    @relation("RentalRenter", fields: [renterId], references: [id], onDelete: Cascade)
+  owner   User    @relation("RentalOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, status, startDate, endDate])
+  @@index([renterId, createdAt])
+  @@index([ownerId, status, createdAt])
+}
+
+/** Dates bloquées par le propriétaire (véhicule indisponible, loué hors application…). */
+model RentalBlock {
+  id        String   @id @default(cuid())
+  listingId String
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  note      String?  @db.VarChar(200)
+  createdAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, startDate, endDate])
 }

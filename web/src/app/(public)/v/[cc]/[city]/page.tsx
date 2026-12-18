@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ListingGrid, PublicShell } from '@/components/public';
-import { cityCopy, countLabel, pickLang, pt, publicApi, SITE_URL, type PublicCard, type PublicPage } from '@/lib/public-api';
+import { cityCopy, countLabel, flatCats, pickLang, pt, publicApi, SITE_URL, type PublicCard, type PublicCatNode, type PublicCombo, type PublicPage } from '@/lib/public-api';
 
 type Props = { params: Promise<{ cc: string; city: string }>; searchParams: Promise<{ lang?: string; page?: string }> };
 interface City {
@@ -37,12 +37,31 @@ export default async function CityPage({ params, searchParams }: Props) {
   const data = await load(cc, citySlug, lang, page);
   if (!data) notFound();
   const { city, list } = data;
+  // maillage interne : catégories qui ont des annonces dans cette ville
+  const [combos, tree] = await Promise.all([
+    publicApi<PublicCombo[]>('/listings/sitemap/combos', 'fr', 3600),
+    publicApi<PublicCatNode[]>('/categories?counts=false', lang, 3600),
+  ]);
+  const names = new Map(flatCats(tree ?? []).map((c) => [c.slug, c.name]));
+  const lq = lang !== 'fr' ? `?lang=${lang}` : '';
+  const catLinks = (combos ?? []).filter((c) => c.cc === cc.toLowerCase() && c.city === citySlug && names.has(c.category)).slice(0, 16);
   const q = (p: number) => `?${new URLSearchParams({ ...(lang !== 'fr' ? { lang } : {}), ...(p > 1 ? { page: String(p) } : {}) }).toString()}`.replace(/\?$/, '');
   return (
     <PublicShell lang={lang}>
       <h1 className="mb-1 text-2xl font-extrabold text-ink-strong">{pt(lang, 'allIn')} {pt(lang, 'in')} {city.name}</h1>
       <p className="mb-1 text-sm text-ink-soft">{cityCopy(lang, city.name, list.meta.total).intro}</p>
       <p className="mb-5 text-xs font-bold text-ink-soft">{countLabel(lang, list.meta.total)}</p>
+      {catLinks.length ? (
+        <ul className="-mt-2 mb-5 flex flex-wrap gap-2">
+          {catLinks.map((c) => (
+            <li key={c.category}>
+              <Link href={`/v/${c.cc}/${c.city}/${c.category}${lq}`} className="inline-block rounded-full bg-white px-3 py-1.5 text-xs font-bold text-navy shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover">
+                {names.get(c.category)} <span className="text-ink-soft">· {c.count}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ListingGrid items={list.items} lang={lang} />
       {list.meta.totalPages > 1 ? (
         <nav className="mt-6 flex items-center justify-center gap-3 text-sm font-bold">

@@ -68,6 +68,13 @@ export class ListingsController {
     return this.listings.sitemap();
   }
 
+  /** Plan du site : pages « ville + catégorie » qui ont des annonces (aucune page vide). */
+  @Public()
+  @Get('sitemap/combos')
+  sitemapCombos() {
+    return this.listings.sitemapCombos();
+  }
+
   /** `?preview=1` : lecture par les pages web / aperçus de partage — ne compte pas comme une vue. */
   @Public()
   @Get(':idOrRef')
