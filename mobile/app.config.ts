@@ -75,7 +75,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             'expo-build-properties',
             {
               android: {
-                buildArchs: ['arm64-v8a', 'armeabi-v7a'],
+                // profil « production » (AAB du Play Store, déjà découpé par Google selon le téléphone) : tous les processeurs sont gardés
+                ...(process.env.EAS_BUILD_PROFILE === 'production' ? {} : { buildArchs: ['arm64-v8a', 'armeabi-v7a'] }),
                 enableMinifyInReleaseBuilds: true,
                 enableShrinkResourcesInReleaseBuilds: true,
                 useLegacyPackaging: true,
