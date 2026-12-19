@@ -2,7 +2,6 @@
   "expo": {
     "name": "Occa’Z Market",
     "slug": "afrinov",
-    "owner": "afrinov",
     "scheme": "ardo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -58,9 +57,6 @@
         "asyncRoutes": {
           "web": true
         }
-      },
-      "eas": {
-        "projectId": "073fd07b-4fd5-4215-9ee0-12a67f7a6faa"
       }
     }
   }
