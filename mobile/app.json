@@ -57,7 +57,11 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "db4d4c2d-1b60-412b-84dd-a03a6aa2ddd9"
       }
-    }
+    },
+    "owner": "jallow2026"
   }
 }

@@ -14,6 +14,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *  - ./google-services.json             → repli local (builds sur votre PC). Ignoré par git,
  *                                         donc jamais envoyé à EAS : d'où la variable ci-dessus.
  *  Sans l'un des deux, l'appli Android se construit mais ne reçoit AUCUNE notification push.
+ *  - ARDO_FULL_BUILD=1                  → désactive l'allègement de l'APK (voir plus bas) si un build se comporte mal.
  */
 
 const LOCAL_GOOGLE_SERVICES = './google-services.json';
@@ -31,6 +32,16 @@ function resolveGoogleServicesFile(): string | undefined {
     );
   }
   return undefined;
+}
+
+/** Le module « expo-build-properties » est-il installé ? (`npx expo install expo-build-properties`) */
+function hasBuildProperties(): boolean {
+  try {
+    require.resolve('expo-build-properties', { paths: [process.cwd()] });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export default ({ config }: ConfigContext): ExpoConfig => {
@@ -53,6 +64,27 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         defaultChannel: 'default',
       },
     ],
+    // APK allégé pour les téléphones et réseaux modestes (téléchargement plus court, moins de données) — uniquement pour les builds dans
+    // le cloud EAS (le développement local garde tous les processeurs, émulateur compris) :
+    //  · seulement arm64-v8a (téléphones récents) et armeabi-v7a (anciens téléphones) : sans x86/x86_64, qui ne servent qu'aux émulateurs ;
+    //  · code Java réduit (R8) et ressources inutilisées retirées ;
+    //  · bibliothèques natives et code JavaScript compressés dans l'APK (installation un peu plus grosse, téléchargement plus petit).
+    ...(process.env.EAS_BUILD === 'true' && process.env.ARDO_FULL_BUILD !== '1' && hasBuildProperties()
+      ? [
+          [
+            'expo-build-properties',
+            {
+              android: {
+                buildArchs: ['arm64-v8a', 'armeabi-v7a'],
+                enableMinifyInReleaseBuilds: true,
+                enableShrinkResourcesInReleaseBuilds: true,
+                useLegacyPackaging: true,
+                enableBundleCompression: true,
+              },
+            },
+          ] as [string, unknown],
+        ]
+      : []),
     // Android n'a besoin d'aucun plugin pour Google Sign-In (empreinte SHA-1 à déclarer dans Google Cloud) ;
     // iOS a besoin du schéma d'URL inversé de l'ID client iOS.
     ...(iosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme }] as [string, unknown]] : []),
