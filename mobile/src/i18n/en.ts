@@ -107,7 +107,7 @@ export const en: Dictionary = {
   auth: {
     sendFailed: "We couldn’t send the code to {email}. Tap “Resend code” in a moment.", spamHint: "Nothing received? Check your spam folder.", sending: "Sending the code…", codeSent: "Code sent. Check your inbox.",
     pasteCode: 'Paste code', nothingToPaste: 'No 6-digit code has been copied.', copyHint: 'Copy the code from the e-mail, then come back: it fills in by itself.',
-    welcomeTitle: 'Sign in or create your Occa’Z Market account', email: 'Email', orContinueWith: 'Or', google: 'Continue with Google',
+    welcomeTitle: 'Sign in or create your Occa’Z Market account', email: 'Email', orContinueWith: 'Or', google: 'Continue with Google', emailCode: 'Get a code by email', codeTitle: 'Sign in by email', codeBody: 'Enter the 6-digit code sent to {email}. No account yet? It will be created automatically.', loginWithCode: 'Get a code by email instead',
     password: 'Password', login: 'Sign in', forgot: 'Forgot password?', welcomeBack: 'Good to see you again!', createTitle: 'Create your account',
     displayName: 'Username', displayNameHint: 'Shown on your listings', accountType: 'You are', personal: 'Private', professional: 'Professional',
     country: 'Country', phone: 'Phone', acceptTerms: 'I accept the terms of use and the privacy policy', register: 'Create my account',

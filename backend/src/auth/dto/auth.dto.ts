@@ -85,6 +85,20 @@ export class GoogleLoginDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 2) countryCode?: string;
 }
 
+/** Connexion par code e-mail, étape 1 : demander l'envoi du code. */
+export class LoginCodeRequestDto {
+  @ApiProperty({ example: 'awa@example.com' }) @Transform(trimLower) @IsEmail() email: string;
+  @ApiPropertyOptional({ enum: Locale }) @IsOptional() @IsEnum(Locale) locale?: Locale;
+}
+
+/** Connexion par code e-mail, étape 2 : le code reçu (ouvre la session, ou crée le compte s'il n'existe pas encore). */
+export class LoginCodeVerifyDto {
+  @ApiProperty() @Transform(trimLower) @IsEmail() email: string;
+  @ApiProperty({ example: '123456' }) @Matches(/^\d{6}$/) code: string;
+  @ApiPropertyOptional({ enum: Locale }) @IsOptional() @IsEnum(Locale) locale?: Locale;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 2) countryCode?: string;
+}
+
 export class RefreshDto {
   @ApiProperty() @IsString() @MinLength(20) refreshToken: string;
 }

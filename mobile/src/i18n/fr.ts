@@ -105,7 +105,7 @@ export const fr = {
   auth: {
     sendFailed: "Le code n’a pas pu être envoyé à {email}. Touchez « Renvoyer le code » dans quelques instants.", spamHint: "Rien reçu ? Regardez dans les courriers indésirables (spam).", sending: "Envoi du code…", codeSent: "Code envoyé. Vérifiez votre boîte de réception.",
     pasteCode: 'Coller le code', nothingToPaste: 'Aucun code à 6 chiffres n’a été copié.', copyHint: 'Copiez le code dans l’e-mail puis revenez ici : il se remplit tout seul.',
-    welcomeTitle: 'Connectez-vous ou créez votre compte Occa’Z Market', email: 'E-mail', orContinueWith: 'Ou', google: 'Continuer avec Google',
+    welcomeTitle: 'Connectez-vous ou créez votre compte Occa’Z Market', email: 'E-mail', orContinueWith: 'Ou', google: 'Continuer avec Google', emailCode: 'Recevoir un code par e-mail', codeTitle: 'Connexion par e-mail', codeBody: 'Saisissez le code à 6 chiffres envoyé à {email}. Pas encore de compte ? Il sera créé automatiquement.', loginWithCode: 'Recevoir un code par e-mail à la place',
     password: 'Mot de passe', login: 'Se connecter', forgot: 'Mot de passe oublié ?', welcomeBack: 'Ravi de vous revoir !', createTitle: 'Créez votre compte',
     displayName: 'Pseudo', displayNameHint: 'Visible sur vos annonces', accountType: 'Vous êtes', personal: 'Particulier', professional: 'Professionnel',
     country: 'Pays', phone: 'Téléphone', acceptTerms: "J'accepte les conditions d'utilisation et la politique de confidentialité", register: 'Créer mon compte',

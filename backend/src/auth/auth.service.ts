@@ -17,12 +17,15 @@ import { PacksService } from '../packs/packs.service';
 import { AccessControlService } from './access-control.service';
 import { OtpService } from './otp.service';
 import { SessionMeta, TokenService } from './token.service';
-import { AdminLoginDto, ChangePasswordDto, GoogleLoginDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
+import { AdminLoginDto, ChangePasswordDto, GoogleLoginDto, LoginCodeRequestDto, LoginCodeVerifyDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
 
 const ARGON_OPTS: argon2.Options = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 };
 /** Plafonds horaires du code administrateur : un mot de passe volé ne permet ni de le deviner ni d'inonder la boîte. */
 const ADMIN_CODES_PER_HOUR = 10;
 const ADMIN_TRIES_PER_HOUR = 15;
+/** Mêmes plafonds pour la connexion par code e-mail (ouverte à tous : sans eux, on pourrait inonder une boîte ou deviner un code). */
+const LOGIN_CODES_PER_HOUR = 10;
+const LOGIN_TRIES_PER_HOUR = 15;
 
 const maskEmail = (email: string) => email.replace(/^(.{1,2})[^@]*/, '$1•••');
 
@@ -217,6 +220,100 @@ export class AuthService {
     }
     this.access.invalidate(user.id);
     return { user: await this.privateUser(user), tokens: await this.tokens.issue(user, meta), isNew };
+  }
+
+  /**
+   * Connexion sans mot de passe : envoie un code à 6 chiffres à l'adresse. La réponse est la même que le compte
+   * existe ou non (pas d'énumération des e-mails) ; un compte banni ou supprimé ne reçoit simplement rien.
+   */
+  async requestLoginCode(dto: LoginCodeRequestDto, lang: Lang) {
+    if (!(await this.mail.status()).ready) throw E.unavailable('errors.mail.unavailable');
+    const email = normalizeEmail(dto.email);
+    const challenge = {
+      sent: true as const,
+      resendSeconds: await this.settings.number('auth.otpResendSeconds'),
+      ttlMinutes: await this.settings.number('auth.otpTtlMinutes'),
+    };
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, status: true, locale: true } });
+    if (user && (user.status === UserStatus.DELETED || user.status === UserStatus.BANNED)) return challenge;
+
+    const sent = await this.prisma.otpCode.count({
+      where: { target: email, purpose: OtpPurpose.LOGIN, createdAt: { gt: new Date(Date.now() - 3_600_000) } },
+    });
+    if (sent >= LOGIN_CODES_PER_HOUR) throw E.tooMany('errors.auth.loginCodeLimit');
+
+    let code: string;
+    try {
+      ({ code } = await this.otp.issue(email, OtpPurpose.LOGIN, user?.id));
+    } catch (e) {
+      // un code vient de partir : on passe à la saisie avec le temps d'attente restant
+      const err = e as { key?: string; params?: { seconds?: number } };
+      if (err.key === 'errors.auth.resendTooSoon') return { ...challenge, resendSeconds: Number(err.params?.seconds ?? challenge.resendSeconds) };
+      throw e;
+    }
+    const mailLang = (user?.locale ?? dto.locale ?? lang) as Lang;
+    const result = await this.mail.sendTemplate(email, mailLang, 'loginCode', { code, minutes: challenge.ttlMinutes });
+    if (!result.ok) {
+      await this.otp.cancel(email, OtpPurpose.LOGIN);
+      throw E.unavailable('errors.mail.unavailable');
+    }
+    return challenge;
+  }
+
+  /**
+   * Vérifie le code : ouvre la session, ou crée le compte si l'adresse est nouvelle (comme avec Google : le pays et le
+   * numéro sont demandés juste après). Recevoir le code prouve la possession de l'adresse. Cette session n'ouvre
+   * jamais les droits d'administration (réservés à adminLogin).
+   */
+  async verifyLoginCode(dto: LoginCodeVerifyDto, meta: SessionMeta, lang: Lang) {
+    const email = normalizeEmail(dto.email);
+    const tries = await this.prisma.otpCode.aggregate({
+      where: { target: email, purpose: OtpPurpose.LOGIN, createdAt: { gt: new Date(Date.now() - 3_600_000) } },
+      _sum: { attempts: true },
+    });
+    if ((tries._sum.attempts ?? 0) >= LOGIN_TRIES_PER_HOUR) throw E.tooMany('errors.auth.loginCodeLimit');
+    await this.otp.verify(email, OtpPurpose.LOGIN, dto.code);
+
+    const include = { roles: { include: { role: true } }, shop: true } as const;
+    const existing = await this.prisma.user.findUnique({ where: { email }, include });
+    let isNew = false;
+    let userId: string;
+    if (existing) {
+      if (existing.status === UserStatus.DELETED) throw E.unauthorized('errors.auth.invalidCredentials');
+      this.assertCanSignIn(existing.status, existing.suspendedUntil);
+      // Compte créé avec cette adresse mais jamais vérifié : rien ne prouvait que son créateur en était le propriétaire.
+      // Le code le prouve maintenant → on retire l'ancien mot de passe, les numéros non vérifiés et les sessions ouvertes.
+      const takeover = !existing.emailVerifiedAt;
+      if (takeover) await this.tokens.revokeAll(existing.id);
+      await this.prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          ...(takeover ? { passwordHash: null, whatsappNumber: null, ...(existing.phoneVerifiedAt ? {} : { phone: null }) } : {}),
+          emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+          status: existing.status === UserStatus.PENDING_VERIFICATION ? UserStatus.ACTIVE : existing.status,
+        },
+      });
+      userId = existing.id;
+    } else {
+      const country = dto.countryCode ? await this.prisma.country.findUnique({ where: { code: dto.countryCode.toUpperCase() } }) : null;
+      if (country && !this.packs.allows(await this.packs.get(country.code), 'residence')) throw E.badRequest('errors.pack.residenceClosed');
+      const created = await this.prisma.user.create({
+        data: {
+          email,
+          emailVerifiedAt: new Date(),
+          status: UserStatus.ACTIVE,
+          displayName: (email.split('@')[0] || 'Membre').slice(0, 40),
+          locale: dto.locale ?? (lang as Locale),
+          countryCode: country?.code,
+          preferredCurrencyCode: country?.currencyCode,
+        },
+      });
+      userId = created.id;
+      isNew = true;
+      await this.audit.log({ actorId: created.id, action: 'auth.register.email_code', entityType: 'User', entityId: created.id, ip: meta.ip });
+    }
+    this.access.invalidate(userId);
+    return { ...(await this.openSession(userId, meta, null)), isNew };
   }
 
   async refresh(refreshToken: string, meta: SessionMeta) {

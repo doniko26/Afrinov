@@ -32,6 +32,7 @@
       "phoneNotVerified": "Confirme o seu número de telefone para continuar",
       "adminOnly": "Esta conta não tem acesso à administração",
       "adminCodeLimit": "Demasiados códigos ou tentativas. Tente novamente dentro de uma hora.",
+      "loginCodeLimit": "Demasiados códigos ou tentativas. Tente novamente dentro de uma hora.",
       "countryRequired": "Escolha o seu país",
       "phoneRequired": "Indique o seu número de telefone",
       "phoneCountry": "Introduza um número válido do seu país (indicativo {dialCode})",
@@ -706,6 +707,10 @@
         "SAVED_SEARCH": "Seja dos primeiros a contactar o vendedor: os bons negócios acabam depressa.",
         "SYSTEM": "Encontre todas as suas notificações na aplicação."
       }
+    },
+    "loginCode": {
+      "subject": "O seu código de acesso Occa’Z Market",
+      "body": "O seu código de acesso é {code}. Expira em {minutes} minutos. Se não fez este pedido, ignore este e-mail: ninguém consegue entrar sem este código."
     },
     "adminLogin": {
       "subject": "O seu código de acesso de administrador",

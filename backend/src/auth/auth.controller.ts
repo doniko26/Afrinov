@@ -13,6 +13,8 @@ import {
   CheckEmailDto,
   ForgotPasswordDto,
   GoogleLoginDto,
+  LoginCodeRequestDto,
+  LoginCodeVerifyDto,
   LoginDto,
   RefreshDto,
   RegisterDto,
@@ -74,6 +76,23 @@ export class AuthController {
   @Post('google')
   google(@Body() dto: GoogleLoginDto, @Req() req: Request, @ReqLang() lang: Lang) {
     return this.auth.loginWithGoogle(dto, this.meta(req), lang);
+  }
+
+  /** Connexion sans mot de passe : un code à 6 chiffres est envoyé à l'adresse e-mail (réponse identique que le compte existe ou non). */
+  @Public()
+  @Throttle(VERY_STRICT)
+  @HttpCode(200)
+  @Post('login-code/request')
+  requestLoginCode(@Body() dto: LoginCodeRequestDto, @ReqLang() lang: Lang) {
+    return this.auth.requestLoginCode(dto, lang);
+  }
+
+  @Public()
+  @Throttle(STRICT)
+  @HttpCode(200)
+  @Post('login-code/verify')
+  verifyLoginCode(@Body() dto: LoginCodeVerifyDto, @Req() req: Request, @ReqLang() lang: Lang) {
+    return this.auth.verifyLoginCode(dto, this.meta(req), lang);
   }
 
   @Public()

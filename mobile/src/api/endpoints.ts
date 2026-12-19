@@ -73,6 +73,10 @@ export const Auth = {
   login: (email: string, password: string) => api<AuthResult>('/auth/login', { body: { email, password }, auth: false }),
   register: (body: { email: string; password: string; displayName: string; accountType: 'PERSONAL' | 'PROFESSIONAL'; countryCode?: string; phone: string; locale: string; acceptTerms: true }) =>
     api<AuthResult>('/auth/register', { body, auth: false }),
+  /** Connexion sans mot de passe : envoie un code à 6 chiffres par e-mail (même réponse si le compte n'existe pas encore). */
+  loginCodeRequest: (email: string, locale: string) => api<{ sent: boolean; resendSeconds: number; ttlMinutes: number }>('/auth/login-code/request', { body: { email, locale }, auth: false }),
+  /** Ouvre la session avec le code reçu, ou crée le compte (isNew) si l'adresse est nouvelle. */
+  loginCodeVerify: (email: string, code: string, locale: string) => api<AuthResult>('/auth/login-code/verify', { body: { email, code, locale }, auth: false }),
   google: (idToken: string, locale: string) => api<AuthResult>('/auth/google', { body: { idToken, locale }, auth: false }),
   logout: (refreshToken?: string) => api<{ success: boolean }>('/auth/logout', { body: { refreshToken } }),
   verifyEmail: (code: string) => api<{ verified: boolean }>('/auth/email/verify', { body: { code } }),

@@ -53,6 +53,7 @@ enum OtpPurpose {
   PHONE_VERIFICATION
   PASSWORD_RESET
   ADMIN_LOGIN // 2e facteur à la connexion à l'administration
+  LOGIN // connexion (ou création de compte) par un code reçu par e-mail
 }
 
 enum ListingType {

@@ -11,13 +11,10 @@ import { useResidenceCountries } from '@/hooks/useCatalog';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
 import { usePrefs } from '@/store/prefs';
-import { signInWithGoogle } from '@/auth/google';
-import { useAuthFinish } from '@/hooks/useAuthFinish';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { colors, radius, shadow } from '@/theme';
 import { inCountry } from '@/utils/countries';
 import type { IconName } from '@/utils/icons';
-import { GoogleButton } from '@/components/auth/GoogleButton';
 import { AppText, Button, IconButton, Input, Logo, PressableScale, Sheet } from '@/components/ui';
 
 const TILES: { icon: IconName; bg: string; fg: string }[] = [
@@ -77,12 +74,11 @@ export default function AuthEmail() {
   const insets = useSafeAreaInsets();
   const kbOpen = useKeyboardVisible();
   const { redirect } = useLocalSearchParams<{ redirect?: string }>();
-  const { finish } = useAuthFinish();
   const countries = useResidenceCountries();
   const here = usePrefs((s) => s.countryCode);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [codeLoading, setCodeLoading] = useState(false);
   const [pickCountry, setPickCountry] = useState(false);
   const chosen = useRef(false);
   const valid = /^\S+@\S+\.\S+$/.test(email.trim());
@@ -123,21 +119,17 @@ export default function AuthEmail() {
     }
   };
 
-  /** Google : idToken natif → vérifié par l'API → compte créé ou lié automatiquement. */
-  const google = async () => {
-    if (googleLoading) return;
-    setGoogleLoading(true);
+  /** Sans mot de passe : un code à 6 chiffres part par e-mail ; compte créé automatiquement si l'adresse est nouvelle (pays et numéro demandés juste après). */
+  const sendCode = async () => {
+    if (!valid || codeLoading) return;
+    setCodeLoading(true);
     try {
-      const res = await signInWithGoogle();
-      if (res.status === 'cancelled') return;
-      if (res.status === 'error') return toast.error(t(res.messageKey));
-      // nouveau compte : pas de pays tant que le numéro n'est pas donné (écran « Votre pays » juste après)
-      const auth = await Auth.google(res.idToken, lang);
-      await finish(auth);
+      const res = await Auth.loginCodeRequest(email.trim(), lang);
+      router.push({ pathname: '/auth/code', params: { email: email.trim().toLowerCase(), redirect: redirect ?? '', wait: String(res.resendSeconds) } });
     } catch (e) {
-      toast.error(errorMessage(e, t('auth.googleFailed')));
+      toast.error(errorMessage(e, t('common.networkError')));
     } finally {
-      setGoogleLoading(false);
+      setCodeLoading(false);
     }
   };
 
@@ -180,13 +172,13 @@ export default function AuthEmail() {
             onSubmitEditing={submit}
             returnKeyType="next"
           />
-          <Button compact label={t('common.continue')} onPress={submit} loading={loading} disabled={!valid} />
+          <Button compact label={t('common.continue')} onPress={submit} loading={loading} disabled={!valid || codeLoading} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
             <AppText variant="small">{t('auth.orContinueWith')}</AppText>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
           </View>
-          <GoogleButton label={t('auth.google')} onPress={google} loading={googleLoading} disabled={loading} />
+          <Button compact variant="secondary" icon="email-fast-outline" label={t('auth.emailCode')} onPress={sendCode} loading={codeLoading} disabled={!valid || loading} />
         </Animated.View>
       </ScrollView>
 
