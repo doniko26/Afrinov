@@ -62,13 +62,16 @@ export default function CourierSpace() {
     }
   };
 
+  // numéro vérifié exigé seulement quand la vérification WhatsApp est disponible (sinon la candidature serait impossible)
+  const phoneOk = Boolean(user?.phoneVerified) || user?.phoneVerificationAvailable === false;
+
   if (me.isLoading) return <Screen header={<Header back title={t('courier.title')} />}><Skeleton height={300} r={radius.lg} /></Screen>;
 
   if (notFound) {
     return (
-      <Screen keyboard header={<Header back title={t('courier.title')} />} footer={user?.phoneVerified ? <Button icon="send" label={t('courier.apply')} loading={loading} onPress={apply} /> : undefined}>
+      <Screen keyboard header={<Header back title={t('courier.title')} />} footer={phoneOk ? <Button icon="send" label={t('courier.apply')} loading={loading} onPress={apply} /> : undefined}>
         <EmptyState kind="delivery" title={t('courier.applyTitle')} body={t('courier.applyBody')} />
-        {!user?.phoneVerified ? (
+        {!phoneOk ? (
           <>
             <InfoBox tone="warning" icon="phone-alert-outline" text={t('courier.phoneRequired')} />
             <Button variant="indigo" label={t('profile.verifyPhone')} onPress={() => router.push('/verify-phone')} />

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { CourierStatus, NotificationType, Prisma } from '@prisma/client';
 import { PacksService } from '../packs/packs.service';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrenciesService } from '../currencies/currencies.service';
 import { GeoService } from '../geo/geo.service';
@@ -29,6 +30,7 @@ export class CouriersService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly packs: PacksService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   present(c: CourierRow, withPrivate = false) {
@@ -54,7 +56,8 @@ export class CouriersService {
   async apply(user: AuthUser, dto: CourierApplyDto) {
     if (await this.prisma.courierProfile.findUnique({ where: { userId: user.id } })) throw E.conflict('errors.courier.alreadyExists');
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { phoneVerifiedAt: true } });
-    if (!u.phoneVerifiedAt) throw E.forbidden('errors.auth.phoneNotVerified');
+    // numéro vérifié exigé seulement si la vérification WhatsApp est configurée : sinon personne ne pourrait candidater
+    if (!u.phoneVerifiedAt && (await this.whatsapp.available())) throw E.forbidden('errors.auth.phoneNotVerified');
     const city = await this.geo.getCity(dto.baseCityId);
     const country = await this.geo.getCountry(city.countryCode);
     await this.packs.assertSameCountry(user.id, city.countryCode);
