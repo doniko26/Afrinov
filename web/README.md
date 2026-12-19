@@ -49,4 +49,4 @@ Ajouter une langue ou un libellé : complétez `fr.ts`, puis `en.ts` et `pt.ts` 
 
 ## Logo
 
-`src/components/logo.tsx` (composant) et `src/app/icon.svg` (favicon, servi automatiquement par Next). Couleurs du logo : bleu nuit `#17306B`, orange `#F59A23`.
+`src/components/logo.tsx` (composant) et `src/app/icon.svg` (favicon, servi automatiquement par Next). Logo « Repère » (repère de carte contenant un « A », sur carré clair) ; icônes dans `src/app/` (icon.png, apple-icon.png, favicon.ico) et `public/icons/`. Couleurs : bleu nuit `#17306B`, orange `#F59A23`, fond clair `#EEF1FB`.

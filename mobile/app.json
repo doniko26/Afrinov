@@ -2,7 +2,7 @@
   "expo": {
     "name": "Occa’Z Market",
     "slug": "afrinov",
-    "owner": "jallow2026",
+    "owner": "afrinov",
     "scheme": "ardo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +15,7 @@
     "android": {
       "package": "com.afrinov.app",
       "adaptiveIcon": {
-        "backgroundColor": "#17306B",
+        "backgroundColor": "#EEF1FB",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -60,7 +60,7 @@
         }
       },
       "eas": {
-        "projectId": "db4d4c2d-1b60-412b-84dd-a03a6aa2ddd9"
+        "projectId": "073fd07b-4fd5-4215-9ee0-12a67f7a6faa"
       }
     }
   }

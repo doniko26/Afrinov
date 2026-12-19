@@ -140,6 +140,6 @@ src/
 
 ## Identité visuelle (logo)
 
-Logo : « A » blanc traversé d'une courbe orange, sur bleu nuit (`#17306B`, orange `#F59A23`). Sources vectorielles dans `assets/brand/` ; icônes générées dans `assets/` (icône, Android adaptatif + monochrome, splash, favicon, icône de notification). Composant `<Logo />` (`src/components/ui/Logo.tsx`) utilisé sur la connexion et les réglages.
+Logo « Repère » : repère de carte bleu nuit (`#17306B`) contenant un « A », cercles orange (`#F59A23`) à sa pointe, sur carré clair `#EEF1FB`. Sources vectorielles dans `assets/brand/` ; icônes générées dans `assets/` (icône, Android adaptatif + monochrome, splash, favicon, icône de notification). Composant `<Logo />` (`src/components/ui/Logo.tsx`) utilisé sur la connexion et les réglages.
 
 L'interface garde l'indigo/vert de la charte Tiime. Pour passer toute l'application au bleu nuit + orange, modifiez les couleurs dans `src/theme` (`primary`, `success`/accents) : tout le reste en découle.
