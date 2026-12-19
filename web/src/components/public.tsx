@@ -3,20 +3,25 @@ import type { ReactNode } from 'react';
 import { formatMoney } from '@/lib/format';
 import { openInApp, pt, unitSuffix, type PublicCard } from '@/lib/public-api';
 import type { Lang } from '@/lib/types';
+import { LangSwitch } from './lang-switch';
 import { Logo } from './logo';
 
-/** Cadre commun des pages publiques : en-tête, contenu, pied de page. */
+const SHORT_OPEN: Record<Lang, string> = { fr: 'Ouvrir l’app', en: 'Open app', pt: 'Abrir app' };
+const LANG_LABEL: Record<Lang, string> = { fr: 'Langue', en: 'Language', pt: 'Idioma' };
+
+/** Cadre commun des pages publiques : en-tête, contenu, pied de page (avec le choix de la langue). */
 export function PublicShell({ lang, children }: { lang: Lang; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-20 border-b border-line bg-white/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
+          <Link href={lang === 'fr' ? '/' : `/?lang=${lang}`} className="flex min-w-0 items-center gap-2 sm:gap-2.5" aria-label="Occa’Z Market">
             <Logo size={36} />
-            <span className="hidden text-lg font-extrabold tracking-[0.18em] text-navy sm:block">Occa’Z Market</span>
-          </div>
-          <a href={openInApp('search')} className="rounded-full bg-navy px-4 py-2 text-sm font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-95">
-            {pt(lang, 'openApp')}
+            <span className="truncate text-[13px] font-extrabold tracking-[0.12em] text-navy sm:text-lg sm:tracking-[0.18em]">Occa’Z Market</span>
+          </Link>
+          <a href={openInApp('search')} className="shrink-0 rounded-full bg-navy px-3.5 py-2 text-[13px] font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-95 sm:px-4 sm:text-sm">
+            <span className="sm:hidden">{SHORT_OPEN[lang]}</span>
+            <span className="hidden sm:inline">{pt(lang, 'openApp')}</span>
           </a>
         </div>
       </header>
@@ -29,6 +34,7 @@ export function PublicShell({ lang, children }: { lang: Lang; children: ReactNod
             <Link href="/terms" className="hover:text-primary-dark">Conditions</Link>
             <Link href="/privacy" className="hover:text-primary-dark">Confidentialité</Link>
           </p>
+          <LangSwitch lang={lang} label={LANG_LABEL[lang]} />
         </div>
       </footer>
     </div>

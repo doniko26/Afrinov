@@ -13,13 +13,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   applicationName: 'Occa’Z Market Admin',
   appleWebApp: { capable: true, title: 'Occa’Z Market Admin', statusBarStyle: 'default' },
-  icons: {
-    // icône de l'onglet et des résultats Google (Google préfère un PNG dont la taille est un multiple de 48 px)
-    icon: [
-      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon.svg', type: 'image/svg+xml' },
-    ],
-    apple: '/icons/apple-touch-icon.png',
+  // Icônes : celles du dossier app (favicon.ico, icon.png 512 px, icon.svg, apple-icon.png) sont déclarées automatiquement dans <head>, comme
+  // pour Occa’Z GO. Google préfère un PNG carré dont le côté est un multiple de 48 px et une adresse stable, lisible sans connexion.
+  openGraph: {
+    siteName: 'Occa’Z Market',
+    images: [{ url: '/brand/og-market.png', width: 1200, height: 630, alt: 'Occa’Z Market' }],
   },
   formatDetection: { telephone: false },
 };
