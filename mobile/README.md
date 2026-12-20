@@ -105,12 +105,12 @@ src/
 1. [Google Cloud Console](https://console.cloud.google.com) → *API et services* → *Écran de consentement OAuth* (type Externe).
 2. *Identifiants* → créer **3 ID client OAuth** :
    - **Application Web** → à mettre dans `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (mobile) **et** dans `GOOGLE_CLIENT_IDS` (backend) ;
-   - **Android** → package `com.afrinov.app` + empreinte **SHA-1** (`eas credentials` l'affiche, ou `cd android && ./gradlew signingReport`). Rien à copier dans l'appli ;
-   - **iOS** → bundle `com.afrinov.app` → `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (le schéma d'URL est ajouté automatiquement par `app.config.ts`).
+   - **Android** → package `sarl.occaz.market` + empreinte **SHA-1** (`eas credentials` l'affiche, ou `cd android && ./gradlew signingReport`). Rien à copier dans l'appli ;
+   - **iOS** → bundle `sarl.occaz.market` → `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (le schéma d'URL est ajouté automatiquement par `app.config.ts`).
 3. Parcours : bouton → choix du compte Google → `idToken` → `POST /auth/google` → compte créé ou lié à l'e-mail existant → vérification d'e-mail inutile (Google l'a déjà vérifié).
 
 ### Notifications push
-- **Android** : créez un projet [Firebase](https://console.firebase.google.com), ajoutez l'appli `com.afrinov.app`, téléchargez `google-services.json` **à la racine du dossier `mobile/`** (déjà ignoré par git).
+- **Android** : créez un projet [Firebase](https://console.firebase.google.com), ajoutez l'appli `sarl.occaz.market`, téléchargez `google-services.json` **à la racine du dossier `mobile/`** (déjà ignoré par git).
   - Le fichier étant ignoré par git, **EAS ne le reçoit pas** : envoyez-le comme variable de type fichier
     `eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment preview --environment production --visibility secret`
     (`app.config.ts` lit `GOOGLE_SERVICES_JSON` en priorité, puis le fichier local).
