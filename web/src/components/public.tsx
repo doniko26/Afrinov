@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatMoney } from '@/lib/format';
@@ -7,6 +8,7 @@ import { LangSwitch } from './lang-switch';
 import { Logo } from './logo';
 
 const SHORT_OPEN: Record<Lang, string> = { fr: 'Ouvrir l’app', en: 'Open app', pt: 'Abrir app' };
+const INSTALL_LABEL: Record<Lang, string> = { fr: 'Installer l’application', en: 'Install the app', pt: 'Instalar a aplicação' };
 const LANG_LABEL: Record<Lang, string> = { fr: 'Langue', en: 'Language', pt: 'Idioma' };
 
 /** Cadre commun des pages publiques : en-tête, contenu, pied de page (avec le choix de la langue). */
@@ -19,10 +21,16 @@ export function PublicShell({ lang, children }: { lang: Lang; children: ReactNod
             <Logo size={36} />
             <span className="truncate text-[13px] font-extrabold tracking-[0.12em] text-navy sm:text-lg sm:tracking-[0.18em]">Occa’Z Market</span>
           </Link>
+          <div className="flex shrink-0 items-center gap-2">
+          <Link href={lang === 'fr' ? '/installer' : `/installer?lang=${lang}`} aria-label={INSTALL_LABEL[lang]} title={INSTALL_LABEL[lang]} className="grid h-9 w-9 place-items-center rounded-full bg-primary-soft text-navy transition hover:-translate-y-0.5 active:scale-95 sm:h-auto sm:w-auto sm:grid-flow-col sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm sm:font-bold">
+            <Download size={17} aria-hidden="true" />
+            <span className="hidden sm:inline">{INSTALL_LABEL[lang]}</span>
+          </Link>
           <a href={openInApp('search')} className="shrink-0 rounded-full bg-navy px-3.5 py-2 text-[13px] font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-95 sm:px-4 sm:text-sm">
             <span className="sm:hidden">{SHORT_OPEN[lang]}</span>
             <span className="hidden sm:inline">{pt(lang, 'openApp')}</span>
           </a>
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
@@ -33,6 +41,7 @@ export function PublicShell({ lang, children }: { lang: Lang; children: ReactNod
           <p className="mt-3 flex justify-center gap-4">
             <Link href="/terms" className="hover:text-primary-dark">Conditions</Link>
             <Link href="/privacy" className="hover:text-primary-dark">Confidentialité</Link>
+            <Link href={lang === 'fr' ? '/installer' : `/installer?lang=${lang}`} className="hover:text-primary-dark">{INSTALL_LABEL[lang]}</Link>
           </p>
           <LangSwitch lang={lang} label={LANG_LABEL[lang]} />
         </div>

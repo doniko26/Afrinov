@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
   return [
     { url: `${SITE_URL}/`, changeFrequency: 'daily' as const, priority: 1 },
+    { url: `${SITE_URL}/installer`, changeFrequency: 'monthly' as const, priority: 0.5 },
     ...(cats ? flat(cats) : []).map((slug) => ({ url: `${SITE_URL}/c/${slug}`, changeFrequency: 'daily' as const, priority: 0.7 })),
     ...cityPages,
     // pages « catégorie dans une ville » : uniquement celles qui ont des annonces

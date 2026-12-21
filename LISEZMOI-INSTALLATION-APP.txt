@@ -1,0 +1,40 @@
+INSTALLATION FACILE DE L'APPLICATION — Occa'Z GO et Occa'Z Market
+=================================================================
+
+CE QUI EST AJOUTÉ
+- Une page publique « Installer l'application » sur chaque site :
+    https://occaz.sarl/installer          (Occa'Z GO)
+    https://market.occaz.sarl/installer   (Occa'Z Market)
+  Elle reconnaît le téléphone (Android / iPhone / ordinateur), affiche le bon bouton, explique l'installation en 4 gestes,
+  et propose « M'envoyer le lien sur WhatsApp » et « Copier le lien ». Français, anglais, portugais.
+- Un bouton « Installer l'application » dans l'en-tête et le pied de page de Market, une carte sur son accueil,
+  et un bouton « Installer sur Android » dans les cartes GO et Market de l'accueil occaz.sarl.
+- Le bouton « Ouvrir l'app » de Market (page relais de l'API) propose maintenant d'installer l'application quand elle est absente.
+- Ancien logo Market remplacé sur occaz.sarl (boutons, cartes, pied de page, image de partage, fichiers de marque).
+
+CE QU'IL FAUT FAIRE POUR QUE LE BOUTON TÉLÉCHARGE VRAIMENT
+Tant qu'aucun lien n'est renseigné, le bouton affiche « Bientôt disponible » (désactivé). Renseignez les liens :
+
+1) Obtenir le lien de l'APK
+   - Market : GitHub > Actions > « APK Android » > Run workflow. À la fin, le résumé du travail donne « Ouvrir la page d'installation »
+     (lien expo.dev). Copiez ce lien.
+   - GO : le lien de la page du build sur expo.dev (eas build, ou le lien reçu à la fin du build).
+   Ouvert sur un téléphone Android, ce lien affiche un bouton « Install ». Vérifiez-le une fois sur votre téléphone avant de le publier.
+   Attention : les liens de build Expo peuvent expirer avec le temps ; à chaque nouvel APK, mettez à jour la variable ci-dessous.
+
+2) Vercel > projet du site > Settings > Environment Variables, puis REDÉPLOYER (les variables sont intégrées au build) :
+   - Site Market (market.occaz.sarl) :  NEXT_PUBLIC_APK_URL = le lien de l'APK Market
+   - Site GO (occaz.sarl)             :  NEXT_PUBLIC_GO_APK_URL = le lien de l'APK GO
+   Plus tard, quand les fiches Google Play existent (elles passent avant l'APK) :
+   - Market : NEXT_PUBLIC_PLAY_STORE_URL = https://play.google.com/store/apps/details?id=sarl.occaz.market
+   - GO     : NEXT_PUBLIC_GO_PLAY_URL    = https://play.google.com/store/apps/details?id=sarl.occaz.app
+
+3) Render (API Market) : vérifiez que PUBLIC_SITE_URL = https://market.occaz.sarl (utilisé par la page « Ouvrir l'app »).
+
+LOGO
+Après redéploiement, si un navigateur montre encore l'ancien logo, c'est son cache (onglet privé ou « actualisation forcée » pour vérifier).
+Sur le téléphone, l'ancienne icône « A + arc orange » est l'ANCIENNE appli installée : désinstallez-la, l'APK actuel est
+sarl.occaz.market (nouveau logo).
+
+iPHONE
+Pas d'APK sur iPhone : la page l'indique (« Bientôt disponible ») ; il faudra un compte Apple Developer + TestFlight / App Store.

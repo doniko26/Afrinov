@@ -11,7 +11,7 @@
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Check, ChevronDown, MapPin, MessageCircle, PackageCheck, Search, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, ChevronDown, Download, MapPin, MessageCircle, PackageCheck, Search, ShieldCheck, Truck } from 'lucide-react';
 import { AdminRedirect } from '@/components/admin-redirect';
 import { CategoryTile, HeroArt, IconBadge, SceneDelivery, SceneProtect, SceneRent, categoryLook } from '@/components/home/art';
 import { RevealRoot } from '@/components/home/reveal';
@@ -23,6 +23,7 @@ const TITLE = 'Occa’Z Market — Petites annonces en Guinée';
 const DESCRIPTION =
   'Petites annonces à consulter sans compte : immobilier, véhicules, emplois, électronique, services et livreurs en Guinée et Afrique de l’Ouest. Achat protégé.';
 const MAIN_SITE = 'https://occaz.sarl';
+const INSTALL_CTA = { fr: 'Installer l’application', en: 'Install the app', pt: 'Instalar a aplicação' } as const;
 const SHARE_IMAGE = `${SITE_URL || 'https://market.occaz.sarl'}/brand/og-market.png`;
 
 export const metadata: Metadata = {
@@ -273,9 +274,14 @@ export default async function HomePage({ searchParams }: Props) {
         <span className="pointer-events-none absolute inset-x-0 -bottom-10 mx-auto h-24 w-[120%] -translate-x-[8%] rounded-[100%] border-[10px] border-orange/80" aria-hidden="true" />
         <h2 className="relative text-lg font-extrabold sm:text-2xl">{c.cta.title}</h2>
         <p className="relative mx-auto mt-1.5 max-w-xl text-sm text-white/85">{c.cta.text}</p>
-        <a href={openInApp('search')} className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-navy shadow-card transition hover:-translate-y-0.5 active:scale-95">
-          {c.cta.button} <ArrowRight size={16} aria-hidden="true" />
-        </a>
+        <div className="relative mt-4 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <Link href={lang === 'fr' ? '/installer' : `/installer?lang=${lang}`} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-orange px-5 py-2.5 text-sm font-extrabold text-white shadow-card transition hover:-translate-y-0.5 active:scale-95 sm:w-auto">
+            <Download size={16} aria-hidden="true" /> {INSTALL_CTA[lang]}
+          </Link>
+          <a href={openInApp('search')} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-navy shadow-card transition hover:-translate-y-0.5 active:scale-95 sm:w-auto">
+            {c.cta.button} <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </div>
       </section>
 
       <section className="mt-10" aria-labelledby="faq">
