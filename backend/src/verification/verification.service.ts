@@ -62,10 +62,15 @@ export class VerificationService {
       this.settings.bool('verification.requireSelfie'),
       this.settings.bool('verification.requireBusinessDocsForPro'),
     ]);
+    // [21/12/2026] Les annonces sont publiées SANS vérification préalable : la pièce d'identité n'est plus une condition
+    // (ni les documents d'entreprise). Elle reste fortement encouragée (rappels réguliers + mention « vendeur vérifié »
+    // pour les acheteurs). Les anciens réglages (`verification.requiredToPublish`, options par pays) ne bloquent plus rien.
+    void required;
+    void requireBusiness;
     return {
-      required: pack?.identityToPublish ?? required,
+      required: false,
       requireSelfie: pack?.selfieRequired ?? requireSelfie,
-      requireBusiness: pack?.businessDocsRequired ?? requireBusiness,
+      requireBusiness: false,
     };
   }
 
@@ -161,14 +166,15 @@ export class VerificationService {
 
   // ================================================================ barrière de publication
   /**
-   * Appelée avant toute mise en ligne.
+   * Appelée avant toute mise en ligne. DEPUIS LE 21/12/2026 : ne bloque et ne retient plus rien (voir rules()).
+   * Ancien fonctionnement, conservé ici pour mémoire si l'exigence devait revenir :
    * - identité non fournie / refusée : publication bloquée ;
    * - identité en cours de validation : l'annonce est créée mais reste « en attente » jusqu'à la décision du staff ;
    * - compte professionnel : au moins un document d'entreprise envoyé.
    */
   async assertCanPublish(user: AuthUser, countryCode?: string): Promise<{ awaitingIdentity: boolean }> {
     const rules = await this.rules(countryCode);
-    if (!rules.required) return { awaitingIdentity: false };
+    if (!rules.required) return { awaitingIdentity: false }; // toujours le cas depuis le 21/12/2026 : publication libre
     if (user.roles.length > 0) return { awaitingIdentity: false }; // comptes de gestion
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { identityStatus: true, accountType: true } });
     if (u.identityStatus !== VerificationStatus.VERIFIED && u.identityStatus !== VerificationStatus.PENDING) throw E.forbidden('errors.identity.required');

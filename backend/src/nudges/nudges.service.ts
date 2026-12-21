@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ListingStatus, NotificationType, Prisma, SubscriptionStatus } from '@prisma/client';
+import { ListingStatus, NotificationType, Prisma, SubscriptionStatus, UserStatus, VerificationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -47,6 +47,7 @@ export class NudgesService {
       ['staleDraft', () => this.staleDraft()],
       ['trialEnding', () => this.trialEnding()],
       ['weekly', () => this.weeklyDigest()],
+      ['identity', () => this.identityReminder()],
     ] as const) {
       try {
         out[name] = await fn();
@@ -142,6 +143,40 @@ export class NudgesService {
     for (const r of rows) {
       if (!(await this.claim(r.sellerId, 'weekly', week))) continue;
       await this.notifications.notify({ userId: r.sellerId, type: NotificationType.ACCOUNT, key: 'nudge.weekly', params: { views: Number(r.views), contacts: Number(r.contacts) }, data: { screen: 'stats' } });
+      n++;
+    }
+    return n;
+  }
+
+  /**
+   * Vendeur qui publie sans pièce d'identité vérifiée : rappel régulier (tous les N jours, réglage
+   * `nudges.identityReminderDays`) pour envoyer ses documents — un vendeur vérifié rassure les acheteurs.
+   * Les comptes dont le dossier est déjà « en cours » ne sont pas relancés ; un dossier refusé l'est (avec un autre message).
+   */
+  private async identityReminder(): Promise<number> {
+    const days = await this.settings.number('nudges.identityReminderDays');
+    if (!(days > 0)) return 0;
+    const period = `p${Math.floor(Date.now() / (days * 86_400_000))}`;
+    const rows = await this.prisma.user.findMany({
+      where: {
+        status: UserStatus.ACTIVE,
+        identityStatus: { in: [VerificationStatus.NONE, VerificationStatus.REJECTED] },
+        roles: { none: {} }, // le personnel n'a pas à se faire vérifier
+        listings: { some: { deletedAt: null, status: { in: [ListingStatus.ACTIVE, ListingStatus.PENDING_REVIEW] } } },
+      },
+      select: { id: true, identityStatus: true, _count: { select: { listings: { where: { deletedAt: null, status: ListingStatus.ACTIVE } } } } },
+      take: 1000,
+    });
+    let n = 0;
+    for (const u of rows) {
+      if (!(await this.claim(u.id, 'identity', period))) continue;
+      await this.notifications.notify({
+        userId: u.id,
+        type: NotificationType.ACCOUNT,
+        key: u.identityStatus === VerificationStatus.REJECTED ? 'nudge.identityRejected' : 'nudge.identity',
+        params: { n: u._count.listings },
+        data: { screen: 'verification' },
+      });
       n++;
     }
     return n;

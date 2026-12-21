@@ -449,6 +449,10 @@
       "expired": {
         "title": "Listing expired",
         "body": "\"{listing}\" expired. Republish it in one tap"
+      },
+      "removed": {
+        "title": "Listing removed",
+        "body": "“{listing}” was removed by our team after a review. Contact support if you think this is a mistake."
       }
     },
     "account": {
@@ -563,6 +567,14 @@
       "weekly": {
         "title": "Your week on Occa’Z Market",
         "body": "{views} views and {contacts} contacts on your listings in the last 7 days."
+      },
+      "identity": {
+        "title": "Reassure your buyers: get your identity verified",
+        "body": "Your listings are live, but buyers trust verified sellers more. Send your ID in 2 minutes and a “Verified seller” badge will appear on your listings."
+      },
+      "identityRejected": {
+        "title": "Your ID could not be validated",
+        "body": "Send a readable, valid document to earn the “Verified seller” badge and reassure your buyers."
       }
     },
     "pros": {
@@ -669,6 +681,12 @@
       "incident": {
         "title": "Problem with the parcel",
         "body": "An incident was reported on parcel {number} (order {ref}). Check the tracking."
+      }
+    },
+    "report": {
+      "new": {
+        "title": "New report: {target}",
+        "body": "Reason: {reason}. {count} open report(s) on this item. Please review it and remove it if necessary."
       }
     }
   },

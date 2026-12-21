@@ -449,6 +449,10 @@
       "expired": {
         "title": "Annonce expirée",
         "body": "« {listing} » a expiré. Republiez-la en un clic"
+      },
+      "removed": {
+        "title": "Annonce retirée",
+        "body": "« {listing} » a été retirée par notre équipe après un contrôle. Contactez le support si vous pensez à une erreur."
       }
     },
     "account": {
@@ -563,6 +567,14 @@
       "weekly": {
         "title": "Votre semaine sur Occa’Z Market",
         "body": "{views} vues et {contacts} contacts sur vos annonces ces 7 derniers jours."
+      },
+      "identity": {
+        "title": "Rassurez vos acheteurs : faites vérifier votre identité",
+        "body": "Vos annonces sont en ligne, mais les acheteurs font davantage confiance aux vendeurs vérifiés. Envoyez votre pièce d’identité en 2 minutes : un badge « Vendeur vérifié » s’affichera sur vos annonces."
+      },
+      "identityRejected": {
+        "title": "Votre pièce d’identité n’a pas pu être validée",
+        "body": "Renvoyez une pièce lisible et en cours de validité pour obtenir le badge « Vendeur vérifié » et rassurer vos acheteurs."
       }
     },
     "pros": {
@@ -669,6 +681,12 @@
       "incident": {
         "title": "Problème sur le colis",
         "body": "Un incident est signalé sur le colis {number} (commande {ref}). Consultez le suivi."
+      }
+    },
+    "report": {
+      "new": {
+        "title": "Nouveau signalement : {target}",
+        "body": "Motif : {reason}. {count} signalement(s) en attente sur cet élément. Vérifiez-le et supprimez-le si nécessaire."
       }
     }
   },

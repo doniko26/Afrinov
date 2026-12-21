@@ -60,7 +60,7 @@ export interface PushData {
   requestId?: string;
   targetId?: string;
   profileId?: string;
-  /** écran direct : referral | my-ads | plans | stats */
+  /** écran direct : referral | my-ads | plans | stats | verification */
   screen?: string;
 }
 
@@ -85,6 +85,7 @@ export function hrefFromData(data: PushData | undefined | null): Href | null {
   if (data.screen === 'my-ads') return '/my-ads';
   if (data.screen === 'plans') return '/plans';
   if (data.screen === 'stats') return '/stats';
+  if (data.screen === 'verification') return '/verification';
   return null;
 }
 

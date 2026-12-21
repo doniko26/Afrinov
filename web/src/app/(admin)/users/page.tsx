@@ -1,10 +1,11 @@
 'use client';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CheckCircle2, LogOut, MapPin, PauseCircle, ShieldCheck, Star, Trash2, UserCircle2 } from 'lucide-react';
+import { Ban, CheckCircle2, ListChecks, LogOut, MapPin, PauseCircle, ShieldAlert, ShieldCheck, Star, Trash2, UserCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar, Badge, Button, Card, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, ErrorState, Field, FilterSelect, Input, KV, ListSkeleton, PageHeader, Pagination, ReasonDialog, SearchField, Section, StatusBadge, Toolbar, type Column } from '@/components/ui';
 import { SecureImage } from '@/components/secure-image';
+import { IdentityDecision } from '@/components/identity-review';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate, relativeTime } from '@/lib/format';
@@ -20,14 +21,15 @@ export default function UsersPage() {
   const [status, setStatus] = useState('');
   const [accountType, setAccountType] = useState('');
   const [role, setRole] = useState('');
+  const [identity, setIdentity] = useState('');
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const dq = useDebounced(q);
 
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<RoleRow[]>('/admin/roles') });
   const list = useQuery({
-    queryKey: ['users', { dq, status, accountType, role, page }],
-    queryFn: () => api<Paginated<AdminUser>>('/admin/users', { query: { q: dq, status, accountType, role, page, limit: 20 } }),
+    queryKey: ['users', { dq, status, accountType, role, identity, page }],
+    queryFn: () => api<Paginated<AdminUser>>('/admin/users', { query: { q: dq, status, accountType, role, identityStatus: identity, page, limit: 20 } }),
     placeholderData: keepPreviousData,
   });
 
@@ -61,6 +63,7 @@ export default function UsersPage() {
         <FilterSelect label={t('common.status')} allLabel={t('common.all')} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES.map((s) => ({ value: s, label: te('UserStatus', s) }))} />
         <FilterSelect label={t('common.type')} allLabel={t('common.all')} value={accountType} onChange={(v) => { setAccountType(v); setPage(1); }} options={[{ value: 'PERSONAL', label: te('AccountType', 'PERSONAL') }, { value: 'PROFESSIONAL', label: te('AccountType', 'PROFESSIONAL') }]} />
         <FilterSelect label={t('users.role')} allLabel={t('common.all')} value={role} onChange={(v) => { setRole(v); setPage(1); }} options={(roles.data ?? []).map((r) => ({ value: r.key, label: r.name }))} />
+        <FilterSelect label={t('users.identity')} allLabel={t('common.all')} value={identity} onChange={(v) => { setIdentity(v); setPage(1); }} options={['PENDING', 'VERIFIED', 'REJECTED', 'NONE'].map((s) => ({ value: s, label: te('Verification', s) }))} />
       </Toolbar>
 
       {list.isError ? (
@@ -123,6 +126,8 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const patch = useAction((body: Record<string, unknown>) => ({ path: `/admin/users/${id}`, method: 'PATCH', body }), { invalidate: refresh, success: 'common.saved' });
 
   const isSelf = me?.id === id;
+  const pendingDoc = u?.identityDocuments.some((d) => d.status === 'PENDING') ?? false;
+  const waitingListings = u?.listingsByStatus?.PENDING_REVIEW ?? 0;
   const currentRoles = selectedRoles ?? u?.roles ?? [];
   const rolesChanged = u && selectedRoles && [...selectedRoles].sort().join() !== [...u.roles].sort().join();
 
@@ -169,22 +174,19 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             </div>
           ) : null}
 
-          <Section title={t('users.verifications')}>
-            <div className="space-y-3">
-              <Checkbox checked={!!u.emailVerifiedAt} onChange={(v) => can('users.manage') && patch.mutate({ emailVerified: v })} label={t('users.emailVerified')} />
-              <Checkbox checked={!!u.phoneVerifiedAt} onChange={(v) => can('users.manage') && patch.mutate({ phoneVerified: v })} label={t('users.phoneVerified')} />
-              {u.shop ? <Checkbox checked={u.shop.isVerified} onChange={(v) => can('users.manage') && patch.mutate({ shopVerified: v })} label={`${t('users.shopVerified')} — ${u.shop.name}`} /> : null}
-            </div>
-            <div className="mt-3 divide-y divide-line">
-              <KV label={t('users.identity')}><StatusBadge group="Verification" value={u.identityStatus} /></KV>
-              {u.courierProfile ? <KV label={t('users.courier')}><StatusBadge group="CourierStatus" value={u.courierProfile.status} /></KV> : null}
-            </div>
-          </Section>
-
-          {/* pièces conservées après décision : consultables par les personnes habilitées */}
+          {/* pièces d'identité : consultables ET à valider/refuser ici même par les personnes habilitées */}
           {can('users.verify_identity') && u.identityDocuments.length ? (
             <Section title={t('users.identityDocs')}>
-              <div className="space-y-4">
+              {pendingDoc ? (
+                <div className="mb-4 flex items-start gap-3 rounded-2xl bg-warning-soft p-3.5 text-[#8a5a08]">
+                  <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+                  <div className="min-w-0 text-sm font-semibold">
+                    <div className="font-extrabold">{t('users.identityPendingTitle')}</div>
+                    <div className="mt-0.5">{waitingListings > 0 ? t('users.identityPendingBody', { n: waitingListings }) : t('users.identityPendingBodyNone')}</div>
+                  </div>
+                </div>
+              ) : null}
+              <div className="space-y-5">
                 {u.identityDocuments.map((d) => (
                   <div key={d.id} className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink-soft">
@@ -198,11 +200,32 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                       <SecureImage path={`/admin/users/identity/${d.id}/back`} label={t('identity.back')} present={!!d.backKey} />
                       <SecureImage path={`/admin/users/identity/${d.id}/selfie`} label={t('identity.selfie')} present={!!d.selfieKey} />
                     </div>
+                    {d.status === 'PENDING' && !isSelf ? <IdentityDecision docId={d.id} challengeCode={d.challengeCode} fullName={[u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName} /> : null}
                   </div>
                 ))}
               </div>
             </Section>
           ) : null}
+
+          {/* annonces de ce vendeur : accès direct à leur modération */}
+          {u._count.listings > 0 && can('listings.moderate') ? (
+            <Link href={`/listings?sellerId=${id}`} className="flex items-center gap-3 rounded-2xl bg-primary-soft p-3.5 text-sm font-extrabold text-primary-dark shadow-sm transition active:scale-[0.98]">
+              <ListChecks className="size-5 shrink-0" />
+              <span className="min-w-0 flex-1">{waitingListings > 0 ? t('users.reviewListingsN', { n: waitingListings }) : t('users.viewListings', { n: u._count.listings })}</span>
+            </Link>
+          ) : null}
+
+          <Section title={t('users.verifications')}>
+            <div className="space-y-3">
+              <Checkbox checked={!!u.emailVerifiedAt} onChange={(v) => can('users.manage') && patch.mutate({ emailVerified: v })} label={t('users.emailVerified')} />
+              <Checkbox checked={!!u.phoneVerifiedAt} onChange={(v) => can('users.manage') && patch.mutate({ phoneVerified: v })} label={t('users.phoneVerified')} />
+              {u.shop ? <Checkbox checked={u.shop.isVerified} onChange={(v) => can('users.manage') && patch.mutate({ shopVerified: v })} label={`${t('users.shopVerified')} — ${u.shop.name}`} /> : null}
+            </div>
+            <div className="mt-3 divide-y divide-line">
+              <KV label={t('users.identity')}><StatusBadge group="Verification" value={u.identityStatus} /></KV>
+              {u.courierProfile ? <KV label={t('users.courier')}><StatusBadge group="CourierStatus" value={u.courierProfile.status} /></KV> : null}
+            </div>
+          </Section>
 
           <Section title={t('users.contact')}>
             <div className="divide-y divide-line">

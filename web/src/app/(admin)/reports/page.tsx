@@ -1,8 +1,9 @@
 'use client';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, MessageSquare, Star, User, FileText, XCircle } from 'lucide-react';
+import { Check, Eye, ExternalLink, MessageSquare, Star, Trash2, User, FileText, XCircle } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Button, Card, EmptyState, ErrorState, FilterSelect, ListSkeleton, PageHeader, Pagination, ReasonDialog, StatusBadge, Toolbar } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, FilterSelect, ListSkeleton, PageHeader, Pagination, ReasonDialog, StatusBadge, Toolbar } from '@/components/ui';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -20,6 +21,7 @@ export default function ReportsPage() {
   const [page, setPage] = useState(1);
   const [closing, setClosing] = useState<{ r: Report; status: 'RESOLVED' | 'DISMISSED' } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Report | null>(null);
 
   const list = useQuery({
     queryKey: ['reports', { status, targetType, page }],
@@ -92,6 +94,18 @@ export default function ReportsPage() {
 
                   {r.resolution ? <div className="rounded-xl bg-success-soft px-3 py-2 text-xs font-semibold text-success-dark">{r.resolution}</div> : null}
 
+                  {/* annonce signalée : l'ouvrir, ou la supprimer d'un geste (le signalement est alors clôturé) */}
+                  {r.listing && active ? (
+                    <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+                      <Link href={`/listings/${r.listing.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary-soft px-3 text-sm font-extrabold text-primary-dark transition active:scale-95">
+                        <ExternalLink className="size-4" /> {t('reports.viewListing')}
+                      </Link>
+                      {can('listings.delete') ? (
+                        <Button small variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setDeleting(r)}>{t('reports.deleteListing')}</Button>
+                      ) : null}
+                    </div>
+                  ) : null}
+
                   {can('reports.handle') && active ? (
                     <div className="flex flex-wrap gap-2 border-t border-line pt-3">
                       {r.status === 'OPEN' ? (
@@ -108,6 +122,20 @@ export default function ReportsPage() {
           <Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} total={list.data.meta.total} onPage={setPage} />
         </div>
       )}
+
+      {deleting?.listing ? (
+        <ConfirmDialog
+          title={t('reports.deleteListing')}
+          body={t('reports.deleteListingBody', { title: deleting.listing.title })}
+          onConfirm={() =>
+            api(`/admin/listings/${deleting.listing!.id}`, { method: 'DELETE' }).then(async () => {
+              await update(deleting.id, { status: 'RESOLVED', resolution: t('reports.listingDeleted') }).catch(() => undefined);
+              qc.invalidateQueries({ queryKey: ['listings'] });
+            })
+          }
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
 
       {closing ? (
         <ReasonDialog

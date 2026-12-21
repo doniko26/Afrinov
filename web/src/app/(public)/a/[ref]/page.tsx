@@ -132,6 +132,19 @@ export default async function ListingPage({ params, searchParams }: Props) {
               ) : null}
             </div>
           </div>
+
+          {/* note aux acheteurs : le vendeur a-t-il été vérifié par Occa'Z ? */}
+          {l.seller.badges?.identityVerified || l.seller.identityStatus === 'VERIFIED' ? (
+            <p className="flex items-start gap-2 rounded-2xl bg-success-soft px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-success-dark">
+              <span aria-hidden>✔</span>
+              <span>{pt(lang, 'sellerVerifiedNote')}</span>
+            </p>
+          ) : (
+            <p className="flex items-start gap-2 rounded-2xl bg-warning-soft px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-[#8a5a08]">
+              <span aria-hidden>⚠</span>
+              <span>{pt(lang, 'sellerUnverifiedNote')}</span>
+            </p>
+          )}
         </aside>
       </div>
 

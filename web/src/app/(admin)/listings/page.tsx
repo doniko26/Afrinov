@@ -89,12 +89,13 @@ function ListingsInner() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState(params.get('status') ?? '');
   const [flagged, setFlagged] = useState(false);
+  const [sellerId, setSellerId] = useState(params.get('sellerId') ?? '');
   const [page, setPage] = useState(1);
   const dq = useDebounced(q);
 
   const list = useQuery({
-    queryKey: ['listings', { dq, status, flagged, page }],
-    queryFn: () => api<Paginated<AdminListing>>('/admin/listings', { query: { q: dq, status, flagged: flagged || undefined, page, limit: 12 } }),
+    queryKey: ['listings', { dq, status, flagged, sellerId, page }],
+    queryFn: () => api<Paginated<AdminListing>>('/admin/listings', { query: { q: dq, status, flagged: flagged || undefined, sellerId: sellerId || undefined, page, limit: 12 } }),
     placeholderData: keepPreviousData,
   });
 
@@ -116,6 +117,12 @@ function ListingsInner() {
   return (
     <>
       <PageHeader title={t('listings.title')} />
+      {sellerId ? (
+        <div className="mb-3 flex items-center gap-2 rounded-2xl bg-primary-soft px-3.5 py-2.5 text-sm font-bold text-primary-dark">
+          <span className="min-w-0 flex-1 truncate">{t('listings.filterSeller')}</span>
+          <button type="button" onClick={() => { setSellerId(''); setPage(1); }} className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold shadow-sm active:scale-95">{t('listings.clearSeller')}</button>
+        </div>
+      ) : null}
       <Toolbar>
         <SearchField value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={t('listings.search')} />
         <FilterSelect label={t('common.status')} allLabel={t('common.all')} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES.map((s) => ({ value: s, label: te('ListingStatus', s) }))} />

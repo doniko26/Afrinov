@@ -52,6 +52,7 @@ export const fr = {
   listing: {
     description: 'Description', details: 'Caractéristiques', location: 'Localisation', approximate: 'Position approximative (~1 km)',
     seller: 'Vendeur', memberSince: 'Membre depuis {date}', reviews: '{count} avis', message: 'Écrire au vendeur', revealPhone: 'Voir le numéro',
+    sellerVerifiedNote: 'Vendeur vérifié : sa pièce d’identité a été contrôlée par Occa’Z Market.', sellerUnverifiedNote: 'Vendeur non vérifié : sa pièce d’identité n’a pas encore été contrôlée. Restez prudent : voyez l’article en personne et ne payez jamais à l’avance.',
     whatsapp: 'WhatsApp', call: 'Appeler', buy: 'Acheter', makeOffer: 'Faire une offre', similar: 'Annonces similaires', reference: 'Réf. {ref}',
     views: '{n} vues', shareMessage: '{title} — à voir sur Occa’Z Market (réf. {ref})', ownerActions: 'Gérer mon annonce', budget: 'Budget : {price}', budgetOpen: 'Budget à discuter', haveIt: 'J’ai ce qu’il faut', found: 'J’ai trouvé, retirer ma demande', wantedIntro: 'Cette personne cherche. Vous avez ce qu’il lui faut ? Contactez-la.', markSold: 'Marquer comme vendue',
     renew: 'Remettre en ligne', archive: 'Archiver', deletePhoto: 'Supprimer la photo', deletePhotoConfirm: 'Cette photo sera définitivement supprimée de l’annonce.', photoDeleted: 'Photo supprimée', deleteConfirm: 'Supprimer définitivement cette annonce ?', phoneHidden: 'Le vendeur préfère être contacté par message',
@@ -262,6 +263,7 @@ export const fr = {
     draftKept: 'Votre annonce est gardée en brouillon : vous pourrez la publier ensuite.',
     heldBody: 'Votre annonce est enregistrée. Elle sera mise en ligne dès que votre identité sera validée par notre équipe.',
     publishGate: 'Avant de publier, prouvez votre identité (pièce + selfie). Cela protège les acheteurs contre les arnaques.',
+    publishNudge: 'Vous pouvez publier tout de suite. Faites aussi vérifier votre identité : le badge « Vendeur vérifié » rassure les acheteurs et vous fait vendre plus vite.',
   },
   plans: {
     title: 'Offres & abonnements',

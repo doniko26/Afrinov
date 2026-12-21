@@ -1,0 +1,32 @@
+PUBLICATION LIBRE + SIGNALEMENTS + RAPPELS DE VÉRIFICATION + NOTE ACHETEUR
+===========================================================================
+
+1) Annonces publiées sans vérification
+   - Plus aucune annonce n'est bloquée ni retenue par la pièce d'identité (particuliers, pros, fiches artisans).
+   - La migration 20261221190000_publish_without_identity (données seulement, aucune colonne modifiée) met en ligne
+     les annonces qui attendaient une validation et désactive l'exigence d'identité (réglage global + options par pays).
+   - Les filtres automatiques restent actifs : termes interdits, annonces suspectes → relecture par l'équipe.
+
+2) Signalements → alerte de l'équipe
+   - Chaque signalement envoie une notification (cloche + push) à tous les super-admins et à tous les rôles
+     qui ont la permission « Voir » ou « Traiter les signalements » (admin, support, modérateurs…).
+   - Dans le web admin, toucher la notification ouvre la page Signalements.
+   - Sur chaque signalement d'annonce : « Voir l'annonce » et « Supprimer l'annonce » (le signalement est clôturé
+     et le vendeur est prévenu). La suppression exige la permission « listings.delete ».
+
+3) Rappel régulier aux vendeurs non vérifiés
+   - Notification tous les 7 jours (réglage « nudges.identityReminderDays », 0 = désactivé) aux comptes qui ont au
+     moins une annonce et dont l'identité est « Non vérifiée » ou « Refusée » (message différent pour un refus).
+   - Les comptes dont le dossier est « En cours » et le personnel ne sont pas relancés.
+   - Toucher la notification ouvre l'écran de vérification de l'application.
+
+4) Note aux acheteurs sur chaque annonce (appli + site public)
+   - Vendeur vérifié : encadré vert. Vendeur non vérifié : encadré orange avec un conseil de prudence.
+
+ORDRE D'INSTALLATION
+   a. Extraire le zip à la racine du dépôt (backend/ mobile/ web/).
+   b. Backend : npx prisma migrate deploy  (pas de prisma generate : le schéma n'a pas changé), puis redéployer.
+   c. Web : redéployer (Vercel).
+   d. Mobile : nouvelle version de l'application pour la note acheteur et l'écran « Publier » sans blocage.
+      (Tant que l'ancienne appli est installée, elle peut encore afficher l'ancien message, mais la publication
+      n'est plus bloquée côté serveur.)

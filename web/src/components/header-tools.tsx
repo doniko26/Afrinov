@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Bell, Bike, Check, CheckCheck, ChevronDown, Flag, Globe2, ListChecks, Megaphone, PartyPopper, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { cn } from '@/components/ui';
 import { LANGS, useT, type TKey } from '@/i18n';
@@ -88,6 +89,7 @@ interface AdminNotification {
   body: string;
   readAt: string | null;
   createdAt: string;
+  data?: { adminPath?: string } | null;
 }
 
 const TODO_ITEMS: { key: keyof Dashboard['todo']; label: TKey; href: string; icon: LucideIcon; tone: string; permission: string }[] = [
@@ -106,6 +108,7 @@ export function NotificationBell() {
   const { t, lang } = useT();
   const can = useAuth((s) => s.can);
   const qc = useQueryClient();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -227,7 +230,7 @@ export function NotificationBell() {
                 <ul className="space-y-0.5">
                   {items.map((n) => (
                     <li key={n.id}>
-                      <button onClick={() => !n.readAt && markOne.mutate(n.id)} className={cn('flex w-full items-start gap-2.5 rounded-2xl px-2 py-2 text-left transition hover:bg-bg', !n.readAt && 'bg-primary-soft/50')}>
+                      <button onClick={() => { if (!n.readAt) markOne.mutate(n.id); if (n.data?.adminPath) { close(); router.push(n.data.adminPath); } }} className={cn('flex w-full items-start gap-2.5 rounded-2xl px-2 py-2 text-left transition hover:bg-bg', !n.readAt && 'bg-primary-soft/50')}>
                         <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.readAt ? 'bg-transparent' : 'bg-primary')} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-extrabold text-ink-strong">{n.title}</span>

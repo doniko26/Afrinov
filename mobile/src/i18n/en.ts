@@ -54,6 +54,7 @@ export const en: Dictionary = {
   listing: {
     description: 'Description', details: 'Details', location: 'Location', approximate: 'Approximate position (~1 km)',
     seller: 'Seller', memberSince: 'Member since {date}', reviews: '{count} reviews', message: 'Message the seller', revealPhone: 'Show number',
+    sellerVerifiedNote: 'Verified seller: their ID has been checked by Occa’Z Market.', sellerUnverifiedNote: 'Unverified seller: their ID has not been checked yet. Stay careful: see the item in person and never pay in advance.',
     whatsapp: 'WhatsApp', call: 'Call', buy: 'Buy', makeOffer: 'Make an offer', similar: 'Similar listings', reference: 'Ref. {ref}',
     views: '{n} views', shareMessage: '{title} — see it on Occa’Z Market (ref. {ref})', ownerActions: 'Manage my listing', budget: 'Budget: {price}', budgetOpen: 'Budget open', haveIt: 'I have it', found: 'Found it, remove my request', wantedIntro: 'This person is looking. Do you have what they need? Get in touch.', markSold: 'Mark as sold',
     renew: 'Put back online', archive: 'Archive', deletePhoto: 'Delete photo', deletePhotoConfirm: 'This photo will be permanently removed from the listing.', photoDeleted: 'Photo deleted', deleteConfirm: 'Permanently delete this listing?', phoneHidden: 'The seller prefers to be contacted by message',
@@ -262,6 +263,7 @@ export const en: Dictionary = {
     draftKept: 'Your listing is saved as a draft: you can publish it afterwards.',
     heldBody: 'Your listing is saved. It goes live as soon as our team approves your identity.',
     publishGate: 'Before publishing, prove your identity (ID + selfie). It protects buyers from scams.',
+    publishNudge: 'You can publish right away. Also get your identity verified: the “Verified seller” badge reassures buyers and helps you sell faster.',
   },
   plans: {
     title: 'Plans & subscriptions',

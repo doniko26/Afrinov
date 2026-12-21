@@ -646,8 +646,14 @@ export class ListingsService {
   }
 
   async adminDelete(actor: AuthUser, id: string) {
-    await this.prisma.listing.update({ where: { id }, data: { deletedAt: new Date(), status: ListingStatus.ARCHIVED } });
+    const listing = await this.prisma.listing.update({ where: { id }, data: { deletedAt: new Date(), status: ListingStatus.ARCHIVED } });
     await this.audit.log({ actorId: actor.id, action: 'listing.delete', entityType: 'Listing', entityId: id });
+    // le vendeur est prévenu (un échec de notification ne doit jamais empêcher la suppression)
+    if (listing.sellerId !== actor.id) {
+      await this.notifications
+        .notify({ userId: listing.sellerId, type: NotificationType.LISTING, key: 'listing.removed', params: { listing: listing.title } })
+        .catch(() => undefined);
+    }
     return { success: true };
   }
 

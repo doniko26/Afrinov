@@ -5,7 +5,6 @@ import { MeApi } from '@/api/endpoints';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useT } from '@/i18n';
 import { useAuth } from '@/store/auth';
-import { usePublicSettings } from '@/hooks/useCatalog';
 import { Button, Card, EmptyState, Header, InfoBox, ListRow, Screen } from '@/components/ui';
 
 export default function PublishTab() {
@@ -13,9 +12,8 @@ export default function PublishTab() {
   const requireAuth = useRequireAuth();
   const authed = useAuth((s) => s.status === 'authed');
   const me = useAuth((s) => s.user);
-  const settings = usePublicSettings();
-  // anti-arnaque : pièce d'identité + selfie avant de publier (le personnel est dispensé)
-  const needsId = authed && Boolean(me) && me!.roles.length === 0 && settings.data?.['verification.requiredToPublish'] !== false && ['NONE', 'REJECTED'].includes(me!.identityStatus);
+  // Publication libre : plus de blocage. On encourage seulement la vérification d'identité (badge « Vendeur vérifié »).
+  const suggestId = authed && Boolean(me) && me!.roles.length === 0 && ['NONE', 'REJECTED'].includes(me!.identityStatus);
   const drafts = useQuery({ queryKey: ['my-listings', 'DRAFT'], queryFn: () => MeApi.listings('DRAFT'), enabled: authed });
 
   return (
@@ -26,11 +24,11 @@ export default function PublishTab() {
         title={t('publish.heroTitle')}
         body={t('publish.heroBody')}
         secondary={{ label: t('account.myListings'), onPress: () => requireAuth(() => router.push('/my-listings')) }}
-        action={{ label: t('publish.start'), onPress: () => requireAuth(() => router.push(needsId ? '/verification' : '/publish/new')) }}
+        action={{ label: t('publish.start'), onPress: () => requireAuth(() => router.push('/publish/new')) }}
       />
-      {needsId ? (
+      {suggestId ? (
         <View style={{ gap: 10 }}>
-          <InfoBox tone="warning" icon="shield-account-outline" text={t('verif.publishGate')} />
+          <InfoBox tone="warning" icon="shield-account-outline" text={t('verif.publishNudge')} />
           <Button variant="indigo" icon="shield-check-outline" label={t('verif.gateCta')} onPress={() => router.push('/verification')} />
         </View>
       ) : null}

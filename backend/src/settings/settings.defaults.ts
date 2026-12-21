@@ -99,7 +99,8 @@ export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
   'moderation.flagPrice': { value: true, description: "Signaler les annonces dont le prix est très inférieur au prix habituel de la catégorie (appât d'arnaque)", isPublic: false },
   'analytics.enabled': { value: true, description: "Collecter les événements d'usage anonymes (entonnoir de publication, erreurs)", isPublic: false },
   // ---- Vérification d'identité
-  'verification.requiredToPublish': { value: true, description: "Exiger pièce d'identité + selfie validés (ou en cours de validation) avant de publier une annonce", isPublic: true },
+  'verification.requiredToPublish': { value: false, description: "(Désactivé depuis le 21/12/2026 : les annonces sont publiées sans vérification d'identité ; les vendeurs reçoivent des rappels pour se faire vérifier)", isPublic: true },
+  'nudges.identityReminderDays': { value: 7, description: "Rappel aux vendeurs non vérifiés : intervalle en jours entre deux notifications (0 = désactivé)", isPublic: false },
   'verification.requireSelfie': { value: true, description: "Exiger un selfie tenant la pièce d'identité et un papier avec le code du jour", isPublic: true },
   'verification.requireBusinessDocsForPro': { value: true, description: "Exiger au moins un document d'entreprise (RCCM, NIF…) pour publier avec un compte professionnel", isPublic: true },
   'listing.roomLabels': { value: ['living_room', 'bedroom', 'kitchen', 'bathroom', 'toilet', 'balcony', 'courtyard', 'facade', 'garage', 'terrace', 'other'], description: 'Étiquettes des photos de pièces (logement)', isPublic: true },

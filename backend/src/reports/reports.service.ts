@@ -9,6 +9,19 @@ import { paginate, skipTake } from '../common/dto/pagination.dto';
 import type { AuthUser } from '../common/types';
 import { AdminReportsDto, CreateReportDto } from './dto/reports.dto';
 
+/** Libellés lisibles des motifs, pour l'alerte envoyée à l'équipe. */
+const REASON_LABEL: Record<string, string> = {
+  SCAM: 'arnaque',
+  FAKE_LISTING: 'fausse annonce',
+  PROHIBITED_ITEM: 'article interdit',
+  INAPPROPRIATE: 'contenu inapproprié',
+  DUPLICATE: 'doublon',
+  WRONG_CATEGORY: 'mauvaise catégorie',
+  WRONG_PRICE: 'prix trompeur',
+  HARASSMENT: 'harcèlement',
+  OTHER: 'autre motif',
+};
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -72,7 +85,57 @@ export class ReportsService {
 
     const report = await this.prisma.report.create({ data });
     if (listingToCheck) await this.autoSuspend(listingToCheck);
+    // tout signalement alerte immédiatement l'équipe (administrateurs, support, modérateurs…) — sans jamais bloquer le signalant
+    await this.alertStaff(report.id, dto.targetType, dto.reason, data).catch(() => undefined);
     return { id: report.id, status: report.status };
+  }
+
+  /** Personnes à prévenir : super-admins + tout rôle qui peut voir ou traiter les signalements. */
+  private async staffToAlert(excludeId: string): Promise<string[]> {
+    const rows = await this.prisma.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        id: { not: excludeId },
+        roles: {
+          some: {
+            role: { OR: [{ key: 'SUPER_ADMIN' }, { permissions: { some: { permission: { key: { in: ['reports.handle', 'reports.view'] } } } } }] },
+          },
+        },
+      },
+      select: { id: true },
+      take: 200,
+    });
+    return rows.map((r) => r.id);
+  }
+
+  private async alertStaff(reportId: string, targetType: ReportTarget, reason: string, data: Prisma.ReportUncheckedCreateInput): Promise<void> {
+    const staff = await this.staffToAlert(String(data.reporterId));
+    if (!staff.length) return;
+    // nombre de signalements encore ouverts sur le même élément (annonce, personne, message ou avis)
+    const open = await this.prisma.report.count({
+      where: {
+        status: { in: [ReportStatus.OPEN, ReportStatus.IN_REVIEW] },
+        targetType,
+        ...(data.listingId ? { listingId: data.listingId } : {}),
+        ...(data.messageId ? { messageId: data.messageId } : {}),
+        ...(data.reviewId ? { reviewId: data.reviewId } : {}),
+        ...(targetType === ReportTarget.USER ? { reportedUserId: data.reportedUserId } : {}),
+      },
+    });
+    let target: string = targetType.toLowerCase();
+    if (data.listingId) {
+      const l = await this.prisma.listing.findUnique({ where: { id: data.listingId }, select: { title: true, reference: true } });
+      if (l) target = `${l.title} (${l.reference})`;
+    }
+    for (const userId of staff) {
+      await this.notifications.notify({
+        userId,
+        type: NotificationType.SYSTEM,
+        key: 'report.new',
+        params: { target, reason: REASON_LABEL[String(reason)] ?? String(reason), count: open },
+        data: { reportId, adminPath: '/reports', ...(data.listingId ? { listingId: data.listingId } : {}) },
+      });
+    }
   }
 
   /** Suspension automatique après N signalements distincts (paramètre reports.autoSuspendThreshold). */

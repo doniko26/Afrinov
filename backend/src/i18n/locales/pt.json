@@ -449,6 +449,10 @@
       "expired": {
         "title": "Anúncio expirado",
         "body": "«{listing}» expirou. Volte a publicá-lo num toque"
+      },
+      "removed": {
+        "title": "Anúncio removido",
+        "body": "“{listing}” foi removido pela nossa equipa após uma verificação. Contacte o suporte se achar que foi um engano."
       }
     },
     "account": {
@@ -563,6 +567,14 @@
       "weekly": {
         "title": "A sua semana no Occa’Z Market",
         "body": "{views} visualizações e {contacts} contactos nos seus anúncios nos últimos 7 dias."
+      },
+      "identity": {
+        "title": "Tranquilize os seus compradores: verifique a sua identidade",
+        "body": "Os seus anúncios estão online, mas os compradores confiam mais em vendedores verificados. Envie o seu documento em 2 minutos e o selo “Vendedor verificado” aparecerá nos seus anúncios."
+      },
+      "identityRejected": {
+        "title": "O seu documento não pôde ser validado",
+        "body": "Envie um documento legível e válido para obter o selo “Vendedor verificado” e tranquilizar os seus compradores."
       }
     },
     "pros": {
@@ -669,6 +681,12 @@
       "incident": {
         "title": "Problema na encomenda",
         "body": "Foi registado um incidente na encomenda {number} (pedido {ref}). Consulte o seguimento."
+      }
+    },
+    "report": {
+      "new": {
+        "title": "Nova denúncia: {target}",
+        "body": "Motivo: {reason}. {count} denúncia(s) em aberto neste item. Verifique-o e remova-o se necessário."
       }
     }
   },

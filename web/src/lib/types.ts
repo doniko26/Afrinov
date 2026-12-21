@@ -139,7 +139,7 @@ export interface AdminUserDetail extends Omit<AdminUser, '_count'> {
   listingsByStatus: Record<string, number>;
   shop: { id: string; name: string; isVerified: boolean } | null;
   courierProfile: { id: string; status: CourierStatus } | null;
-  identityDocuments: { id: string; documentType: string; status: Verification; createdAt: string; reviewedAt: string | null; rejectionReason: string | null; frontKey: string | null; backKey: string | null; selfieKey: string | null }[];
+  identityDocuments: { id: string; documentType: string; challengeCode: string | null; status: Verification; createdAt: string; reviewedAt: string | null; rejectionReason: string | null; frontKey: string | null; backKey: string | null; selfieKey: string | null }[];
   _count: { listings: number; reportsAgainst: number; reportsMade: number; buyerOrders: number; sellerOrders: number; reviewsReceived: number };
   recentAudit: AuditEntry[];
 }

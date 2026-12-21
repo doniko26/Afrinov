@@ -54,6 +54,7 @@ export const pt: Dictionary = {
   listing: {
     description: 'Descrição', details: 'Características', location: 'Localização', approximate: 'Posição aproximada (~1 km)',
     seller: 'Vendedor', memberSince: 'Membro desde {date}', reviews: '{count} avaliações', message: 'Escrever ao vendedor', revealPhone: 'Ver o número',
+    sellerVerifiedNote: 'Vendedor verificado: o seu documento foi controlado pelo Occa’Z Market.', sellerUnverifiedNote: 'Vendedor não verificado: o documento ainda não foi controlado. Tenha cuidado: veja o artigo pessoalmente e nunca pague antecipadamente.',
     whatsapp: 'WhatsApp', call: 'Ligar', buy: 'Comprar', makeOffer: 'Fazer uma oferta', similar: 'Anúncios semelhantes', reference: 'Ref. {ref}',
     views: '{n} visualizações', shareMessage: '{title} — veja no Occa’Z Market (ref. {ref})', ownerActions: 'Gerir o meu anúncio', budget: 'Orçamento: {price}', budgetOpen: 'Orçamento a combinar', haveIt: 'Tenho o que procura', found: 'Já encontrei, retirar o pedido', wantedIntro: 'Esta pessoa está à procura. Tem o que precisa? Contacte-a.', markSold: 'Marcar como vendido',
     renew: 'Voltar a publicar', archive: 'Arquivar', deletePhoto: 'Eliminar a foto', deletePhotoConfirm: 'Esta foto será eliminada definitivamente do anúncio.', photoDeleted: 'Foto eliminada', deleteConfirm: 'Eliminar definitivamente este anúncio?', phoneHidden: 'O vendedor prefere ser contactado por mensagem',
@@ -262,6 +263,7 @@ export const pt: Dictionary = {
     draftKept: 'O anúncio fica guardado como rascunho: poderá publicá-lo depois.',
     heldBody: 'O anúncio está guardado. Fica online assim que a nossa equipa validar a sua identidade.',
     publishGate: 'Antes de publicar, comprove a sua identidade (documento + selfie). Protege os compradores de burlas.',
+    publishNudge: 'Pode publicar já. Verifique também a sua identidade: o selo “Vendedor verificado” tranquiliza os compradores e ajuda a vender mais depressa.',
   },
   plans: {
     title: 'Planos e subscrições',

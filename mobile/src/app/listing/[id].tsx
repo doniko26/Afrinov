@@ -275,6 +275,16 @@ export default function ListingScreen() {
               <TrustPill trust={l.seller.trust} />
             </View>
             ) : null}
+            {/* note aux acheteurs : le vendeur a-t-il été vérifié par Occa'Z ? (pas pour le propriétaire) */}
+            {!l.isOwner ? (
+              <View style={{ marginTop: 12 }}>
+                {l.seller.badges.identityVerified ? (
+                  <InfoBox tone="success" icon="shield-check" text={t('listing.sellerVerifiedNote')} />
+                ) : (
+                  <InfoBox tone="warning" icon="shield-alert-outline" text={t('listing.sellerUnverifiedNote')} />
+                )}
+              </View>
+            ) : null}
           </Card>
 
           {l.isOwner && !l.seller.badges.phoneVerified && me?.phoneVerificationAvailable ? (
