@@ -107,7 +107,7 @@ const WAKE_DELAYS_MS = [2_000, 4_000, 6_000, 8_000, 10_000, 10_000, 10_000];
 const NETWORK_RETRIES = 2;
 const WAKING_STATUSES = new Set([502, 503, 504]);
 /** Appels POST sans effet de bord : on peut les rejouer sans risque. */
-const WAKE_SAFE_POST = new Set(['/auth/check-email', '/auth/login', '/auth/google', '/auth/refresh']);
+const WAKE_SAFE_POST = new Set(['/auth/check-email', '/auth/login', '/auth/google', '/auth/refresh', '/auth/phone-login/check', '/auth/phone-login/login']);
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 let refreshing: Promise<boolean> | null = null;

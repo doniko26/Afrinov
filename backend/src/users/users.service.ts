@@ -253,6 +253,7 @@ export class UsersService {
           whatsappNumber: null,
           googleId: null,
           passwordHash: null,
+          pinHash: null,
           firstName: null,
           lastName: null,
           bio: null,

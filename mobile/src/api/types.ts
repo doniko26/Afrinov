@@ -43,7 +43,11 @@ export interface Rating {
 export interface Me {
   trust?: TrustInfo;
   id: string;
-  email: string;
+  /** null : compte créé avec le seul numéro de téléphone */
+  email: string | null;
+  hasEmail?: boolean;
+  /** un code secret à 6 chiffres est défini (connexion par téléphone) */
+  hasPin?: boolean;
   emailVerified: boolean;
   phone: string | null;
   phoneVerified: boolean;
@@ -932,4 +936,33 @@ export interface PhoneStatus {
   mismatchPhone?: string | null;
   needsContact?: boolean;
   user?: Me;
+}
+
+/** Ce numéro a-t-il un compte, et un code secret ? */
+export interface PhoneCheck {
+  exists: boolean;
+  hasPin: boolean;
+  phone: string;
+}
+
+/** Preuve d'un numéro par WhatsApp avant la création du compte (ou un nouveau code secret). */
+export interface PhoneChallenge {
+  status: 'waiting';
+  id: string;
+  mode: PhoneCheckMode;
+  phone: string;
+  expiresAt: string;
+  /** mode gratuit : ce que la personne envoie sur WhatsApp */
+  code?: string;
+  message?: string;
+  link?: string;
+  businessNumber?: string;
+  /** mode payant : délai avant un nouvel envoi */
+  resendSeconds?: number;
+}
+
+export interface PhoneChallengeStatus {
+  status: 'waiting' | 'verified' | 'expired' | 'taken';
+  mismatchPhone?: string | null;
+  needsContact?: boolean;
 }

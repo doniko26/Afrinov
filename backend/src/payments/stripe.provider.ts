@@ -13,7 +13,8 @@ export interface StripeInit {
   description: string;
   successUrl: string;
   cancelUrl: string;
-  customerEmail: string;
+  /** absent pour un compte créé avec le seul numéro : Stripe le demandera sur sa page de paiement */
+  customerEmail?: string;
   lang: 'fr' | 'en' | 'pt';
   expiresInMinutes?: number;
 }
@@ -75,7 +76,7 @@ export class StripeProvider {
     form.set('success_url', p.successUrl);
     form.set('cancel_url', p.cancelUrl);
     form.set('client_reference_id', p.transactionId);
-    form.set('customer_email', p.customerEmail);
+    if (p.customerEmail) form.set('customer_email', p.customerEmail);
     form.set('payment_method_types[0]', 'card');
     form.set('locale', p.lang);
     form.set('line_items[0][quantity]', '1');

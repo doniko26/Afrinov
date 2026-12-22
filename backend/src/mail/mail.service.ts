@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { I18nService, TranslateParams } from '../i18n/i18n.service';
 import type { Lang } from '../common/types';
+import { isPlaceholderEmail } from '../common/utils/pin.util';
 import { brandLogoPng } from './brand-logo';
 import { BrevoProvider, GmailConfig, GmailProvider, MailProblem, MailProvider, MailProviderError, OutgoingMail, ProviderName, ResendProvider, SmtpConfig, SmtpProvider } from './mail.providers';
 
@@ -143,6 +144,8 @@ export class MailService implements OnApplicationBootstrap {
 
   /** Ne lève jamais : le résultat dit si l'e-mail est parti, à l'appelant de réagir. */
   async send(to: string, subject: string, text: string, lang: Lang = 'fr', opts: MailOptions = {}): Promise<MailResult> {
+    // compte créé avec le seul numéro : pas de boîte à laquelle écrire (et rien à signaler comme panne)
+    if (isPlaceholderEmail(to)) return { ok: false, provider: null, error: 'adresse de remplacement (compte sans e-mail)' };
     if (!this.providers.length) {
       if (!this.production) {
         this.logger.log(`[DEV e-mail] → ${to} | ${subject} | ${text}`);

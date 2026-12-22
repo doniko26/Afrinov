@@ -225,7 +225,7 @@ export default function ProfileEdit() {
             </PressableScale>
           </Animated.View>
           <AppText variant="h2" style={{ marginTop: 4 }} numberOfLines={1}>{form.displayName.trim() || user.displayName}</AppText>
-          <AppText variant="small" color={colors.ink} numberOfLines={1}>{user.email}</AppText>
+          <AppText variant="small" color={colors.ink} numberOfLines={1}>{user.email ?? user.phone ?? ''}</AppText>
 
           <View style={{ alignSelf: 'stretch', marginTop: 8, gap: 6, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

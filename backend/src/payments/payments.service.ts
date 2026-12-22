@@ -1,3 +1,4 @@
+import { realEmail } from '../common/utils/pin.util';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PaymentPurpose, PayinStatus, Prisma } from '@prisma/client';
@@ -76,6 +77,11 @@ export class PaymentsService {
     this.apiBase = `${config.get<string>('publicApiUrl') ?? ''}/${config.get<string>('apiPrefix') ?? 'api/v1'}`;
   }
 
+  /** CinetPay exige une adresse : un compte créé avec le seul numéro n'en a pas, on met celle du support (le reçu part ailleurs). */
+  private async payerEmail(email: string): Promise<string> {
+    return realEmail(email) ?? String(await this.settings.get('platform.supportEmail'));
+  }
+
   registerHandler(purpose: PaymentPurpose, handler: PayinHandler): void {
     this.handlers.set(purpose, handler);
   }
@@ -150,7 +156,7 @@ export class PaymentsService {
         customer: {
           name,
           surname: (user.lastName || name).slice(0, 40),
-          email: user.email,
+          email: await this.payerEmail(user.email),
           phone: user.phone ?? undefined,
           country: user.countryCode ?? user.city?.countryCode ?? 'CI',
           city: user.city?.name ?? 'Abidjan',
@@ -223,7 +229,7 @@ export class PaymentsService {
           description: input.description,
           successUrl: `${this.apiBase}/payments/return?tx=${transactionId}`,
           cancelUrl: `${this.apiBase}/payments/return?tx=${transactionId}`,
-          customerEmail: user.email,
+          customerEmail: realEmail(user.email) ?? undefined,
           lang,
           expiresInMinutes: 120,
         });
@@ -240,7 +246,7 @@ export class PaymentsService {
           returnUrl: `${this.apiBase}/payments/return?tx=${transactionId}`,
           lang: lang === 'en' ? 'en' : 'fr',
           channels: charge.channel === 'MOBILE_MONEY' ? 'MOBILE_MONEY' : charge.channel === 'CARD' ? 'CREDIT_CARD' : 'ALL',
-          customer: { name, surname: (user.lastName || name).slice(0, 40), email: user.email, phone: user.phone ?? undefined, country: charge.payerCountryCode, city: user.city?.name ?? 'Paris' },
+          customer: { name, surname: (user.lastName || name).slice(0, 40), email: await this.payerEmail(user.email), phone: user.phone ?? undefined, country: charge.payerCountryCode, city: user.city?.name ?? 'Paris' },
         });
         paymentUrl = r.paymentUrl;
       }

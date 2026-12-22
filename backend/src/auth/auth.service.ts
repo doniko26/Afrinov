@@ -184,7 +184,7 @@ export class AuthService {
       user = await this.prisma.user.update({
         where: { id: user.id },
         data: {
-          ...(takeover ? { passwordHash: null, whatsappNumber: null, ...(user.phoneVerifiedAt ? {} : { phone: null }) } : {}),
+          ...(takeover ? { passwordHash: null, pinHash: null, whatsappNumber: null, ...(user.phoneVerifiedAt ? {} : { phone: null }) } : {}),
           googleId: user.googleId ?? payload.sub,
           emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
           status: user.status === UserStatus.PENDING_VERIFICATION ? UserStatus.ACTIVE : user.status,
@@ -288,7 +288,7 @@ export class AuthService {
       await this.prisma.user.update({
         where: { id: existing.id },
         data: {
-          ...(takeover ? { passwordHash: null, whatsappNumber: null, ...(existing.phoneVerifiedAt ? {} : { phone: null }) } : {}),
+          ...(takeover ? { passwordHash: null, pinHash: null, whatsappNumber: null, ...(existing.phoneVerifiedAt ? {} : { phone: null }) } : {}),
           emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
           status: existing.status === UserStatus.PENDING_VERIFICATION ? UserStatus.ACTIVE : existing.status,
         },
@@ -440,7 +440,7 @@ export class AuthService {
     };
   }
 
-  private assertCanSignIn(status: UserStatus, suspendedUntil: Date | null): void {
+  assertCanSignIn(status: UserStatus, suspendedUntil: Date | null): void {
     if (status === UserStatus.BANNED) throw E.forbidden('errors.auth.accountBanned');
     if (status === UserStatus.SUSPENDED && (!suspendedUntil || suspendedUntil > new Date())) {
       throw E.forbidden('errors.auth.accountSuspended');
@@ -461,23 +461,25 @@ export class AuthService {
     }
     const ok = await argon2.verify(user.passwordHash, password);
     if (!ok) {
-      const max = await this.settings.number('auth.maxFailedLogins');
-      const lockMinutes = await this.settings.number('auth.lockMinutes');
-      const failed = user.failedLoginCount + 1;
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data:
-          failed >= max
-            ? { failedLoginCount: 0, lockedUntil: new Date(Date.now() + lockMinutes * 60_000) }
-            : { failedLoginCount: failed },
-      });
+      await this.recordFailedLogin(user.id, user.failedLoginCount);
       throw E.unauthorized('errors.auth.invalidCredentials');
     }
     this.assertCanSignIn(user.status, user.suspendedUntil);
     return user;
   }
 
-  private async openSession(userId: string, meta: SessionMeta, mfaAt: Date | null) {
+  /** Un échec de mot de passe ou de code secret : on compte, et on verrouille le compte au-delà du seuil réglé. */
+  async recordFailedLogin(userId: string, failedBefore: number): Promise<void> {
+    const max = await this.settings.number('auth.maxFailedLogins');
+    const lockMinutes = await this.settings.number('auth.lockMinutes');
+    const failed = failedBefore + 1;
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: failed >= max ? { failedLoginCount: 0, lockedUntil: new Date(Date.now() + lockMinutes * 60_000) } : { failedLoginCount: failed },
+    });
+  }
+
+  async openSession(userId: string, meta: SessionMeta, mfaAt: Date | null) {
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },

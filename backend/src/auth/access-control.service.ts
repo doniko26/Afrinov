@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AccountType, UserStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SYSTEM_ROLES } from '../common/constants/permissions';
+import { isPlaceholderEmail } from '../common/utils/pin.util';
 
 export interface AuthState {
   id: string;
@@ -53,7 +54,8 @@ export class AccessControlService {
       status: user.status,
       suspendedUntil: user.suspendedUntil,
       accountType: user.accountType,
-      emailVerified: Boolean(user.emailVerifiedAt),
+      // compte créé avec le seul numéro : son numéro vérifié par WhatsApp tient lieu d'adresse confirmée
+      emailVerified: Boolean(user.emailVerifiedAt) || (isPlaceholderEmail(user.email) && Boolean(user.phoneVerifiedAt)),
       phoneVerified: Boolean(user.phoneVerifiedAt),
       roles,
       permissions,

@@ -96,7 +96,7 @@ export default function AccountTab() {
           </PressableScale>
           <View style={{ flex: 1, gap: 3 }}>
             <AppText variant="h2" numberOfLines={2}>{user.displayName}</AppText>
-            <AppText variant="small" numberOfLines={1}>{user.email}</AppText>
+            <AppText variant="small" numberOfLines={1}>{user.email ?? user.phone ?? ''}</AppText>
             <Stars value={user.rating.average} count={user.rating.count} />
           </View>
           <PressableScale onPress={() => router.push('/profile-edit')} accessibilityRole="button">
@@ -105,7 +105,7 @@ export default function AccountTab() {
         </View>
       </Card>
 
-      {!user.emailVerified ? (
+      {!user.emailVerified && user.email ? (
         <Animated.View entering={FadeInDown} style={{ gap: 10 }}>
           <InfoBox tone="warning" icon="email-alert-outline" text={t('account.verifyEmailBanner')} />
           <Button small variant="indigo" label={t('account.verifyNow')} onPress={() => router.push({ pathname: '/auth/verify', params: { email: user.email, send: 'request' } })} />
@@ -178,6 +178,7 @@ export default function AccountTab() {
 
       <Card padded={false} style={{ paddingHorizontal: 18 }} delay={150}>
         <ListRow icon="bell-outline" title={t('account.notifications')} badge={unread.data?.notifications} onPress={() => router.push('/notifications')} />
+        <ListRow icon="shield-lock-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('pinAuth.secMenu')} subtitle={user.hasPin ? t('pinAuth.secMenuHint') : t('pinAuth.pinNone')} onPress={() => router.push('/security')} />
         <ListRow icon="translate" title={t('account.settings')} onPress={() => router.push('/settings')} />
         <ListRow icon="account-edit-outline" title={t('account.editProfile')} divider={false} onPress={() => router.push('/profile-edit')} />
       </Card>

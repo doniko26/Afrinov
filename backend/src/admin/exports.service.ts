@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { realEmail } from '../common/utils/pin.util';
 import { toCsv, type CsvCell } from '../common/utils/csv.util';
 
 export const EXPORT_KINDS = ['users', 'listings', 'orders', 'rentals'] as const;
@@ -33,7 +34,7 @@ export class ExportsService {
     if (kind === 'users') {
       const list = await this.prisma.user.findMany({ where: { ...(createdAt ? { createdAt } : {}) }, orderBy, take });
       headers = ['id', 'email', 'nom_affiche', 'telephone', 'pays', 'type_compte', 'statut', 'identite', 'email_verifie', 'telephone_verifie', 'inscription', 'derniere_connexion'];
-      rows = list.map((u) => [u.id, u.email, u.displayName, u.phone, u.countryCode, u.accountType, u.status, u.identityStatus, Boolean(u.emailVerifiedAt), Boolean(u.phoneVerifiedAt), iso(u.createdAt), iso(u.lastLoginAt)]);
+      rows = list.map((u) => [u.id, realEmail(u.email) ?? '', u.displayName, u.phone, u.countryCode, u.accountType, u.status, u.identityStatus, Boolean(u.emailVerifiedAt), Boolean(u.phoneVerifiedAt), iso(u.createdAt), iso(u.lastLoginAt)]);
     } else if (kind === 'listings') {
       const list = await this.prisma.listing.findMany({ where: { deletedAt: null, ...(createdAt ? { createdAt } : {}) }, orderBy, take, include: { category: { select: { slug: true } }, seller: { select: { displayName: true } } } });
       headers = ['reference', 'type', 'statut', 'titre', 'categorie', 'pays', 'prix', 'devise', 'vendeur', 'signalee', 'vues', 'creation', 'publication'];

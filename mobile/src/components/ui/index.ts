@@ -6,6 +6,7 @@ export * from './Header';
 export * from './Screen';
 export * from './Input';
 export * from './CodeInput';
+export * from './PinPad';
 export * from './ListRow';
 export * from './Segmented';
 export * from './Toggle';

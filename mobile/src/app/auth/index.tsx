@@ -1,135 +1,52 @@
-import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as Location from 'expo-location';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { Easing, FadeInDown, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Auth } from '@/api/endpoints';
+import { PhoneAuth } from '@/api/endpoints';
 import { errorMessage } from '@/api/client';
 import { useResidenceCountries } from '@/hooks/useCatalog';
-import { useT } from '@/i18n';
-import { toast } from '@/store/toast';
-import { usePrefs } from '@/store/prefs';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
-import { colors, radius, shadow } from '@/theme';
-import { inCountry } from '@/utils/countries';
-import type { IconName } from '@/utils/icons';
-import { AppText, Button, IconButton, Input, Logo, PressableScale, Sheet } from '@/components/ui';
+import { useT } from '@/i18n';
+import { usePrefs } from '@/store/prefs';
+import { toast } from '@/store/toast';
+import { colors, fonts, radius } from '@/theme';
+import { AuthTopBar, Showcase } from '@/components/auth/AuthShell';
+import { AppText, Button, Logo } from '@/components/ui';
 
-const TILES: { icon: IconName; bg: string; fg: string }[] = [
-  { icon: 'home-city-outline', bg: '#CFE7F7', fg: '#3E7CC0' },
-  { icon: 'motorbike', bg: '#FFF1CC', fg: '#D39A1E' },
-  { icon: 'briefcase-outline', bg: '#E2DBF7', fg: '#7066C9' },
-  { icon: 'cellphone', bg: '#F7D4D4', fg: '#D35F5B' },
-  { icon: 'sofa-outline', bg: '#D4F0E6', fg: '#2F9C77' },
-  { icon: 'car-side', bg: '#FDE0E3', fg: '#D35F7A' },
-];
-const GAP = 10;
-
-function Tile({ icon, bg, fg, index, height }: { icon: IconName; bg: string; fg: string; index: number; height: number }) {
-  const y = useSharedValue(0);
-  useEffect(() => {
-    y.value = withDelay(index * 220, withRepeat(withSequence(withTiming(-5, { duration: 1800, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 1800, easing: Easing.inOut(Easing.sin) })), -1));
-  }, [y, index]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  const heart = Math.max(20, Math.min(28, height * 0.24));
-  return (
-    <Animated.View entering={ZoomIn.delay(index * 60).springify()} style={{ flex: 1 }}>
-      <Animated.View style={[{ height, borderRadius: radius.lg, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, style]}>
-        <MaterialCommunityIcons name={icon} size={Math.min(52, height * 0.46)} color={fg} />
-        {height >= 76 ? (
-          <View style={{ position: 'absolute', top: 8, right: 8, width: heart, height: heart, borderRadius: heart / 2, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
-            <MaterialCommunityIcons name="heart-outline" size={heart * 0.55} color={colors.ink} />
-          </View>
-        ) : null}
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-/** Vitrine animée qui prend exactement la place restante : deux rangées, une seule, ou rien sur un très petit écran. */
-function Showcase() {
-  const [space, setSpace] = useState(0);
-  const rows = space >= 160 ? 2 : space >= 64 ? 1 : 0;
-  const height = rows ? Math.min(140, Math.floor((space - 12 - (rows - 1) * GAP) / rows)) : 0;
-  return (
-    <View style={{ flex: 1, minHeight: 0 }} onLayout={(e) => setSpace(Math.floor(e.nativeEvent.layout.height))}>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', gap: GAP }}>
-        {Array.from({ length: rows }, (_, row) => (
-          <View key={row} style={{ flexDirection: 'row', gap: GAP, alignItems: 'center' }}>
-            {TILES.slice(row * 3, row * 3 + 3).map((tile, i) => (
-              <Tile key={tile.icon} {...tile} index={row * 3 + i} height={i === 1 ? height : Math.round(height * 0.88)} />
-            ))}
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** Étape 1 (comme Leboncoin) : l'e-mail décide connexion ou inscription. Tout tient sur un écran, sans défilement. */
-export default function AuthEmail() {
-  const { t, lang } = useT();
+/**
+ * Étape 1 : le numéro de téléphone décide connexion (code secret) ou création de compte (preuve par WhatsApp).
+ * L'e-mail reste une option, en bas de l'écran. Tout tient sur un écran, sans défilement.
+ */
+export default function AuthPhone() {
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const kbOpen = useKeyboardVisible();
   const { redirect } = useLocalSearchParams<{ redirect?: string }>();
   const countries = useResidenceCountries();
   const here = usePrefs((s) => s.countryCode);
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [codeLoading, setCodeLoading] = useState(false);
-  const [pickCountry, setPickCountry] = useState(false);
-  const chosen = useRef(false);
-  const valid = /^\S+@\S+\.\S+$/.test(email.trim());
   const country = countries.data?.find((c) => c.code === here);
-
-  // pays où se trouve la personne : lu sur le GPS uniquement si elle l'a déjà autorisé (aucune demande ici)
-  useEffect(() => {
-    const list = countries.data;
-    if (!list) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        if (!(await Location.getForegroundPermissionsAsync()).granted) return;
-        const position = await Location.getLastKnownPositionAsync({ maxAge: 3_600_000 });
-        if (!position) return;
-        const code = (await Location.reverseGeocodeAsync(position.coords))[0]?.isoCountryCode;
-        if (!cancelled && !chosen.current && code && list.some((c) => c.code === code)) usePrefs.getState().set({ countryCode: code });
-      } catch {
-        // pas de géocodage (web, téléphone sans service) : le choix manuel reste disponible
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [countries.data]);
+  const digits = phone.replace(/\D/g, '').length;
+  const valid = Boolean(country) && digits >= 8;
 
   const submit = async () => {
-    if (!valid) return;
+    if (!country || !valid || loading) return;
     setLoading(true);
     try {
-      const res = await Auth.checkEmail(email.trim());
-      const params = { email: email.trim().toLowerCase(), redirect: redirect ?? '' };
-      router.push({ pathname: res.exists ? '/auth/login' : '/auth/register', params });
+      const number = phone.trim();
+      const res = await PhoneAuth.check(country.code, number);
+      const params = { countryCode: country.code, phone: number, redirect: redirect ?? '' };
+      if (res.exists && res.hasPin) router.push({ pathname: '/auth/pin', params });
+      // compte sans code secret (créé avec l'e-mail) : le numéro est prouvé par WhatsApp, puis le code choisi
+      else router.push({ pathname: '/auth/phone-verify', params: { ...params, purpose: res.exists ? 'RESET' : 'SIGNUP', noPin: res.exists ? '1' : '' } });
     } catch (e) {
       toast.error(errorMessage(e, t('common.networkError')));
     } finally {
       setLoading(false);
-    }
-  };
-
-  /** Sans mot de passe : un code à 6 chiffres part par e-mail ; compte créé automatiquement si l'adresse est nouvelle (pays et numéro demandés juste après). */
-  const sendCode = async () => {
-    if (!valid || codeLoading) return;
-    setCodeLoading(true);
-    try {
-      const res = await Auth.loginCodeRequest(email.trim(), lang);
-      router.push({ pathname: '/auth/code', params: { email: email.trim().toLowerCase(), redirect: redirect ?? '', wait: String(res.resendSeconds) } });
-    } catch (e) {
-      toast.error(errorMessage(e, t('common.networkError')));
-    } finally {
-      setCodeLoading(false);
     }
   };
 
@@ -142,68 +59,56 @@ export default function AuthEmail() {
         bounces={false}
         contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 6, paddingBottom: (kbOpen ? 0 : insets.bottom) + 12, paddingHorizontal: 20, gap: 10 }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <IconButton icon="close" size={40} onPress={() => router.back()} accessibilityLabel={t('common.close')} />
-          <PressableScale onPress={() => setPickCountry(true)} haptic accessibilityRole="button" accessibilityLabel={t('country.choose')} style={{ flexShrink: 1 }}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.white }, shadow.soft]}>
-              <AppText variant="smallStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {country ? `${country.flag ?? ''} ${t('country.iAmIn', { at: inCountry(country.code, country.name, lang) })}` : t('country.pick')}
-              </AppText>
-              <MaterialCommunityIcons name="chevron-down" size={18} color={colors.ink} />
-            </View>
-          </PressableScale>
-        </View>
+        <AuthTopBar onBack={() => router.back()} />
 
         <Showcase />
 
         <Animated.View entering={FadeInDown.delay(200).springify()} style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Logo size={44} />
-            <AppText variant="h2" style={{ flex: 1, fontSize: 19, lineHeight: 24 }}>{t('auth.welcomeTitle')}</AppText>
+            <View style={{ flex: 1 }}>
+              <AppText variant="h2" style={{ fontSize: 19, lineHeight: 24 }}>{t('pinAuth.welcomeTitle')}</AppText>
+              <AppText variant="small">{t('pinAuth.welcomeBody')}</AppText>
+            </View>
           </View>
-          <Input
-            compact
-            placeholder={`${t('auth.email')} *`}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            value={email}
-            onChangeText={setEmail}
-            onSubmitEditing={submit}
-            returnKeyType="next"
-          />
-          <Button compact label={t('common.continue')} onPress={submit} loading={loading} disabled={!valid || codeLoading} />
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ height: 48, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+              <AppText style={{ fontSize: 18, lineHeight: 24 }}>{country?.flag ?? '🌍'}</AppText>
+              <AppText variant="bodyStrong">{country?.dialCode ?? '+'}</AppText>
+            </View>
+            <View style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1.5, borderColor: focused ? colors.primary : colors.borderStrong, backgroundColor: colors.white }}>
+              <MaterialCommunityIcons name="phone-outline" size={22} color={focused ? colors.primary : colors.muted} />
+              <TextInput
+                value={phone}
+                onChangeText={setPhone}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                onSubmitEditing={submit}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                returnKeyType="go"
+                maxLength={20}
+                placeholder={t('pinAuth.phonePlaceholder')}
+                placeholderTextColor={colors.muted}
+                accessibilityLabel={t('pinAuth.phone')}
+                style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.inkStrong, paddingVertical: 0 }}
+              />
+            </View>
+          </View>
+
+          <Button compact icon="whatsapp" label={t('common.continue')} onPress={submit} loading={loading} disabled={!valid} />
+          <AppText variant="caption" center>{t('pinAuth.whatsappHint')}</AppText>
+
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
             <AppText variant="small">{t('auth.orContinueWith')}</AppText>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
           </View>
-          <Button compact variant="secondary" icon="email-fast-outline" label={t('auth.emailCode')} onPress={sendCode} loading={codeLoading} disabled={!valid || loading} />
+          <Button compact variant="secondary" icon="email-outline" label={t('pinAuth.useEmail')} onPress={() => router.push({ pathname: '/auth/email', params: { redirect: redirect ?? '' } })} disabled={loading} />
         </Animated.View>
       </ScrollView>
-
-      <Sheet visible={pickCountry} onClose={() => setPickCountry(false)} title={t('country.choose')}>
-        <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, paddingHorizontal: 16 }}>
-          {(countries.data ?? []).map((c) => (
-            <PressableScale
-              key={c.code}
-              scaleTo={0.98}
-              accessibilityRole="button"
-              onPress={() => {
-                chosen.current = true;
-                usePrefs.getState().set({ countryCode: c.code });
-                setPickCountry(false);
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <AppText variant="h2">{c.flag}</AppText>
-                <AppText variant="bodyStrong" style={{ flex: 1 }}>{c.name}</AppText>
-                {c.code === here ? <MaterialCommunityIcons name="check-circle" size={22} color={colors.primary} /> : null}
-              </View>
-            </PressableScale>
-          ))}
-        </View>
-      </Sheet>
     </KeyboardAvoidingView>
   );
 }

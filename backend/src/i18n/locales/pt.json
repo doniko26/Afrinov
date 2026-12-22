@@ -37,7 +37,15 @@
       "phoneRequired": "Indique o seu número de telefone",
       "phoneCountry": "Introduza um número válido do seu país (indicativo {dialCode})",
       "phoneVerificationUnavailable": "A verificação por WhatsApp não está disponível de momento",
-      "whatsappSendFailed": "A mensagem WhatsApp não foi enviada. Verifique se este número tem WhatsApp e tente novamente."
+      "whatsappSendFailed": "A mensagem WhatsApp não foi enviada. Verifique se este número tem WhatsApp e tente novamente.",
+      "invalidPin": "Número ou código secreto incorreto",
+      "pinInvalid": "O código secreto deve ter exatamente 6 dígitos",
+      "pinWeak": "Este código é demasiado fácil de adivinhar (000000, 123456, 121212…). Escolha outro.",
+      "wrongPin": "Código secreto atual incorreto",
+      "challengeInvalid": "A confirmação do número expirou. Recomece desde o início.",
+      "accountNotFound": "Nenhuma conta está associada a este número",
+      "emailAlready": "Esta conta já tem um endereço de e-mail",
+      "emailInvalid": "Endereço de e-mail inválido"
     },
     "user": {
       "notFound": "Utilizador não encontrado",
@@ -770,6 +778,8 @@
     "wrongNumber": "Este código foi pedido para o {phone}, mas está a escrever de outro número. Volte à aplicação: poderá escolher este.",
     "expired": "Este código já não é válido. Volte ao Occa’Z Market e toque em «Abrir WhatsApp».",
     "shareContact": "Para confirmar, toque no botão abaixo e partilhe o seu número.",
-    "taken": "Este número já está confirmado noutra conta Occa’Z Market. Escreva para {support}."
+    "taken": "Este número já está confirmado noutra conta Occa’Z Market. Escreva para {support}.",
+    "signupVerified": "✅ Número confirmado. Volte ao Occa’Z Market para escolher o seu código secreto e concluir a criação da conta.",
+    "resetVerified": "✅ Número confirmado. Volte ao Occa’Z Market para escolher o seu novo código secreto.\n\nNão pediu nada? Ignore esta mensagem: o seu código atual continua válido. Ajuda: {support}."
   }
 }

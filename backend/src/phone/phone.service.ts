@@ -15,17 +15,13 @@ import { SettingsService } from '../settings/settings.service';
 import { UsersService } from '../users/users.service';
 import { WhatsappService } from '../whatsapp/whatsapp.service';
 import type { StartPhoneVerificationDto } from './dto';
+import { PhoneChallengeService, type Sender } from './phone-challenge.service';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I
 const CODE_IN_MESSAGE = /\bARD[-\s]?([A-HJ-NP-Z2-9]{6})\b/i;
 const HOUR = 3_600_000;
 /** Envois payants par compte et par numéro sur 24 h : protège la facture. */
 const PAID_PER_DAY = 5;
-
-interface Sender {
-  phone?: string; // chiffres, avec indicatif
-  senderId?: string; // identifiant WhatsApp (toujours présent, même sans numéro)
-}
 
 @Injectable()
 export class PhoneService {
@@ -41,6 +37,7 @@ export class PhoneService {
     private readonly access: AccessControlService,
     private readonly audit: AuditService,
     private readonly i18n: I18nService,
+    private readonly challenges: PhoneChallengeService,
     config: ConfigService,
   ) {
     this.pepper = config.get<string>('tokenPepper') ?? '';
@@ -164,6 +161,8 @@ export class PhoneService {
       where: { codeHash: hashToken(`ARD-${match[1].toUpperCase()}`, this.pepper), channel: 'user_sends' },
     });
     if (v?.verifiedAt) return; // message rejoué par WhatsApp
+    // pas un compte existant : peut-être quelqu'un qui crée son compte ou refait son code secret avec ce numéro
+    if (!v && (await this.challenges.onCode(sender, `ARD-${match[1].toUpperCase()}`))) return;
     if (!v || v.expiresAt < new Date()) {
       await this.whatsapp.reply(sender, this.i18n.t('whatsapp.expired'));
       return;
@@ -183,6 +182,7 @@ export class PhoneService {
       orderBy: { createdAt: 'desc' },
     });
     if (v) await this.check(v, sender, shared);
+    else await this.challenges.onContact(sender, shared);
   }
 
   /** Compare le numéro vu par WhatsApp au numéro saisi, puis répond. */

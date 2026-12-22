@@ -1,5 +1,6 @@
 import type { Prisma, User } from '@prisma/client';
 import { maskPhone } from '../common/utils/text.util';
+import { realEmail } from '../common/utils/pin.util';
 import { computeTrust } from '../trust/trust.logic';
 
 export const USER_PUBLIC_SELECT = {
@@ -63,8 +64,12 @@ type PrivateUser = User & {
 export function toPrivateUser(u: PrivateUser) {
   return {
     id: u.id,
-    email: u.email,
-    emailVerified: Boolean(u.emailVerifiedAt),
+    // compte créé avec le seul numéro : pas d'e-mail (l'adresse interne de remplacement ne sort jamais)
+    email: realEmail(u.email),
+    hasEmail: Boolean(realEmail(u.email)),
+    // sans e-mail, le numéro vérifié par WhatsApp tient lieu de confirmation : l'application n'a pas d'adresse à faire confirmer
+    emailVerified: Boolean(u.emailVerifiedAt) || (!realEmail(u.email) && Boolean(u.phoneVerifiedAt)),
+    hasPin: Boolean(u.pinHash),
     phone: u.phone,
     phoneMasked: maskPhone(u.phone),
     phoneVerified: Boolean(u.phoneVerifiedAt),

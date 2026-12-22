@@ -8,6 +8,9 @@ import type {
   AdBanner, AdPlacement, BillingConfig, MyAd, PaymentInit, PaymentState, PromoQuote, ReferralInfo, SellerStats, BusinessDocType, Entitlements, IdentityDocType, MySubscription, SubscriptionPlan, VerificationInfo, MyProResponse, ProAvailability, ProCard, ProDetail, ProInboxItem, ProListParams, ProPhotoItem, ProProfileInput, ProRequestDetail, ProRequestInput, ProRequestSummary, TradeGroup,
   PhoneSession,
   PhoneStatus,
+  PhoneChallenge,
+  PhoneChallengeStatus,
+  PhoneCheck,
 } from './types';
 
 export interface PayOptions { online?: boolean; promoCode?: string; useCredit?: boolean }
@@ -83,6 +86,25 @@ export const Auth = {
   resendEmail: () => api<{ sent?: boolean; alreadyVerified?: boolean }>('/auth/email/resend', { body: {} }),
   forgot: (email: string) => api<{ sent: boolean }>('/auth/password/forgot', { body: { email }, auth: false }),
   reset: (email: string, code: string, password: string) => api<{ success: boolean }>('/auth/password/reset', { body: { email, code, password }, auth: false }),
+};
+
+/** Connexion par numéro + code secret à 6 chiffres (numéro prouvé par WhatsApp), et e-mail facultatif. */
+export const PhoneAuth = {
+  check: (countryCode: string, phone: string) => api<PhoneCheck>('/auth/phone-login/check', { body: { countryCode, phone }, auth: false }),
+  /** Preuve du numéro par WhatsApp : SIGNUP = création du compte, RESET = nouveau code secret. */
+  challenge: (countryCode: string, phone: string, purpose: 'SIGNUP' | 'RESET', locale: string) =>
+    api<PhoneChallenge>('/auth/phone-login/challenge', { body: { countryCode, phone, purpose, locale }, auth: false }),
+  status: (id: string) => api<PhoneChallengeStatus>(`/auth/phone-login/challenge/${id}`, { auth: false }),
+  confirm: (id: string, code: string) => api<{ status: 'verified' }>(`/auth/phone-login/challenge/${id}/confirm`, { body: { code }, auth: false }),
+  useSenderNumber: (id: string) => api<{ status: 'verified' }>(`/auth/phone-login/challenge/${id}/use-sender-number`, { method: 'POST', auth: false }),
+  register: (body: { challengeId: string; pin: string; displayName: string; accountType: 'PERSONAL' | 'PROFESSIONAL'; locale: string }) =>
+    api<AuthResult>('/auth/phone-login/register', { body, auth: false }),
+  login: (countryCode: string, phone: string, pin: string) => api<AuthResult>('/auth/phone-login/login', { body: { countryCode, phone, pin }, auth: false }),
+  reset: (challengeId: string, pin: string) => api<AuthResult>('/auth/phone-login/reset', { body: { challengeId, pin }, auth: false }),
+  /** Compte connecté : définir ou changer son code secret (l'ancien est exigé s'il existe). */
+  setPin: (pin: string, currentPin?: string) => api<{ success: boolean; user: Me }>('/auth/pin', { body: { pin, ...(currentPin ? { currentPin } : {}) } }),
+  addEmail: (email: string) => api<{ sent: boolean; resendSeconds: number; ttlMinutes: number }>('/auth/email/add', { body: { email } }),
+  confirmEmail: (email: string, code: string) => api<{ verified: boolean; user: Me }>('/auth/email/confirm', { body: { email, code } }),
 };
 
 /** Numéro de téléphone prouvé par WhatsApp. */

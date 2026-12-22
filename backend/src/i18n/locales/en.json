@@ -37,7 +37,15 @@
       "phoneRequired": "Enter your phone number",
       "phoneCountry": "Enter a valid number from your country (code {dialCode})",
       "phoneVerificationUnavailable": "WhatsApp verification is not available right now",
-      "whatsappSendFailed": "The WhatsApp message was not sent. Check that this number has WhatsApp, then try again."
+      "whatsappSendFailed": "The WhatsApp message was not sent. Check that this number has WhatsApp, then try again.",
+      "invalidPin": "Wrong number or secret code",
+      "pinInvalid": "The secret code must be exactly 6 digits",
+      "pinWeak": "That code is too easy to guess (000000, 123456, 121212…). Please pick another one.",
+      "wrongPin": "Current secret code is incorrect",
+      "challengeInvalid": "The number confirmation has expired. Please start again.",
+      "accountNotFound": "No account is linked to this number",
+      "emailAlready": "This account already has an e-mail address",
+      "emailInvalid": "Invalid e-mail address"
     },
     "user": {
       "notFound": "User not found",
@@ -770,6 +778,8 @@
     "wrongNumber": "This code was requested for {phone}, but you are writing from another number. Go back to the app: you can choose this one.",
     "expired": "This code is no longer valid. Go back to Occa’Z Market and tap “Open WhatsApp”.",
     "shareContact": "To confirm, tap the button below and share your number.",
-    "taken": "This number is already confirmed on another Occa’Z Market account. Write to {support}."
+    "taken": "This number is already confirmed on another Occa’Z Market account. Write to {support}.",
+    "signupVerified": "✅ Number confirmed. Go back to Occa’Z Market to choose your secret code and finish creating your account.",
+    "resetVerified": "✅ Number confirmed. Go back to Occa’Z Market to choose your new secret code.\n\nDidn’t ask for this? Ignore this message: your current code stays valid. Need help: {support}."
   }
 }

@@ -440,6 +440,7 @@ model User {
   phoneVerifiedAt       DateTime?
   whatsappNumber        String?
   passwordHash          String?
+  pinHash               String? // code secret à 6 chiffres (connexion par téléphone), haché argon2id
   googleId              String?            @unique
   firstName             String?
   lastName              String?
@@ -624,6 +625,28 @@ model PhoneVerification {
   createdAt     DateTime  @default(now())
 
   @@index([userId, createdAt])
+  @@index([codeHash])
+  @@index([senderId])
+}
+
+/// Preuve d'un numéro par WhatsApp AVANT d'avoir un compte (création du compte ou nouveau code secret)
+model PhoneChallenge {
+  id            String    @id @default(cuid())
+  purpose       String    // SIGNUP | RESET
+  phone         String    // numéro saisi (E.164)
+  countryCode   String    @db.VarChar(2)
+  channel       String    // user_sends | business_sends
+  codeHash      String    // code que l'utilisateur envoie (vide si c'est nous qui l'envoyons)
+  senderId      String?   // identifiant WhatsApp quand le numéro n'est pas transmis (nom d'utilisateur)
+  mismatchPhone String?   // numéro réellement vu par WhatsApp s'il diffère
+  locale        String    @default("fr") @db.VarChar(2)
+  ip            String?
+  expiresAt     DateTime
+  verifiedAt    DateTime?
+  consumedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([phone, createdAt])
   @@index([codeHash])
   @@index([senderId])
 }

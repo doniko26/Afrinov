@@ -84,7 +84,7 @@ export class AdminUsersService {
       this.prisma.auditLog.findMany({ where: { OR: [{ entityId: id }, { actorId: id }] }, orderBy: { createdAt: 'desc' }, take: 30 }),
       this.prisma.session.count({ where: { userId: id, revokedAt: null, expiresAt: { gt: new Date() } } }),
     ]);
-    const { passwordHash, ...safe } = user;
+    const { passwordHash, pinHash, ...safe } = user;
     return {
       ...safe,
       hasPassword: Boolean(passwordHash),

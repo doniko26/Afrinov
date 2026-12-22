@@ -37,7 +37,15 @@
       "phoneRequired": "Indiquez votre numéro de téléphone",
       "phoneCountry": "Entrez un numéro valide de votre pays (indicatif {dialCode})",
       "phoneVerificationUnavailable": "La vérification par WhatsApp n'est pas disponible pour le moment",
-      "whatsappSendFailed": "Le message WhatsApp n'est pas parti. Vérifiez que ce numéro a WhatsApp, puis réessayez."
+      "whatsappSendFailed": "Le message WhatsApp n'est pas parti. Vérifiez que ce numéro a WhatsApp, puis réessayez.",
+      "invalidPin": "Numéro ou code secret incorrect",
+      "pinInvalid": "Le code secret doit comporter exactement 6 chiffres",
+      "pinWeak": "Ce code est trop facile à deviner (000000, 123456, 121212…). Choisissez-en un autre.",
+      "wrongPin": "Code secret actuel incorrect",
+      "challengeInvalid": "La confirmation du numéro a expiré. Recommencez depuis le début.",
+      "accountNotFound": "Aucun compte n'est associé à ce numéro",
+      "emailAlready": "Ce compte a déjà une adresse e-mail",
+      "emailInvalid": "Adresse e-mail invalide"
     },
     "user": {
       "notFound": "Utilisateur introuvable",
@@ -770,6 +778,8 @@
     "wrongNumber": "Ce code a été demandé pour le {phone}, mais vous écrivez depuis un autre numéro. Retournez dans l’application : vous pourrez choisir celui-ci.",
     "expired": "Ce code n’est plus valable. Retournez dans Occa’Z Market et touchez « Ouvrir WhatsApp ».",
     "shareContact": "Pour confirmer, touchez le bouton ci-dessous et partagez votre numéro.",
-    "taken": "Ce numéro est déjà confirmé sur un autre compte Occa’Z Market. Écrivez à {support}."
+    "taken": "Ce numéro est déjà confirmé sur un autre compte Occa’Z Market. Écrivez à {support}.",
+    "signupVerified": "✅ Numéro confirmé. Retournez dans Occa’Z Market pour choisir votre code secret et finir la création de votre compte.",
+    "resetVerified": "✅ Numéro confirmé. Retournez dans Occa’Z Market pour choisir votre nouveau code secret.\n\nVous n’avez rien demandé ? Ignorez ce message : votre code actuel reste valable. Besoin d’aide : {support}."
   }
 }
