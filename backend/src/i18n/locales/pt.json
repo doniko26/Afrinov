@@ -70,6 +70,7 @@
       "ownListing": "Não pode fazer isto no seu próprio anúncio",
       "bannedContent": "O seu anúncio contém termos proibidos",
       "invalidStatus": "Ação impossível no estado atual do anúncio",
+      "remindAlready": "Este vendedor já foi lembrado hoje sobre este anúncio",
       "cityInvalid": "Cidade inválida",
       "currencyInvalid": "Moeda não suportada",
       "phoneHidden": "O vendedor prefere ser contactado por mensagem"
@@ -567,6 +568,18 @@
       "draft": {
         "title": "Termine o seu anúncio",
         "body": "O seu rascunho «{listing}» só precisa de alguns detalhes para ser publicado."
+      },
+      "draftPhotos": {
+        "title": "Adicione uma foto ao seu anúncio",
+        "body": "Falta(m) {count} foto(s) em “{listing}” para o publicar. Adicione-a e toque em Publicar."
+      },
+      "draftPrice": {
+        "title": "Indique o preço do seu anúncio",
+        "body": "“{listing}” ainda não tem preço. Preencha-o e toque em Publicar."
+      },
+      "draftAttr": {
+        "title": "Falta preencher um campo",
+        "body": "“{listing}”: o campo “{attr}” é obrigatório. Preencha-o e toque em Publicar."
       },
       "trialEnding": {
         "title": "O seu teste Pro está a terminar",

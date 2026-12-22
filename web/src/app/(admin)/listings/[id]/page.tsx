@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, BadgeCheck, Check, Eye, Flag, Heart, ImageIco
 import { useParams, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
 import { Avatar, Badge, Button, Card, ConfirmDialog, ErrorState, ReasonDialog, StatusBadge, cn } from '@/components/ui';
+import { DraftNotice } from '@/components/draft-notice';
 import { useT } from '@/i18n';
 import { ApiError, api, assetUrl } from '@/lib/api';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
@@ -255,6 +256,12 @@ export default function ListingDetailPage() {
               </div>
             </div>
           </Card>
+
+          {l.status === 'DRAFT' ? (
+            <div className="overflow-hidden rounded-[22px] border border-warning/25">
+              <DraftNotice listingId={l.id} issues={mod.draftIssues ?? []} canRemind={canModerate} className="!border-t-0" />
+            </div>
+          ) : null}
 
           {mod.rejectionReason || mod.reportCount > 0 || (mod.flagReasons?.length ?? 0) > 0 ? (
             <Section title={t('listings.moderation')} icon={<ShieldAlert className="size-4" />} delay={60}>

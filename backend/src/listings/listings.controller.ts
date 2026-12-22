@@ -271,6 +271,12 @@ export class ListingsAdminController {
   }
 
   @RequirePermissions(PERMISSIONS.LISTINGS_MODERATE)
+  @Post(':id/remind-draft')
+  remindDraft(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.listings.remindDraft(user, id);
+  }
+
+  @RequirePermissions(PERMISSIONS.LISTINGS_MODERATE)
   @Post(':id/approve')
   approve(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.listings.moderate(user, id, 'approve');

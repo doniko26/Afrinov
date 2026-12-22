@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { Avatar, Badge, Button, EmptyState, ErrorState, FilterSelect, FilterToggle, ListSkeleton, PageHeader, Pagination, SearchField, StatusBadge, Toolbar, cn } from '@/components/ui';
+import { DraftNotice } from '@/components/draft-notice';
 import { useT } from '@/i18n';
 import { api, assetUrl } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -76,6 +77,7 @@ function ListingCard({ l, index, lang, busy, canApprove, onApprove }: { l: Admin
           <Button small loading={busy} icon={<Check className="size-4" />} onClick={onApprove} className="relative z-20 !h-8 shrink-0 !px-3">{t('listings.approve')}</Button>
         ) : null}
       </div>
+      {l.status === 'DRAFT' ? <DraftNotice listingId={l.id} issues={l.draftIssues ?? []} canRemind={canApprove} /> : null}
       {l.rejectionReason ? <div className="relative border-t border-danger/20 bg-danger-soft px-4 py-2 text-xs font-semibold text-danger-dark">{t('listings.rejection', { reason: l.rejectionReason })}</div> : null}
     </article>
   );

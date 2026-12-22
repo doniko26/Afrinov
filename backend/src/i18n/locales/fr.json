@@ -70,6 +70,7 @@
       "ownListing": "Vous ne pouvez pas faire cela sur votre propre annonce",
       "bannedContent": "Votre annonce contient des termes interdits",
       "invalidStatus": "Action impossible dans l'état actuel de l'annonce",
+      "remindAlready": "Vous avez déjà été relancé aujourd'hui pour cette annonce",
       "cityInvalid": "Ville invalide",
       "currencyInvalid": "Devise non prise en charge",
       "phoneHidden": "Le vendeur préfère être contacté par message"
@@ -567,6 +568,18 @@
       "draft": {
         "title": "Terminez votre annonce",
         "body": "Votre brouillon « {listing} » n'attend plus que quelques détails pour être publié."
+      },
+      "draftPhotos": {
+        "title": "Ajoutez une photo à votre annonce",
+        "body": "Il manque {count} photo(s) à « {listing} » pour pouvoir la publier. Ajoutez-la puis appuyez sur Publier."
+      },
+      "draftPrice": {
+        "title": "Indiquez le prix de votre annonce",
+        "body": "« {listing} » n’a pas encore de prix. Renseignez-le puis appuyez sur Publier."
+      },
+      "draftAttr": {
+        "title": "Un champ est à compléter",
+        "body": "« {listing} » : le champ « {attr} » est obligatoire. Complétez-le puis appuyez sur Publier."
       },
       "trialEnding": {
         "title": "Votre essai Pro se termine",

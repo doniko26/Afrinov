@@ -70,6 +70,7 @@
       "ownListing": "You cannot do this on your own listing",
       "bannedContent": "Your listing contains forbidden terms",
       "invalidStatus": "Action not possible in the listing's current state",
+      "remindAlready": "This seller was already reminded today about this listing",
       "cityInvalid": "Invalid city",
       "currencyInvalid": "Unsupported currency",
       "phoneHidden": "The seller prefers to be contacted by message"
@@ -567,6 +568,18 @@
       "draft": {
         "title": "Finish your listing",
         "body": "Your draft “{listing}” only needs a few details to go live."
+      },
+      "draftPhotos": {
+        "title": "Add a photo to your listing",
+        "body": "“{listing}” needs {count} more photo(s) before it can be published. Add it, then tap Publish."
+      },
+      "draftPrice": {
+        "title": "Set a price for your listing",
+        "body": "“{listing}” has no price yet. Add it, then tap Publish."
+      },
+      "draftAttr": {
+        "title": "One field is left to fill in",
+        "body": "“{listing}”: the “{attr}” field is required. Fill it in, then tap Publish."
       },
       "trialEnding": {
         "title": "Your Pro trial is ending",

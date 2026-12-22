@@ -244,6 +244,9 @@ export interface AdRow {
   owner?: { id: string; displayName: string; email: string } | null;
 }
 
+/** Ce qui empêche un brouillon d'être publié. */
+export type DraftIssue = { code: 'photos'; count: number } | { code: 'price' } | { code: 'attribute'; attr: string };
+
 export interface AdminListing {
   id: string;
   reference: string;
@@ -260,6 +263,7 @@ export interface AdminListing {
   isFlagged: boolean;
   reportCount: number;
   rejectionReason: string | null;
+  draftIssues?: DraftIssue[];
   createdAt?: string;
 }
 
@@ -302,7 +306,7 @@ export interface AdminListingDetail {
   deliveryAvailable: boolean;
   badges: { featured: boolean; urgent: boolean };
   stats: { views: number; favorites: number; contacts?: number };
-  moderation: { rejectionReason: string | null; isFlagged: boolean; flagReasons?: string[]; reportCount: number; openReports: number };
+  moderation: { rejectionReason: string | null; isFlagged: boolean; flagReasons?: string[]; reportCount: number; openReports: number; draftIssues?: DraftIssue[] };
   publishedAt: string | null;
   updatedAt: string | null;
   expiresAt: string | null;

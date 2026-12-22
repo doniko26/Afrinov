@@ -3,6 +3,7 @@ import { ListingStatus, NotificationType, Prisma, SubscriptionStatus, UserStatus
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { draftIssues, draftNudgeKey } from '../listings/draft-issues';
 
 /** Numéro de semaine ISO (« 2026-W49 ») : clé de dédoublonnage du bilan hebdomadaire. */
 export function isoWeek(d: Date): string {
@@ -100,13 +101,27 @@ export class NudgesService {
   private async staleDraft(): Promise<number> {
     const rows = await this.prisma.listing.findMany({
       where: { status: ListingStatus.DRAFT, deletedAt: null, updatedAt: { lt: new Date(Date.now() - 2 * 86_400_000), gt: new Date(Date.now() - 14 * 86_400_000) } },
-      select: { id: true, sellerId: true, title: true },
+      select: {
+        id: true, sellerId: true, title: true, type: true, priceAmount: true, priceUnit: true,
+        category: { select: { minImages: true, priceRequired: true } },
+        _count: { select: { images: true } },
+      },
       take: 500,
     });
     let n = 0;
     for (const l of rows) {
       if (!(await this.claim(l.sellerId, 'staleDraft', l.id))) continue;
-      await this.notifications.notify({ userId: l.sellerId, type: NotificationType.LISTING, key: 'nudge.draft', params: { listing: l.title || '—' }, data: { listingId: l.id } });
+      // on dit au vendeur ce qui manque (photo, prix…) plutôt qu'un message générique
+      const issues = draftIssues({
+        type: l.type,
+        imagesCount: l._count.images,
+        minImages: l.category.minImages,
+        priceRequired: l.category.priceRequired,
+        priceAmount: l.priceAmount === null ? null : Number(l.priceAmount),
+        priceUnit: l.priceUnit,
+      });
+      const { key, params } = draftNudgeKey(issues);
+      await this.notifications.notify({ userId: l.sellerId, type: NotificationType.LISTING, key, params: { listing: l.title || '—', ...params }, data: { listingId: l.id } });
       n++;
     }
     return n;

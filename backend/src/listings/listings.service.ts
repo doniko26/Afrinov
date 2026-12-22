@@ -15,11 +15,12 @@ import { AuditService } from '../audit/audit.service';
 import { StatsService } from '../stats/stats.service';
 import { E } from '../common/errors';
 import { humanReference } from '../common/utils/crypto.util';
-import { normalizePhone } from '../common/utils/text.util';
+import { localize, normalizePhone } from '../common/utils/text.util';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
 import type { AuthUser, Lang } from '../common/types';
 import { PacksService } from '../packs/packs.service';
 import { canModerateListings } from './listing.permissions';
+import { draftIssues, draftNudgeKey, type DraftIssue } from './draft-issues';
 import { LISTING_CARD_INCLUDE, LISTING_DETAIL_INCLUDE, ListingPresenter } from './listing.presenter';
 import { ListingsSearchService } from './listings-search.service';
 import { SavedSearchesService } from './saved-searches.service';
@@ -572,8 +573,61 @@ export class ListingsService {
     return {
       ...detail,
       isOwner: false,
-      moderation: { rejectionReason: listing.rejectionReason, isFlagged: listing.isFlagged, flagReasons: listing.flagReasons, reportCount, openReports },
+      moderation: {
+        rejectionReason: listing.rejectionReason,
+        isFlagged: listing.isFlagged,
+        flagReasons: listing.flagReasons,
+        reportCount,
+        openReports,
+        ...(listing.status === ListingStatus.DRAFT ? { draftIssues: await this.draftIssuesOf(listing, listing.images.length, lang) } : {}),
+      },
     };
+  }
+
+  /** Ce qui manque encore à un brouillon pour pouvoir être publié (vide : le vendeur n'a simplement pas appuyé sur « Publier »). */
+  private async draftIssuesOf(
+    l: { categoryId: string; type: ListingType; priceAmount: Prisma.Decimal | number | null; priceUnit: PriceUnit | null; attributes: Prisma.JsonValue },
+    imagesCount: number,
+    lang: Lang,
+  ): Promise<DraftIssue[]> {
+    const cat = await this.categories.getById(l.categoryId).catch(() => null);
+    if (!cat) return [];
+    const defs = await this.categories.attributesFor(cat.id);
+    return draftIssues({
+      type: l.type,
+      imagesCount,
+      minImages: cat.minImages,
+      priceRequired: cat.priceRequired,
+      priceAmount: l.priceAmount === null ? null : Number(l.priceAmount),
+      priceUnit: l.priceUnit,
+      requiredAttributes: defs.filter((d) => d.isRequired).map((d) => ({ key: d.key, label: localize(d.label, lang) })),
+      attributes: (l.attributes as Record<string, unknown> | null) ?? {},
+    });
+  }
+
+  /** Relance manuelle d'un brouillon par le staff : le vendeur reçoit ce qu'il lui reste à faire. Une seule fois par jour et par annonce. */
+  async remindDraft(actor: AuthUser, id: string) {
+    const listing = await this.prisma.listing.findFirst({ where: { id, deletedAt: null }, include: { _count: { select: { images: true } } } });
+    if (!listing) throw E.notFound('errors.listing.notFound');
+    if (listing.status !== ListingStatus.DRAFT) throw E.badRequest('errors.listing.invalidStatus');
+    const seller = await this.prisma.user.findUnique({ where: { id: listing.sellerId }, select: { locale: true } });
+    const issues = await this.draftIssuesOf(listing, listing._count.images, (seller?.locale as Lang) ?? 'fr');
+    try {
+      await this.prisma.nudgeLog.create({ data: { userId: listing.sellerId, kind: 'draftRemind', key: `${id}:${new Date().toISOString().slice(0, 10)}` } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw E.badRequest('errors.listing.remindAlready');
+      throw e;
+    }
+    const { key, params } = draftNudgeKey(issues);
+    await this.notifications.notify({
+      userId: listing.sellerId,
+      type: NotificationType.LISTING,
+      key,
+      params: { listing: listing.title || '—', ...params },
+      data: { listingId: id },
+    });
+    await this.audit.log({ actorId: actor.id, action: 'listing.remindDraft', entityType: 'Listing', entityId: id, metadata: { issues: issues.map((x) => x.code) } });
+    return { sent: true, issues };
   }
 
   async adminList(q: { status?: ListingStatus; flagged?: boolean; q?: string; sellerId?: string; countryCode?: string; page: number; limit: number }, lang: Lang) {
@@ -592,7 +646,15 @@ export class ListingsService {
       this.prisma.listing.count({ where }),
     ]);
     const cards = await this.presenter.cards(rows, { lang });
-    const items = cards.map((c, i) => ({ ...c, isFlagged: rows[i].isFlagged, reportCount: rows[i].reportCount, rejectionReason: rows[i].rejectionReason }));
+    const items = await Promise.all(
+      cards.map(async (c, i) => ({
+        ...c,
+        isFlagged: rows[i].isFlagged,
+        reportCount: rows[i].reportCount,
+        rejectionReason: rows[i].rejectionReason,
+        ...(rows[i].status === ListingStatus.DRAFT ? { draftIssues: await this.draftIssuesOf(rows[i], rows[i]._count.images, lang) } : {}),
+      })),
+    );
     return paginate(items, total, q.page, q.limit);
   }
 
