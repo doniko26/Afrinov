@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/public-api';
 
 /**
+ * [22/12/2026] v7 — « /.well-known/ » (liens d'application Android) est ouvert.
  * [21/12/2026] v6 — « /installer » (page « Installer l'application ») est ouvert.
  * [19/12/2026] v5 — « /icon.png », « /apple-icon.png » et « /brand/ » (icône du site et image de partage) sont ouverts : Google doit pouvoir les télécharger.
  * [18/12/2026] v4 — « /boutique/ » (boutiques professionnelles publiques) est ouvert.
@@ -12,7 +13,7 @@ import { SITE_URL } from '@/lib/public-api';
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: '*', allow: ['/$', '/a/', '/c/', '/v/', '/boutique/', '/installer', '/terms', '/privacy', '/sitemap.xml', '/_next/', '/icon.svg', '/icon.png', '/apple-icon.png', '/icons/', '/brand/', '/favicon.ico'], disallow: ['/'] }],
+    rules: [{ userAgent: '*', allow: ['/$', '/.well-known/', '/a/', '/c/', '/v/', '/boutique/', '/installer', '/terms', '/privacy', '/sitemap.xml', '/_next/', '/icon.svg', '/icon.png', '/apple-icon.png', '/icons/', '/brand/', '/favicon.ico'], disallow: ['/'] }],
     sitemap: SITE_URL ? `${SITE_URL}/sitemap.xml` : undefined,
   };
 }

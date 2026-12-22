@@ -19,7 +19,15 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "market.occaz.sarl", "pathPrefix": "/a/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -53,6 +61,7 @@
     ],
     "extra": {
       "apiUrl": "https://api-market.occaz.sarl/api/v1",
+      "siteUrl": "https://market.occaz.sarl",
       "router": {
         "asyncRoutes": {
           "web": true
