@@ -14,11 +14,17 @@ import { AppText, IconButton, Pill } from '@/components/ui';
  * [22/12/2026] Hauteur adaptée à l'écran (≈ 0,68 × la largeur, bornée à 200–260 et à 38 % de la hauteur) au lieu de 340 fixes : la photo ne
  * mange plus la moitié de l'écran, surtout en paysage ou sur petit écran. La photo est affichée ENTIÈRE (contain) sur un fond flou de la même
  * photo, pour ne plus couper les textes ou les bords des photos de produits.
+ * [23/12/2026] La photo est centrée dans la zone VISIBLE : sous la barre d'état et les boutons (retour, partage…) en haut, et au-dessus du
+ * bord arrondi de la fiche en bas. Avant, elle commençait tout en haut de l'écran, collée sous l'heure et la batterie.
  */
 export function Gallery({ images, height: heightProp, fallbackColor, onDelete }: { images: ListingImage[]; height?: number; fallbackColor: string; onDelete?: (img: ListingImage) => void }) {
   const { width, height: windowHeight } = useWindowDimensions();
   const height = heightProp ?? Math.round(Math.min(Math.max(width * 0.68, 200), 260, windowHeight * 0.38));
   const insets = useSafeAreaInsets();
+  const TOP_GAP = 8; // respiration sous la barre d'état
+  const BOTTOM_GAP = 34; // la fiche arrondie remonte de 26 px sur la galerie
+  const photoHeight = height - TOP_GAP - BOTTOM_GAP;
+  const frameHeight = height + insets.top; // la galerie passe sous la barre d'état : on lui ajoute sa hauteur
   const { t, te } = useT();
   const dataSaver = usePrefs((s) => s.dataSaver);
   const [index, setIndex] = useState(0);
@@ -38,7 +44,7 @@ export function Gallery({ images, height: heightProp, fallbackColor, onDelete }:
 
   if (!images.length) {
     return (
-      <View style={{ height, backgroundColor: fallbackColor, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ height: frameHeight, paddingTop: insets.top, backgroundColor: fallbackColor, alignItems: 'center', justifyContent: 'center' }}>
         <MaterialCommunityIcons name="image-off-outline" size={64} color={colors.white} />
       </View>
     );
@@ -47,7 +53,7 @@ export function Gallery({ images, height: heightProp, fallbackColor, onDelete }:
   const label = (img: ListingImage) => (img.roomLabel ? te(`rooms.${img.roomLabel}`) : null);
 
   return (
-    <View style={{ height, backgroundColor: fallbackColor }}>
+    <View style={{ height: frameHeight, backgroundColor: fallbackColor }}>
       <FlatList
         key={images.length}
         data={images}
@@ -60,9 +66,9 @@ export function Gallery({ images, height: heightProp, fallbackColor, onDelete }:
         onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
         renderItem={({ item }) => (
           <Pressable onPress={() => { setViewerIndex(current); setViewer(true); }}>
-            <View style={{ width, height, backgroundColor: fallbackColor }}>
-              <Image source={{ uri: item.thumbUrl }} style={{ position: 'absolute', width, height }} contentFit="cover" blurRadius={24} />
-              <Image source={{ uri: dataSaver ? item.thumbUrl : item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height }} contentFit="contain" transition={250} />
+            <View style={{ width, height: frameHeight, backgroundColor: fallbackColor, paddingTop: insets.top + TOP_GAP }}>
+              <Image source={{ uri: item.thumbUrl }} style={{ position: 'absolute', width, height: frameHeight }} contentFit="cover" blurRadius={24} />
+              <Image source={{ uri: dataSaver ? item.thumbUrl : item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height: photoHeight }} contentFit="contain" transition={250} />
             </View>
           </Pressable>
         )}
