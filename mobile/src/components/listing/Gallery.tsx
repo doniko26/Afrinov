@@ -9,9 +9,15 @@ import { colors, radius } from '@/theme';
 import { usePrefs } from '@/store/prefs';
 import { AppText, IconButton, Pill } from '@/components/ui';
 
-/** Galerie plein écran avec pagination, étiquette de pièce et visionneuse. `onDelete` affiche la corbeille (auteur / modération). */
-export function Gallery({ images, height = 340, fallbackColor, onDelete }: { images: ListingImage[]; height?: number; fallbackColor: string; onDelete?: (img: ListingImage) => void }) {
-  const { width } = useWindowDimensions();
+/**
+ * Galerie avec pagination, étiquette de pièce et visionneuse. `onDelete` affiche la corbeille (auteur / modération).
+ * [22/12/2026] Hauteur adaptée à l'écran (≈ 0,68 × la largeur, bornée à 200–260 et à 38 % de la hauteur) au lieu de 340 fixes : la photo ne
+ * mange plus la moitié de l'écran, surtout en paysage ou sur petit écran. La photo est affichée ENTIÈRE (contain) sur un fond flou de la même
+ * photo, pour ne plus couper les textes ou les bords des photos de produits.
+ */
+export function Gallery({ images, height: heightProp, fallbackColor, onDelete }: { images: ListingImage[]; height?: number; fallbackColor: string; onDelete?: (img: ListingImage) => void }) {
+  const { width, height: windowHeight } = useWindowDimensions();
+  const height = heightProp ?? Math.round(Math.min(Math.max(width * 0.68, 200), 260, windowHeight * 0.38));
   const insets = useSafeAreaInsets();
   const { t, te } = useT();
   const dataSaver = usePrefs((s) => s.dataSaver);
@@ -54,7 +60,10 @@ export function Gallery({ images, height = 340, fallbackColor, onDelete }: { ima
         onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
         renderItem={({ item }) => (
           <Pressable onPress={() => { setViewerIndex(current); setViewer(true); }}>
-            <Image source={{ uri: dataSaver ? item.thumbUrl : item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height }} contentFit="cover" transition={250} />
+            <View style={{ width, height, backgroundColor: fallbackColor }}>
+              <Image source={{ uri: item.thumbUrl }} style={{ position: 'absolute', width, height }} contentFit="cover" blurRadius={24} />
+              <Image source={{ uri: dataSaver ? item.thumbUrl : item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height }} contentFit="contain" transition={250} />
+            </View>
           </Pressable>
         )}
       />
