@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { isFresh, normalizeTrackingNumber, parseOutcome, transitionNotice, unwrapTracking } from '../src/go-bridge/go-bridge.logic';
+import { evaluateGoOffer, goServicesFor, goTierOf, isFresh, normalizeTrackingNumber, parseOutcome, transitionNotice, unwrapTracking, type GoOfferInput } from '../src/go-bridge/go-bridge.logic';
 import { GoBridgeService } from '../src/go-bridge/go-bridge.service';
 
 test('numéro de suivi : écritures humaines acceptées, autres refusées', () => {
@@ -70,7 +70,7 @@ test('rattacher : le vendeur lie un colis valide, l\'acheteur est prévenu', asy
 });
 
 test('rattacher : refus (acheteur, pont fermé, numéro faux, déjà lié, déjà utilisé, inconnu, commande non éligible)', async () => {
-  await assert.rejects(make({}).svc.link(buyer, 'o1', 'OCZ7F3A91C2B0'));
+  await assert.rejects(make({}).svc.link({ id: 'stranger', permissions: [], roles: [] } as never, 'o1', 'OCZ7F3A91C2B0')); // ni acheteur ni vendeur
   await assert.rejects(make({ enabled: false }).svc.link(seller, 'o1', 'OCZ7F3A91C2B0'));
   await assert.rejects(make({}).svc.link(seller, 'o1', 'ABC'));
   await assert.rejects(make({ existing: { id: 'x' } }).svc.link(seller, 'o1', 'OCZ7F3A91C2B0'));
@@ -78,4 +78,74 @@ test('rattacher : refus (acheteur, pont fermé, numéro faux, déjà lié, déj�
   await assert.rejects(make({ tracking: null }).svc.link(seller, 'o1', 'OCZ7F3A91C2B0'));
   await assert.rejects(make({ order: { id: 'o1', reference: 'C', status: 'PENDING', buyerId: 'buyer', sellerId: 'seller', listing: { title: 'x' } } }).svc.link(seller, 'o1', 'OCZ7F3A91C2B0'));
   await assert.rejects(make({ order: { id: 'o1', reference: 'C', status: 'ACCEPTED', buyerId: 'a', sellerId: 'b', listing: { title: 'x' } } }).svc.link(seller, 'o1', 'OCZ7F3A91C2B0'));
+});
+
+test('rattacher : l\'acheteur peut aussi rattacher le colis, et c\'est le vendeur qui est prévenu', async () => {
+  const { svc, created, sent } = make({});
+  await svc.link(buyer, 'o1', 'OCZ7F3A91C2B0');
+  assert.equal(created.length, 1);
+  assert.deepEqual(sent.map((n) => [n.key, n.userId]), [['goBridge.linked', 'seller']]);
+});
+
+// --- proposition « Faire livrer avec Occa'Z GO » : l'intelligence est dans les refus
+const base: GoOfferInput = {
+  enabled: true, viewerIsBuyer: true, kind: 'PURCHASE', listingType: 'SALE', categorySlugs: ['telephones-tablettes', 'electronique'], orderStatus: 'ACCEPTED',
+  deliveryMode: 'PICKUP', linked: false, originCityId: 'kindia', originCountry: 'GN', destinationCityId: 'conakry', destinationCountry: 'GN',
+};
+const offer = (over: Partial<GoOfferInput>) => evaluateGoOffer({ ...base, ...over });
+const reason = (over: Partial<GoOfferInput>) => { const r = offer(over); return r.eligible ? 'OK' : r.reason; };
+
+test('catégories : petit objet, colis normal, encombrant, jamais livrable', () => {
+  assert.equal(goTierOf(['telephones-tablettes', 'electronique']), 'LIGHT');
+  assert.equal(goTierOf(['tv-audio', 'electronique']), 'MEDIUM');
+  assert.equal(goTierOf(['electromenager', 'maison-jardin']), 'BULKY');
+  assert.equal(goTierOf(['voitures', 'vehicules']), 'NEVER');
+  assert.equal(goTierOf(['pieces-detachees', 'vehicules']), 'MEDIUM'); // une pièce détachée n'est pas un véhicule
+  assert.equal(goTierOf(['velos', 'vehicules']), 'BULKY');
+  assert.equal(goTierOf(['locations', 'immobilier']), 'NEVER');
+  assert.equal(goTierOf(['offres-emploi', 'emploi']), 'NEVER');
+  assert.equal(goTierOf(['produits-frais', 'alimentation']), 'NEVER');
+  assert.equal(goTierOf(['nouvelle-categorie', 'maison-jardin']), 'BULKY'); // catégorie ajoutée plus tard : valeur du parent
+  assert.equal(goTierOf(['divers']), 'MEDIUM');
+  assert.equal(goTierOf([]), 'MEDIUM');
+});
+
+test('proposition : un téléphone acheté à Kindia pour Conakry est proposé, prêt à commander', () => {
+  assert.deepEqual(offer({}), { eligible: true, phase: 'READY', tier: 'LIGHT' });
+  assert.deepEqual(goServicesFor('LIGHT'), ['SMALL_PARCEL', 'STANDARD_PARCEL']);
+  assert.deepEqual(goServicesFor('MEDIUM'), ['STANDARD_PARCEL']);
+});
+
+test('proposition : juste après l\'achat, en attendant que le vendeur accepte', () => {
+  assert.deepEqual(offer({ orderStatus: 'PENDING' }), { eligible: true, phase: 'WAITING_SELLER', tier: 'LIGHT' });
+});
+
+test('proposition : jamais pour ce qui ne peut pas voyager', () => {
+  assert.equal(reason({ categorySlugs: ['voitures', 'vehicules'] }), 'NOT_DELIVERABLE');
+  assert.equal(reason({ categorySlugs: ['ventes-immobilieres', 'immobilier'] }), 'NOT_DELIVERABLE');
+  assert.equal(reason({ categorySlugs: ['electromenager', 'maison-jardin'] }), 'BULKY');
+  assert.equal(reason({ kind: 'RENTAL' }), 'NOT_PURCHASE');
+  assert.equal(reason({ kind: 'RESERVATION' }), 'NOT_PURCHASE');
+  assert.equal(reason({ listingType: 'RENT' }), 'NOT_SALE');
+  assert.equal(reason({ listingType: 'SERVICE' }), 'NOT_SALE');
+});
+
+test('proposition : seulement à l\'acheteur, commande en cours, service ouvert', () => {
+  assert.equal(reason({ viewerIsBuyer: false }), 'NOT_BUYER');
+  assert.equal(reason({ enabled: false }), 'DISABLED');
+  for (const s of ['IN_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'DISPUTED']) assert.equal(reason({ orderStatus: s }), 'ORDER_STATE');
+});
+
+test('proposition : pas si la livraison est déjà organisée ou le colis déjà rattaché', () => {
+  assert.equal(reason({ linked: true }), 'ALREADY_LINKED');
+  assert.equal(reason({ deliveryMode: 'SELLER_DELIVERY' }), 'ALREADY_ARRANGED');
+  assert.equal(reason({ deliveryMode: 'COURIER', courierRequestStatus: 'ASSIGNED' }), 'ALREADY_ARRANGED');
+  assert.equal(reason({ deliveryMode: 'COURIER', courierRequestStatus: 'CANCELLED' }), 'OK'); // la demande de livreur est tombée à l'eau
+  assert.equal(reason({ deliveryMode: 'COURIER', courierRequestStatus: null }), 'OK');
+});
+
+test('proposition : villes et pays (même ville = livreur local ; autre pays = hors périmètre)', () => {
+  assert.equal(reason({ destinationCityId: 'kindia' }), 'SAME_CITY');
+  assert.equal(reason({ destinationCityId: null, destinationCountry: null }), 'NO_DESTINATION');
+  assert.equal(reason({ destinationCityId: 'dakar', destinationCountry: 'SN' }), 'CROSS_BORDER');
 });

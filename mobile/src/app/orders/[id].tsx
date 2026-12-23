@@ -15,6 +15,7 @@ import { colors, radius } from '@/theme';
 import { formatDate, formatMoney, parseAmount } from '@/utils/format';
 import { AppText, Avatar, Button, Card, Header, IconButton, InfoBox, Input, ListRow, Pill, PressableScale, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
 import { ORDER_TONE } from '@/components/OrderRow';
+import { GoDeliveryOffer } from '@/components/GoDeliveryOffer';
 import { GoParcelCard } from '@/components/GoParcelCard';
 import { DiasporaPay } from '@/components/diaspora/DiasporaPay';
 import { BuyerHandoverCard, OnSiteCard, SellerHandoverCard } from '@/components/diaspora/HandoverCards';
@@ -167,6 +168,7 @@ export default function OrderDetail() {
         ) : null}
       </Card>
 
+      <GoDeliveryOffer orderId={o.id} isBuyer={buyer} />
       <GoParcelCard orderId={o.id} isSeller={seller} eligible={['ACCEPTED', 'IN_DELIVERY'].includes(o.status)} />
 
       <Card delay={120}>

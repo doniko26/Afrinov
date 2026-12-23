@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ListingStatus, NotificationType, Prisma, PriceUnit, RentalBookingStatus } from '@prisma/client';
+import { ClusterLockService } from '../prisma/cluster-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
 import { CurrenciesService } from '../currencies/currencies.service';
@@ -30,6 +31,7 @@ export class RentalsService {
     private readonly categories: CategoriesService,
     private readonly currencies: CurrenciesService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly lock?: ClusterLockService,
   ) {}
 
   // ------------------------------------------------------------ utilitaires
@@ -382,6 +384,12 @@ export class RentalsService {
   @Cron(CronExpression.EVERY_HOUR)
   async housekeeping(): Promise<void> {
     if ((process.env.SCHEDULER_ENABLED ?? 'true') !== 'true') return;
+    // une seule instance à la fois (verrou PostgreSQL) ; sans verrou injecté (tests), on exécute directement
+    if (this.lock) await this.lock.runExclusive('rentals.housekeeping', () => this.runHousekeeping());
+    else await this.runHousekeeping();
+  }
+
+  private async runHousekeeping(): Promise<void> {
     try {
       const now = new Date();
       const stale = await this.prisma.rentalBooking.findMany({

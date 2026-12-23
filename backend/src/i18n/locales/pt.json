@@ -702,6 +702,10 @@
       "incident": {
         "title": "Problema na encomenda",
         "body": "Foi registado um incidente na encomenda {number} (pedido {ref}). Consulte o seguimento."
+      },
+      "suggest": {
+        "title": "Receba a sua compra em casa 🚚",
+        "body": "«{listing}» está em {from}: a Occa’Z GO pode entregá-lo em {to}. Abra a encomenda {ref}."
       }
     },
     "report": {

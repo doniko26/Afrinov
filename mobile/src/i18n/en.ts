@@ -804,6 +804,13 @@ export const en: Dictionary = {
   },
   goBridge: {
     title: 'Occa’Z GO parcel', intro: 'Send the parcel with an Occa’Z GO driver (between cities).', step1: 'Create the shipment in Occa’Z GO and pay for it.', step2: 'Hand the parcel to the driver.', step3: 'Paste the OCZ… tracking number here: the buyer follows the parcel live.', open: 'Open Occa’Z GO', numberLabel: 'Tracking number', link: 'Link this parcel', linked: 'Parcel linked ✅', track: 'Track on Occa’Z GO', unlink: 'Unlink this parcel', driver: 'driver: {name}', deliveredHint: 'The parcel is delivered. Buyer: please confirm receipt of the order.',
+    offer: {
+      title: 'Deliver with Occa’Z GO', subtitleReady: 'A driver can bring you this item, from one city to another.', subtitleWaiting: 'As soon as the seller accepts, you can have it delivered.',
+      cta: 'Deliver with Occa’Z GO', copy: 'Copy parcel details', copied: 'Details copied ✅', haveNumber: 'I already have my OCZ… tracking number',
+      how: 'Create the shipment in Occa’Z GO (the details are ready to paste), then link the tracking number here to follow the parcel live.',
+      waitingHint: 'The seller must accept your order first: you will be notified.', copyItem: 'Item: {title}', copyRoute: 'Route: {from} → {to}', copyRecipient: 'Recipient: {name} · {phone}',
+      service: { SMALL_PARCEL: 'Small parcel', STANDARD_PARCEL: 'Standard parcel' },
+    },
     outcome: { ACTIVE: 'In progress', DELIVERED: 'Delivered', CANCELLED: 'Shipment cancelled', INCIDENT: 'Incident reported' },
     step: { PAID: 'Confirmed', DRIVER: 'Driver', PICKED_UP: 'Picked up', IN_TRANSIT: 'On the way', DELIVERED: 'Delivered' },
   },

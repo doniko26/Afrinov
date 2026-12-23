@@ -702,6 +702,10 @@
       "incident": {
         "title": "Problème sur le colis",
         "body": "Un incident est signalé sur le colis {number} (commande {ref}). Consultez le suivi."
+      },
+      "suggest": {
+        "title": "Faites livrer votre achat 🚚",
+        "body": "« {listing} » est à {from} : Occa’Z GO peut vous le livrer à {to}. Ouvrez la commande {ref}."
       }
     },
     "report": {

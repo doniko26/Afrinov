@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import {
   DeliveryMode,
   DeliveryStatus,
@@ -17,6 +17,7 @@ import {
   PaymentStatus,
   Prisma,
 } from '@prisma/client';
+import { GoBridgeService } from '../go-bridge/go-bridge.service';
 import { PacksService } from '../packs/packs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -77,6 +78,7 @@ export class OrdersService implements OnModuleInit {
     private readonly payments: PaymentsService,
     private readonly diaspora: DiasporaService,
     private readonly packs: PacksService,
+    @Optional() private readonly goBridge?: GoBridgeService,
   ) {}
 
   onModuleInit(): void {
@@ -225,6 +227,7 @@ export class OrdersService implements OnModuleInit {
       });
     });
     await this.emit(updated, 'order.accepted', updated.buyerId);
+    void this.goBridge?.suggestAfterAccept(updated.id); // l'acheteur reçoit la proposition de livraison Occa'Z GO si elle a un sens
     return this.present(updated, seller.id);
   }
 

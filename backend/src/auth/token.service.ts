@@ -18,6 +18,12 @@ export interface TokenPair {
   tokenType: 'Bearer';
 }
 
+/**
+ * Marge après une rotation : si la réponse de /auth/refresh se perd (réseau 3G instable), le client réessaie avec l'ancien jeton. Pendant
+ * cette marge, ce n'est PAS un vol : on délivre un nouveau jeton au lieu de déconnecter toute la famille. Au-delà, c'est une réutilisation.
+ */
+export const REFRESH_REUSE_GRACE_SECONDS = 60;
+
 /** Au-delà, un administrateur doit ressaisir un code reçu par e-mail. */
 export const ADMIN_MFA_MAX_DAYS = 30;
 
@@ -68,7 +74,12 @@ export class TokenService {
     });
     if (!session) throw E.unauthorized('errors.auth.invalidRefresh');
 
-    if (session.revokedAt || session.replacedAt) {
+    // Jeton déjà remplacé il y a quelques secondes (réponse perdue) et chaîne toujours vivante : on rejoue la rotation sans punir.
+    const withinGrace =
+      Boolean(session.replacedAt) &&
+      Date.now() - session.replacedAt!.getTime() < REFRESH_REUSE_GRACE_SECONDS * 1000 &&
+      (await this.prisma.session.count({ where: { family: session.family, revokedAt: null } })) > 0;
+    if ((session.revokedAt || session.replacedAt) && !withinGrace) {
       // réutilisation d'un ancien jeton : on coupe toute la chaîne
       await this.prisma.session.updateMany({
         where: { family: session.family, revokedAt: null },
@@ -84,10 +95,12 @@ export class TokenService {
     if (session.user.status === 'BANNED' || session.user.status === 'DELETED') throw E.unauthorized('errors.auth.invalidRefresh');
     if (session.user.status === 'SUSPENDED') throw E.forbidden('errors.auth.accountSuspended');
 
-    await this.prisma.session.update({
-      where: { id: session.id },
-      data: { replacedAt: new Date(), revokedAt: new Date() },
-    });
+    if (!withinGrace) {
+      await this.prisma.session.update({
+        where: { id: session.id },
+        data: { replacedAt: new Date(), revokedAt: new Date() },
+      });
+    }
     const tokens = await this.issue(session.user, meta, session.family, session.mfaAt);
     return { tokens, userId: session.user.id };
   }

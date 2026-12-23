@@ -27,3 +27,17 @@ export class GoBridgeController {
     return this.bridge.unlink(user, id);
   }
 }
+
+/** Proposition « Faire livrer avec Occa'Z GO » pour une commande (acheteur) : éligibilité intelligente + informations du colis. */
+@ApiTags("Pont Occa'Z GO")
+@ApiBearerAuth()
+@Controller('orders/:id/go-delivery')
+export class GoDeliveryController {
+  constructor(private readonly bridge: GoBridgeService) {}
+
+  @SkipPhoneCheck()
+  @Get()
+  offer(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.bridge.deliveryOffer(user, id);
+  }
+}

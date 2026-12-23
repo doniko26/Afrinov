@@ -702,6 +702,10 @@
       "incident": {
         "title": "Problem with the parcel",
         "body": "An incident was reported on parcel {number} (order {ref}). Check the tracking."
+      },
+      "suggest": {
+        "title": "Get your purchase delivered 🚚",
+        "body": "“{listing}” is in {from}: Occa’Z GO can deliver it to {to}. Open order {ref}."
       }
     },
     "report": {

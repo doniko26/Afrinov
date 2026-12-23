@@ -808,6 +808,13 @@ export const pt: Dictionary = {
   },
   goBridge: {
     title: 'Encomenda Occa’Z GO', intro: 'Envie a encomenda com um condutor do Occa’Z GO (entre cidades).', step1: 'Crie o envio no Occa’Z GO e pague-o.', step2: 'Entregue a encomenda ao condutor.', step3: 'Cole aqui o número de seguimento OCZ…: o comprador segue a encomenda em direto.', open: 'Abrir Occa’Z GO', numberLabel: 'Número de seguimento', link: 'Associar esta encomenda', linked: 'Encomenda associada ✅', track: 'Seguir no Occa’Z GO', unlink: 'Desassociar esta encomenda', driver: 'condutor: {name}', deliveredHint: 'A encomenda foi entregue. Comprador: confirme a receção do pedido.',
+    offer: {
+      title: 'Entregar com a Occa’Z GO', subtitleReady: 'Um condutor pode levar-lhe este artigo, de uma cidade para outra.', subtitleWaiting: 'Assim que o vendedor aceitar, poderá pedir a entrega.',
+      cta: 'Entregar com a Occa’Z GO', copy: 'Copiar os detalhes do pacote', copied: 'Detalhes copiados ✅', haveNumber: 'Já tenho o meu número de seguimento OCZ…',
+      how: 'Crie o envio na Occa’Z GO (os detalhes estão prontos a colar) e depois associe aqui o número de seguimento para acompanhar o pacote em direto.',
+      waitingHint: 'O vendedor tem de aceitar primeiro a sua encomenda: será avisado.', copyItem: 'Artigo: {title}', copyRoute: 'Trajeto: {from} → {to}', copyRecipient: 'Destinatário: {name} · {phone}',
+      service: { SMALL_PARCEL: 'Pacote pequeno', STANDARD_PARCEL: 'Pacote standard' },
+    },
     outcome: { ACTIVE: 'Em curso', DELIVERED: 'Entregue', CANCELLED: 'Envio cancelado', INCIDENT: 'Incidente registado' },
     step: { PAID: 'Confirmado', DRIVER: 'Condutor', PICKED_UP: 'Recolhido', IN_TRANSIT: 'A caminho', DELIVERED: 'Entregue' },
   },

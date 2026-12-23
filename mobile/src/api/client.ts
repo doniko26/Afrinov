@@ -125,7 +125,9 @@ async function refreshTokens(): Promise<boolean> {
         body: JSON.stringify({ refreshToken: tokens.refreshToken }),
       });
       if (!res.ok) {
-        await useAuth.getState().signOut();
+        // Seul un refus définitif (jeton invalide, expiré ou révoqué) déconnecte. Un serveur qui se réveille (502/503/504), une limite de
+        // débit (429) ou une erreur passagère (5xx) ne doivent PAS faire perdre la session : on garde le jeton et on réessaiera.
+        if (res.status === 400 || res.status === 401 || res.status === 403) await useAuth.getState().signOut();
         return false;
       }
       await useAuth.getState().setTokens((await res.json()) as Tokens);

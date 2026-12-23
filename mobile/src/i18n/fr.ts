@@ -808,6 +808,13 @@ export const fr = {
   },
   goBridge: {
     title: 'Colis Occa’Z GO', intro: 'Faites voyager le colis avec un conducteur d’Occa’Z GO (entre villes).', step1: 'Créez l’envoi dans Occa’Z GO et payez-le.', step2: 'Remettez le colis au conducteur.', step3: 'Copiez ici le numéro de suivi OCZ… : l’acheteur suit le colis en direct.', open: 'Ouvrir Occa’Z GO', numberLabel: 'Numéro de suivi', link: 'Rattacher ce colis', linked: 'Colis rattaché ✅', track: 'Suivre sur Occa’Z GO', unlink: 'Détacher ce colis', driver: 'conducteur : {name}', deliveredHint: 'Le colis est livré. Acheteur : confirmez la réception de la commande.',
+    offer: {
+      title: 'Faire livrer avec Occa’Z GO', subtitleReady: 'Un conducteur peut vous apporter cet article, d’une ville à l’autre.', subtitleWaiting: 'Dès que le vendeur accepte, vous pourrez le faire livrer.',
+      cta: 'Faire livrer avec Occa’Z GO', copy: 'Copier les détails du colis', copied: 'Détails copiés ✅', haveNumber: 'J’ai déjà mon numéro de suivi OCZ…',
+      how: 'Créez l’envoi dans Occa’Z GO (les détails sont prêts à coller), puis rattachez ici le numéro de suivi pour suivre le colis en direct.',
+      waitingHint: 'Le vendeur doit d’abord accepter votre commande : vous serez prévenu.', copyItem: 'Article : {title}', copyRoute: 'Trajet : {from} → {to}', copyRecipient: 'Destinataire : {name} · {phone}',
+      service: { SMALL_PARCEL: 'Petit colis', STANDARD_PARCEL: 'Colis standard' },
+    },
     outcome: { ACTIVE: 'En cours', DELIVERED: 'Livré', CANCELLED: 'Envoi annulé', INCIDENT: 'Incident signalé' },
     step: { PAID: 'Confirmé', DRIVER: 'Conducteur', PICKED_UP: 'Récupéré', IN_TRANSIT: 'En route', DELIVERED: 'Livré' },
   },

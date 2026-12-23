@@ -49,7 +49,8 @@ async function refresh(): Promise<boolean> {
         body: JSON.stringify({ refreshToken: tokens.refreshToken }),
       });
       if (!res.ok) {
-        logout();
+        // Seul un refus définitif déconnecte : un serveur qui se réveille (502/503/504), une limite (429) ou une erreur passagère gardent la session.
+        if (res.status === 400 || res.status === 401 || res.status === 403) logout();
         return false;
       }
       setTokens((await res.json()) as Tokens);
