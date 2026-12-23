@@ -19,7 +19,11 @@ async function bootstrap(): Promise<void> {
   app.use(compression());
   app.useBodyParser('json', { limit: '1mb' });
 
-  const origins = config.get<string[]>('corsOrigins') ?? [];
+  // CORS : en production, seul le site officiel peut appeler l'API depuis un navigateur (les applications mobiles ne sont pas concernées).
+  // CORS_ORIGINS (liste séparée par des virgules) le remplace ; en développement, tout est permis tant qu'elle est vide.
+  const configured = config.get<string[]>('corsOrigins') ?? [];
+  const production = config.get<string>('env') === 'production' || Boolean(process.env.RENDER);
+  const origins = configured.length ? configured : production ? ['https://market.occaz.sarl'] : [];
   app.enableCors({
     origin: origins.length ? origins : true,
     credentials: true,

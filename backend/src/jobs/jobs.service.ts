@@ -116,12 +116,12 @@ export class JobsService {
     if (!file) throw E.badRequest('errors.upload.missing');
     const profile = await this.prisma.professionalProfile.findUnique({ where: { userId } });
     if (!profile) throw E.badRequest('errors.job.profileRequired');
-    const saved = await this.storage.savePdf(file.buffer, `cv/${userId}`);
+    const savedKey = await this.storage.savePrivatePdf(file.buffer, `cv/${userId}`);
     const oldKey = this.storage.keyFromUrl(profile.cvUrl);
-    await this.prisma.professionalProfile.update({ where: { userId }, data: { cvUrl: saved.url } });
+    await this.prisma.professionalProfile.update({ where: { userId }, data: { cvUrl: savedKey } });
     // l'ancien fichier reste tant qu'une candidature déjà envoyée pointe dessus
     if (oldKey && !(await this.prisma.jobApplication.count({ where: { applicantId: userId, cvUrl: profile.cvUrl } }))) await this.storage.delete(oldKey);
-    return { cvUrl: this.storage.documentUrl(saved.url) };
+    return { cvUrl: this.storage.documentUrl(savedKey) };
   }
 
   /** Annuaire public des talents (recruteurs, particuliers cherchant un technicien…). */
@@ -181,7 +181,7 @@ export class JobsService {
     const existing = await this.prisma.jobApplication.findUnique({ where: { listingId_applicantId: { listingId, applicantId: user.id } } });
     if (existing && existing.status !== ApplicationStatus.WITHDRAWN) throw E.conflict('errors.job.alreadyApplied');
     let cvUrl: string | null = null;
-    if (file) cvUrl = (await this.storage.savePdf(file.buffer, `applications/${listingId}`)).url;
+    if (file) cvUrl = await this.storage.savePrivatePdf(file.buffer, `applications/${listingId}`);
     else cvUrl = (await this.prisma.professionalProfile.findUnique({ where: { userId: user.id }, select: { cvUrl: true } }))?.cvUrl ?? null;
 
     // une candidature retirée peut être renvoyée : on la réactive au lieu d'en créer une seconde (contrainte d'unicité)
@@ -200,7 +200,7 @@ export class JobsService {
       params: { name: applicant?.displayName ?? '', listing: listing.title },
       data: { listingId, applicationId: app.id },
     });
-    return app;
+    return { ...app, cvUrl: this.storage.documentUrl(app.cvUrl) }; // jamais la clé brute : lien signé pour son propriétaire
   }
 
   async applicationsForListing(user: AuthUser, listingId: string, q: ListApplicationsDto) {
@@ -234,7 +234,8 @@ export class JobsService {
   async setStatus(user: AuthUser, applicationId: string, status: ApplicationStatus) {
     const app = await this.prisma.jobApplication.findUnique({ where: { id: applicationId }, include: { listing: true, applicant: { select: { locale: true } } } });
     if (!app || app.listing.sellerId !== user.id || app.status === ApplicationStatus.WITHDRAWN) throw E.notFound('errors.job.notFound');
-    const updated = await this.prisma.jobApplication.update({ where: { id: applicationId }, data: { status } });
+    const updatedRow = await this.prisma.jobApplication.update({ where: { id: applicationId }, data: { status } });
+    const updated = { ...updatedRow, cvUrl: this.storage.documentUrl(updatedRow.cvUrl) };
     const lang = app.applicant.locale as Lang;
     await this.notifications.notify({
       userId: app.applicantId,

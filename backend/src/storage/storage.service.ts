@@ -6,6 +6,7 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import sharp, { type Metadata } from 'sharp';
 import { AppException, E } from '../common/errors';
+import { isPrivateDocKey, signPrivateDoc, verifyPrivateDoc } from './private-doc';
 
 export interface StoredImage {
   url: string;
@@ -57,6 +58,7 @@ export class StorageService {
   private readonly privateDir: string;
   private readonly publicApiUrl: string;
   private readonly apiPrefix: string;
+  private readonly docSecret: string;
   private readonly s3?: S3Client;
   private readonly bucket: string;
   private readonly s3PublicUrl: string;
@@ -68,6 +70,7 @@ export class StorageService {
     this.privateDir = path.resolve(config.get<string>('storage.privateUploadDir') ?? './private-uploads');
     this.publicApiUrl = config.get<string>('publicApiUrl') ?? '';
     this.apiPrefix = (config.get<string>('apiPrefix') ?? 'api/v1').replace(/^\/+|\/+$/g, '');
+    this.docSecret = config.get<string>('jwt.accessSecret') ?? '';
     this.bucket = config.get<string>('storage.s3.bucket') ?? '';
     this.s3PublicUrl = config.get<string>('storage.s3.publicUrl') ?? '';
     if (this.driver === 's3') {
@@ -158,20 +161,47 @@ export class StorageService {
     return { key, url: this.publicUrl(key) };
   }
 
+  /** Écrit un fichier sous « private/… » : jamais d'URL publique, lisible seulement via l'API. */
+  private async putPrivate(key: string, body: Buffer, contentType: string): Promise<void> {
+    if (this.driver === 's3') {
+      await this.s3!.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body, ContentType: contentType }));
+    } else if (this.driver === 'cloudinary') {
+      await this.cloudinaryUpload(key, body, contentType);
+    } else {
+      const full = path.join(this.privateDir, key);
+      await fs.mkdir(path.dirname(full), { recursive: true });
+      await fs.writeFile(full, body);
+    }
+  }
+
   /** Enregistre un document privé (pièce d'identité) — image ré-encodée, sans EXIF. */
   async savePrivateImage(buffer: Buffer, folder: string): Promise<string> {
     const img = await this.saveImageBuffer(buffer);
     const key = `private/${folder}/${randomUUID()}.webp`;
-    if (this.driver === 's3') {
-      await this.s3!.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: img, ContentType: 'image/webp' }));
-    } else if (this.driver === 'cloudinary') {
-      await this.cloudinaryUpload(key, img, 'image/webp');
-    } else {
-      const full = path.join(this.privateDir, key);
-      await fs.mkdir(path.dirname(full), { recursive: true });
-      await fs.writeFile(full, img);
-    }
+    await this.putPrivate(key, img, 'image/webp');
     return key;
+  }
+
+  /** Enregistre un PDF privé (CV, candidature) et renvoie sa clé `private/…` — c'est elle qui est stockée en base. */
+  async savePrivatePdf(buffer: Buffer, folder: string): Promise<string> {
+    if (!buffer?.length) throw E.badRequest('errors.upload.missing');
+    if (buffer.length > MAX_DOC_BYTES) throw E.badRequest('errors.upload.tooLarge');
+    if (buffer.subarray(0, 5).toString('ascii') !== '%PDF-') throw E.badRequest('errors.upload.invalidFile');
+    const key = `private/${folder}/${randomUUID()}.pdf`;
+    await this.putPrivate(key, buffer, 'application/pdf');
+    return key;
+  }
+
+  /** Copie un ancien PDF public vers le stockage privé (même nom sous « private/ »), après relecture de la copie. */
+  async makeDocumentPrivate(publicKey: string): Promise<string> {
+    if (!this.isPublicDocumentKey(publicKey)) throw E.notFound();
+    const privateKey = `private/${publicKey}`;
+    const body = await this.readPublicDocument(this.publicUrl(publicKey));
+    if (body.subarray(0, 5).toString('ascii') !== '%PDF-') throw E.badRequest('errors.upload.invalidFile');
+    await this.putPrivate(privateKey, body, 'application/pdf');
+    const check = await this.readPrivate(privateKey); // on ne supprime l'original que si la copie est bien lisible
+    if (check.length !== body.length) throw this.storageFailed();
+    return privateKey;
   }
 
   async readPrivate(key: string): Promise<Buffer> {
@@ -192,10 +222,21 @@ export class StorageService {
    */
   documentUrl(url?: string | null): string | null {
     if (!url) return null;
+    if (isPrivateDocKey(url)) {
+      // PDF privé : lien signé qui expire (l'API ne le fournit qu'aux personnes autorisées à voir ce document)
+      const { expires, sig } = signPrivateDoc(url, this.docSecret);
+      return `${this.publicApiUrl}/${this.apiPrefix}/files/doc?k=${encodeURIComponent(url)}&e=${expires}&s=${sig}`;
+    }
     if (this.driver !== 'cloudinary') return url;
     const key = this.keyFromUrl(url);
     if (!key || !this.isPublicDocumentKey(key)) return url;
     return `${this.publicApiUrl}/${this.apiPrefix}/files/doc?u=${encodeURIComponent(url)}`;
+  }
+
+  /** Lit un PDF privé si le lien signé est valide et non expiré. */
+  async readSignedDocument(key: string, expires: number, sig: string): Promise<Buffer> {
+    if (!verifyPrivateDoc(key, expires, sig, this.docSecret)) throw E.notFound();
+    return this.readPrivate(key);
   }
 
   private isPublicDocumentKey(key: string): boolean {
@@ -247,6 +288,7 @@ export class StorageService {
   /** Clé de stockage à partir d'une URL publique (pour supprimer un ancien avatar…). */
   keyFromUrl(url?: string | null): string | null {
     if (!url) return null;
+    if (isPrivateDocKey(url)) return url; // PDF privé : la base stocke directement la clé
     const prefixes = [`${this.publicApiUrl}/uploads/`, `${this.s3PublicUrl}/`];
     if (this.cloudinary) {
       const root = `${CLOUDINARY_CDN}/${this.cloudinary.cloudName}`;
