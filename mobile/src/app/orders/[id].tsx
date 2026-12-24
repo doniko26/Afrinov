@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Linking, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Couriers, Deliveries, Messaging, Orders, PayoutAccounts } from '@/api/endpoints';
+import { Couriers, Deliveries, Orders, PayoutAccounts } from '@/api/endpoints';
 import type { OrderStatus } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
@@ -13,14 +13,19 @@ import { track } from '@/analytics/track';
 import { startPayment } from '@/utils/payment';
 import { colors, radius } from '@/theme';
 import { formatDate, formatMoney, parseAmount } from '@/utils/format';
+import { refreshSales } from '@/utils/sale';
 import { AppText, Avatar, Button, Card, Header, IconButton, InfoBox, Input, ListRow, Pill, PressableScale, Screen, Sheet, Skeleton, Stars } from '@/components/ui';
 import { ORDER_TONE } from '@/components/OrderRow';
 import { GoDeliveryOffer } from '@/components/GoDeliveryOffer';
 import { GoParcelCard } from '@/components/GoParcelCard';
 import { DiasporaPay } from '@/components/diaspora/DiasporaPay';
+import { DepositCard } from '@/components/DepositCard';
 import { BuyerHandoverCard, OnSiteCard, SellerHandoverCard } from '@/components/diaspora/HandoverCards';
+import { ResponseCountdown } from '@/components/handover/ResponseCountdown';
 
 const FLOW: OrderStatus[] = ['PENDING', 'ACCEPTED', 'IN_DELIVERY', 'DELIVERED', 'COMPLETED'];
+/** Retrait chez le vendeur : pas d'étape « en livraison ». */
+const PICKUP_FLOW: OrderStatus[] = ['PENDING', 'ACCEPTED', 'DELIVERED', 'COMPLETED'];
 
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,16 +45,37 @@ export default function OrderDetail() {
   const payoutAccounts = useQuery({ queryKey: ['payout-accounts'], queryFn: PayoutAccounts.list, enabled: Boolean(remote && o?.role === 'SELLER' && o.status === 'PENDING') });
   const couriers = useQuery({ queryKey: ['couriers', o?.delivery.city?.id], queryFn: () => Couriers.list(o?.delivery.city?.id), enabled: sheet === 'courier' });
 
+  // notifications de cette commande lues côté serveur à l'ouverture : la pastille suit
+  const loadedId = o?.id;
+  useEffect(() => {
+    if (!loadedId) return;
+    void qc.invalidateQueries({ queryKey: ['unread'] });
+    void qc.invalidateQueries({ queryKey: ['notifications'] });
+  }, [loadedId, qc]);
+
+  const busy = useRef(false);
   const run = async (fn: () => Promise<unknown>, done?: string) => {
+    if (busy.current) return; // double appui
+    busy.current = true;
     try {
       await fn();
       setSheet(null);
-      void qc.invalidateQueries({ queryKey: ['orders'] });
+      setReason('');
+      refreshSales(qc);
       toast.success(done ?? t('common.saved'));
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
+      void q.refetch(); // la commande a peut-être changé entre-temps
+    } finally {
+      busy.current = false;
     }
   };
+
+  const ask = (title: string, body: string, onYes: () => void) =>
+    Alert.alert(title, body, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.confirm'), onPress: onYes },
+    ]);
 
   if (!o) return <Screen header={<Header back title={t('orders.title')} />}><Skeleton height={300} r={radius.lg} /></Screen>;
 
@@ -57,7 +83,9 @@ export default function OrderDetail() {
   const buyer = o.role === 'BUYER';
   const other = seller ? o.buyer : o.seller;
   const [fg, bg] = ORDER_TONE[o.status];
-  const step = FLOW.indexOf(o.status);
+  const pickup = o.delivery.mode === 'PICKUP';
+  const flow = pickup ? PICKUP_FLOW : FLOW;
+  const step = flow.indexOf(o.status);
   const deliveryActive = o.delivery.request && !['CANCELLED', 'FAILED'].includes(o.delivery.request.status);
   const esc = o.escrow;
   const fundsHeld = !esc || esc.status === 'HELD' || esc.status === 'RELEASED' || esc.status === 'PAID_OUT';
@@ -71,9 +99,15 @@ export default function OrderDetail() {
     }
   };
 
+  // « et maintenant ? » : une seule phrase selon le rôle et l'étape
+  const codeReady = Boolean(o.handover?.ready);
+  const hintKey = o.expired ? 'EXPIRED' : o.status === 'ACCEPTED' && esc && !fundsHeld ? 'PAY' : o.status === 'ACCEPTED' && pickup ? 'ACCEPTED_PICKUP' : o.status;
+  const role = seller ? 'seller' : 'buyer';
+
   const contact = async () => {
     try {
-      const res = await Messaging.start(buyer ? { listingId: o.listing.id, body: t('orders.orderNumber', { ref: o.reference }) } : { recipientId: o.buyer.id, body: t('orders.orderNumber', { ref: o.reference }) });
+      // ouvre la discussion sans renvoyer un message à chaque appui, même si l'article est vendu
+      const res = await Orders.conversation(o.id);
       router.push(`/chat/${res.conversationId}`);
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
@@ -95,21 +129,31 @@ export default function OrderDetail() {
 
         {step >= 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18 }}>
-            {FLOW.map((s, i) => (
+            {flow.map((s, i) => (
               <View key={s} style={{ flex: 1, alignItems: 'center' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
                   <View style={{ flex: 1, height: 3, backgroundColor: i === 0 ? 'transparent' : i <= step ? colors.success : colors.segment }} />
                   <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i <= step ? colors.success : colors.segment, alignItems: 'center', justifyContent: 'center' }}>
                     {i <= step ? <MaterialCommunityIcons name="check" size={14} color={colors.white} /> : null}
                   </View>
-                  <View style={{ flex: 1, height: 3, backgroundColor: i === FLOW.length - 1 ? 'transparent' : i < step ? colors.success : colors.segment }} />
+                  <View style={{ flex: 1, height: 3, backgroundColor: i === flow.length - 1 ? 'transparent' : i < step ? colors.success : colors.segment }} />
                 </View>
-                <AppText variant="tiny" center style={{ marginTop: 4, fontSize: 10 }} numberOfLines={2}>{te(`orderStatus.${s}`)}</AppText>
+                <AppText variant="tiny" center style={{ marginTop: 4, fontSize: 10 }} numberOfLines={2}>{pickup && s === 'DELIVERED' ? t('sale.handedOver') : te(`orderStatus.${s}`)}</AppText>
               </View>
             ))}
           </View>
         ) : null}
       </Card>
+
+      {o.status === 'PENDING' && o.respondBefore && o.role !== 'STAFF' ? (
+        <ResponseCountdown order={o} text={te(`sale.next.${role}.PENDING`)} />
+      ) : (!remote || o.expired) && o.role !== 'STAFF' ? (
+        <InfoBox
+          tone={['COMPLETED', 'ACCEPTED', 'DELIVERED'].includes(o.status) ? 'success' : ['REJECTED', 'CANCELLED', 'DISPUTED'].includes(o.status) ? 'warning' : undefined}
+          icon={o.status === 'COMPLETED' ? 'party-popper' : 'information-outline'}
+          text={te(`sale.next.${role}.${hintKey}`)}
+        />
+      ) : null}
 
       <Card delay={40}>
         {o.kind === 'RESERVATION' ? (
@@ -151,8 +195,10 @@ export default function OrderDetail() {
         </Card>
       ) : null}
 
-      {remote && buyer ? <BuyerHandoverCard order={o} /> : null}
-      {remote && seller ? <SellerHandoverCard order={o} /> : null}
+      <DepositCard order={o} />
+
+      {buyer ? <BuyerHandoverCard order={o} /> : null}
+      {seller ? <SellerHandoverCard order={o} /> : null}
       {remote ? <OnSiteCard order={o} /> : null}
 
       <Card delay={80}>
@@ -189,24 +235,46 @@ export default function OrderDetail() {
 
       {/* Actions selon rôle et statut */}
       <View style={{ gap: 12 }}>
+        {o.refundOwed && o.role !== 'STAFF' ? <InfoBox tone="warning" icon="cash-refund" text={t(seller ? 'sale.refundSeller' : 'sale.refundBuyer')} /> : null}
+        {o.refundOwed && seller ? (
+          <Button icon="cash-refund" label={t('sale.refunded')} onPress={() => ask(t('sale.refunded'), t('sale.refundedBody'), () => void run(() => Orders.payment(o.id, 'REFUNDED'), t('sale.toastRefunded')))} />
+        ) : null}
+        {seller && o.status === 'DISPUTED' ? (
+          <Button variant="secondary" icon="package-variant-closed-remove" label={t('sale.takeBack')} onPress={() => ask(t('sale.takeBack'), t('sale.takeBackBody'), () => void run(() => Orders.cancel(o.id), t('sale.toastCancelled')))} />
+        ) : null}
         {seller && o.status === 'PENDING' ? (
           <>
-            <Button label={t('orders.accept')} icon="check" onPress={() => (o.delivery.mode === 'PICKUP' && !remote && o.kind !== 'RENTAL' ? run(() => Orders.accept(o.id)) : setSheet('accept'))} />
+            <Button
+              label={t('orders.accept')}
+              icon="check"
+              onPress={() =>
+                pickup && !remote && o.kind !== 'RENTAL'
+                  ? ask(t('sale.acceptTitle'), t('sale.acceptBody', { name: o.buyer.displayName }), () => void run(() => Orders.accept(o.id), t('sale.toastAccepted')))
+                  : setSheet('accept')
+              }
+            />
             <Button variant="danger" label={t('orders.reject')} onPress={() => { setReasonAction('reject'); setSheet('reason'); }} />
           </>
         ) : null}
         {seller && o.status === 'ACCEPTED' && fundsHeld && o.delivery.mode === 'COURIER' && !deliveryActive ? <Button variant="indigo" icon="moped" label={t('orders.findCourier')} onPress={() => setSheet('courier')} /> : null}
-        {seller && o.status === 'ACCEPTED' && fundsHeld && o.delivery.mode === 'SELLER_DELIVERY' ? <Button variant="indigo" icon="truck-fast-outline" label={t('orders.ship')} onPress={() => run(() => Orders.ship(o.id))} /> : null}
-        {seller && o.status === 'IN_DELIVERY' && o.delivery.mode === 'SELLER_DELIVERY' ? <Button icon="package-variant-closed-check" label={t('orders.delivered')} onPress={() => run(() => Orders.delivered(o.id))} /> : null}
-        {seller && !esc && o.payment.status !== 'PAID' && !['CANCELLED', 'REJECTED', 'PENDING'].includes(o.status) ? <Button variant="secondary" icon="cash-check" label={t('orders.confirmPayment')} onPress={() => run(() => Orders.payment(o.id, 'PAID'))} /> : null}
+        {seller && o.status === 'ACCEPTED' && fundsHeld && o.delivery.mode === 'SELLER_DELIVERY' ? <Button variant="indigo" icon="truck-fast-outline" label={t('orders.ship')} onPress={() => run(() => Orders.ship(o.id), t('sale.toastShipped'))} /> : null}
+        {seller && o.status === 'IN_DELIVERY' && o.delivery.mode === 'SELLER_DELIVERY' ? <Button icon="package-variant-closed-check" label={t('orders.delivered')} onPress={() => run(() => Orders.delivered(o.id), t('sale.toastHandedOver'))} /> : null}
+        {seller && !esc && pickup && o.status === 'ACCEPTED' ? (
+          <Button variant={codeReady ? 'ghost' : 'indigo'} icon="handshake-outline" label={t(codeReady ? 'handover.noCode' : 'sale.handOver')} onPress={() => ask(t('sale.handOverTitle'), t('sale.handOverBody'), () => void run(() => Orders.delivered(o.id), t('sale.toastHandedOver')))} />
+        ) : null}
+        {seller && !esc && o.payment.status !== 'PAID' && !['CANCELLED', 'REJECTED', 'PENDING'].includes(o.status) ? (
+          <Button variant="secondary" icon="cash-check" label={t('orders.confirmPayment')} onPress={() => ask(t('sale.paidTitle'), t('sale.paidBody'), () => void run(() => Orders.payment(o.id, 'PAID'), t('sale.toastPaid')))} />
+        ) : null}
 
-        {buyer && !esc && o.payment.method === 'MOBILE_MONEY' && o.payment.status === 'UNPAID' && o.status === 'ACCEPTED' ? <Button variant="secondary" icon="cellphone-check" label={t('orders.declarePayment')} onPress={() => setSheet('pay')} /> : null}
-        {buyer && fundsHeld && (o.status === 'DELIVERED' || o.status === 'IN_DELIVERY' || (o.status === 'ACCEPTED' && o.delivery.mode === 'PICKUP')) ? <Button icon="check-decagram" label={t('orders.confirm')} onPress={() => run(() => Orders.confirm(o.id))} /> : null}
+        {buyer && !esc && o.payment.method === 'MOBILE_MONEY' && o.payment.status === 'UNPAID' && ['ACCEPTED', 'IN_DELIVERY', 'DELIVERED'].includes(o.status) ? <Button variant="secondary" icon="cellphone-check" label={t('orders.declarePayment')} onPress={() => setSheet('pay')} /> : null}
+        {buyer && fundsHeld && (['DELIVERED', 'IN_DELIVERY', 'DISPUTED'].includes(o.status) || (o.status === 'ACCEPTED' && (pickup || o.parcelInTransit))) ? (
+          <Button variant={codeReady || o.status === 'DISPUTED' ? 'secondary' : 'primary'} icon="check-decagram" label={t(o.status === 'DISPUTED' ? 'sale.solved' : 'orders.confirm')} onPress={() => ask(t('sale.receiveTitle'), t(esc ? 'sale.receiveProtected' : 'sale.receiveBody'), () => void run(() => Orders.confirm(o.id), t('sale.toastReceived')))} />
+        ) : null}
         {buyer && ['ACCEPTED', 'IN_DELIVERY', 'DELIVERED'].includes(o.status) ? <Button variant="ghost" label={t('orders.dispute')} onPress={() => { setReasonAction('dispute'); setSheet('reason'); }} /> : null}
-        {(buyer && ['PENDING', 'ACCEPTED'].includes(o.status)) || (seller && o.status === 'ACCEPTED') ? (
+        {(buyer && o.status === 'PENDING') || ((buyer || seller) && o.status === 'ACCEPTED' && !o.parcelInTransit) ? (
           <Button variant="danger" label={t('orders.cancel')} onPress={() => { setReasonAction('cancel'); setSheet('reason'); }} />
         ) : null}
-        {o.status === 'COMPLETED' ? (
+        {o.status === 'COMPLETED' && !o.reviewed && o.role !== 'STAFF' ? (
           <Button
             variant="secondary"
             icon="star-outline"
@@ -226,12 +294,14 @@ export default function OrderDetail() {
               label={t('common.confirm')}
               disabled={Boolean(remote) && !(payoutAccounts.data ?? []).length}
               onPress={() =>
-                run(() =>
-                  Orders.accept(o.id, {
-                    deliveryFee: o.delivery.mode === 'PICKUP' ? undefined : parseAmount(fee),
-                    securityDeposit: o.kind === 'RENTAL' ? parseAmount(deposit) : undefined,
-                    payoutAccountId: remote ? payoutId ?? (payoutAccounts.data ?? []).find((a) => a.isDefault)?.id ?? payoutAccounts.data?.[0]?.id : undefined,
-                  }),
+                run(
+                  () =>
+                    Orders.accept(o.id, {
+                      deliveryFee: o.delivery.mode === 'PICKUP' ? undefined : parseAmount(fee),
+                      securityDeposit: o.kind === 'RENTAL' ? parseAmount(deposit) : undefined,
+                      payoutAccountId: remote ? payoutId ?? (payoutAccounts.data ?? []).find((a) => a.isDefault)?.id ?? payoutAccounts.data?.[0]?.id : undefined,
+                    }),
+                  t('sale.toastAccepted'),
                 )
               }
             />
@@ -242,7 +312,7 @@ export default function OrderDetail() {
         {o.kind === 'RENTAL' ? (
           <>
             <Input label={t('diaspora.deposit', { cur: o.currency })} keyboardType="numeric" value={deposit} onChangeText={setDeposit} placeholder="0" />
-            <AppText variant="caption">{t('diaspora.depositHint')}</AppText>
+            <AppText variant="caption">{t(esc ? 'deposit.acceptHint' : 'diaspora.depositHint')}</AppText>
           </>
         ) : null}
         {remote ? (
@@ -285,16 +355,21 @@ export default function OrderDetail() {
           <Button
             variant="danger"
             label={t('common.confirm')}
+            disabled={reasonAction === 'dispute' && !reason.trim()}
             onPress={() =>
-              run(() => (reasonAction === 'reject' ? Orders.reject(o.id, reason || undefined) : reasonAction === 'cancel' ? Orders.cancel(o.id, reason || undefined) : Orders.dispute(o.id, reason || undefined)))
+              run(
+                () => (reasonAction === 'reject' ? Orders.reject(o.id, reason || undefined) : reasonAction === 'cancel' ? Orders.cancel(o.id, reason || undefined) : Orders.dispute(o.id, reason || undefined)),
+                t(reasonAction === 'reject' ? 'sale.toastRejected' : reasonAction === 'cancel' ? 'sale.toastCancelled' : 'sale.toastDisputed'),
+              )
             }
           />
         }
       >
+        {reasonAction === 'dispute' ? <AppText variant="small" color={colors.inkSoft}>{t('sale.disputeHint')}</AppText> : null}
         <Input label={t('orders.reason')} multiline value={reason} onChangeText={setReason} />
       </Sheet>
 
-      <Sheet visible={sheet === 'pay'} onClose={() => setSheet(null)} title={t('orders.declarePayment')} footer={<Button label={t('common.send')} disabled={!payRef.trim()} onPress={() => run(() => Orders.payment(o.id, 'PENDING', payRef.trim()))} />}>
+      <Sheet visible={sheet === 'pay'} onClose={() => setSheet(null)} title={t('orders.declarePayment')} footer={<Button label={t('common.send')} disabled={!payRef.trim()} onPress={() => run(() => Orders.payment(o.id, 'PENDING', payRef.trim()), t('sale.toastDeclared'))} />}>
         <Input label={t('orders.paymentReference')} value={payRef} onChangeText={setPayRef} />
       </Sheet>
 

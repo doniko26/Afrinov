@@ -546,7 +546,7 @@ export interface PayinsPage extends Paginated<PayinRow> {
   transfersToConfirm?: number;
 }
 
-export type EscrowView = 'held' | 'payout' | 'refund' | 'dispute' | 'done';
+export type EscrowView = 'held' | 'payout' | 'refund' | 'dispute' | 'deposit' | 'done';
 export interface EscrowOrder {
   id: string;
   reference: string;
@@ -564,6 +564,15 @@ export interface EscrowOrder {
   dates: { createdAt: string };
   kind?: 'PURCHASE' | 'RENTAL' | 'RESERVATION';
   securityDeposit?: number | null;
+  deposit?: {
+    status: 'HELD' | 'CLAIMED' | 'DISPUTED' | 'TO_SETTLE' | 'SETTLED' | null;
+    amount: number;
+    retained: number;
+    claimReason: string | null;
+    tenantNote: string | null;
+    decisionNote: string | null;
+    rentalEndsAt: string | null;
+  } | null;
   diaspora?: {
     payerCountry: string | null;
     payoutAccount: { method: string; holderName: string; phone: string | null; bankName: string | null; iban: string | null; countryCode: string | null } | null;
@@ -576,6 +585,7 @@ export interface EscrowPage extends Paginated<EscrowOrder> {
     toPayout: { currency: string; amount: number; fees: number; count: number }[];
     toRefund: number;
     disputes: number;
+    deposits: number;
   };
 }
 

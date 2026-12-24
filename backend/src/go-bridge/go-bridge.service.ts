@@ -211,6 +211,13 @@ export class GoBridgeService {
     if (!tracking) return link;
     const updated = await this.prisma.goParcelLink.update({ where: { id: link.id }, data: this.fields(tracking) });
     const notice = transitionNotice(parseOutcome(link.lastOutcome) as GoOutcome, parseOutcome(updated.lastOutcome));
+    if (notice === 'delivered') {
+      // vente en paiement direct : la commande suit le colis. Jamais pour un achat protégé : un numéro de suivi ne suffit pas à libérer des fonds
+      await this.prisma.order.updateMany({
+        where: { id: link.orderId, isProtected: false, status: { in: LINKABLE } },
+        data: { status: OrderStatus.DELIVERED, deliveredAt: new Date() },
+      });
+    }
     if (notice) {
       const o = order ?? (await this.prisma.order.findUnique({ where: { id: link.orderId }, select: { id: true, reference: true, buyerId: true, sellerId: true, listing: { select: { title: true } } } }));
       if (o) {

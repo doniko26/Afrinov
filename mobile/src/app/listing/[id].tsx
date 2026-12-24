@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView, Share, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Billing, Listings, Messaging, Promotions, Reports } from '@/api/endpoints';
+import { Billing, Listings, Messaging, Orders, Promotions, Reports } from '@/api/endpoints';
 import type { ListingDetail, ListingImage, PaymentMethod, ReportReason } from '@/api/types';
 import { errorMessage } from '@/api/client';
 import { usePublicSettings } from '@/hooks/useCatalog';
@@ -14,7 +14,7 @@ import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
 import { useAuth } from '@/store/auth';
 import { colors, pastelFor, radius, shadow } from '@/theme';
-import { formatDate, formatMoney, formatListingPrice, timeAgo } from '@/utils/format';
+import { formatDate, formatMoney, formatListingPrice, timeAgo, replyBucket } from '@/utils/format';
 import { AppText, Avatar, Button, Card, Chip, EmptyState, IconButton, InfoBox, Input, ListRow, OptionList, Pill, PressableScale, Sheet, Skeleton, Stars, VerifiedPhone } from '@/components/ui';
 import { MatchesBanner } from '@/components/listing/MatchesBanner';
 import { Gallery } from '@/components/listing/Gallery';
@@ -30,6 +30,7 @@ import { PayModePicker, PromoField, type AppliedPromo, type PayMode } from '@/co
 import { track } from '@/analytics/track';
 import { startPayment } from '@/utils/payment';
 import { listingUrl } from '@/utils/site';
+import { availabilityOf, isOpenOrder, refreshSales, saleLabelKey } from '@/utils/sale';
 
 const REASONS: ReportReason[] = ['SCAM', 'FAKE_LISTING', 'PROHIBITED_ITEM', 'INAPPROPRIATE', 'DUPLICATE', 'WRONG_CATEGORY', 'WRONG_PRICE', 'OTHER'];
 
@@ -114,6 +115,7 @@ export default function ListingScreen() {
     onSuccess: (res) => {
       setSheet(null);
       track('contact', { id, via: 'message' });
+      toast.success(t('common.messageSent'));
       void qc.invalidateQueries({ queryKey: ['conversations'] });
       router.push(`/chat/${res.conversationId}`);
     },
@@ -122,18 +124,32 @@ export default function ListingScreen() {
 
   const owner = async (action: 'sold' | 'renew' | 'archive' | 'remove') => {
     try {
-      if (action === 'sold') await Listings.sold(id);
-      if (action === 'renew') await Listings.renew(id);
-      if (action === 'archive') await Listings.archive(id);
-      if (action === 'remove') {
-        await Listings.remove(id);
-        setSheet(null);
-        router.back();
-        return refresh();
-      }
+      // identifiant réel : l'écran peut avoir été ouvert avec la référence de l'annonce
+      const listingId = q.data!.id;
+      if (action === 'sold') await Listings.sold(listingId);
+      if (action === 'renew') await Listings.renew(listingId);
+      if (action === 'archive') await Listings.archive(listingId);
+      if (action === 'remove') await Listings.remove(listingId);
       setSheet(null);
-      toast.success(t('common.saved'));
-      refresh();
+      toast.success(t(({ sold: 'sale.toastSold', renew: 'sale.toastRenewed', archive: 'sale.toastArchived', remove: 'sale.toastDeleted' } as const)[action]));
+      if (action === 'remove') router.back();
+      refreshSales(qc);
+    } catch (e) {
+      setSheet(null);
+      toast.error(errorMessage(e, t('common.unknownError')));
+    }
+  };
+
+  const confirmSold = () =>
+    Alert.alert(t('sale.soldTitle'), t('sale.soldConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('listing.markSold'), onPress: () => void owner('sold') },
+    ]);
+
+  const openOrderChat = async (orderId: string) => {
+    try {
+      const res = await Orders.conversation(orderId);
+      router.push(`/chat/${res.conversationId}`);
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
     }
@@ -160,7 +176,14 @@ export default function ListingScreen() {
   }
 
   const ordersEnabled = settings.data?.['orders.enabled'] !== false;
-  const canOrder = !l.isOwner && l.status === 'ACTIVE' && (l.type === 'SALE' || l.type === 'RENT') && l.price && ordersEnabled;
+  const availability = availabilityOf(l);
+  const saleKey = saleLabelKey(availability, l.type);
+  const myOrder = l.myOrder ?? null;
+  const openOrder = isOpenOrder(myOrder?.status);
+  // l'annonce n'est plus libre pour moi : plus d'appel, de « toujours disponible ? » ni de bouton d'achat
+  const closed = !l.isOwner && l.status !== 'ACTIVE' && l.type !== 'JOB_OFFER';
+  const reserved = availability === 'RESERVED';
+  const canOrder = !l.isOwner && !openOrder && l.status === 'ACTIVE' && (l.type === 'SALE' || l.type === 'RENT') && l.price && ordersEnabled;
   const rentalOffer = rental.data?.offer && rental.data.offer.isActive ? rental.data.offer : null;
   const canBook = Boolean(!l.isOwner && l.status === 'ACTIVE' && rentalOffer);
   const canBuy = canOrder && !rentalOffer;
@@ -170,7 +193,20 @@ export default function ListingScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: (l.isOwner ? 200 : 140) + insets.bottom }}>
-        <Gallery images={l.images} fallbackColor={l.category.color ?? pastelFor(l.category.slug)} onDelete={l.canDeleteImages ? deletePhoto : undefined} />
+        <View>
+          <Gallery images={l.images} fallbackColor={l.category.color ?? pastelFor(l.category.slug)} onDelete={l.canDeleteImages ? deletePhoto : undefined} />
+          {/* tampon « Vendu / Réservé » posé sur la photo */}
+          {saleKey ? (
+            <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 26, alignItems: 'center', justifyContent: 'center' }}>
+              <Animated.View entering={ZoomIn.delay(250).springify().damping(11)} style={{ transform: [{ rotate: '-8deg' }] }}>
+                <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 22, paddingVertical: 10, borderRadius: radius.md, borderWidth: 3, borderColor: colors.white, backgroundColor: reserved ? colors.warning : colors.dangerDark }, shadow.card]}>
+                  <MaterialCommunityIcons name={reserved ? 'clock-outline' : 'check-decagram'} size={24} color={colors.white} />
+                  <AppText variant="h2" color={colors.white}>{t(saleKey).toUpperCase()}</AppText>
+                </View>
+              </Animated.View>
+            </View>
+          ) : null}
+        </View>
 
         <Animated.View entering={FadeInUp.springify().damping(18)} style={{ marginTop: -26, backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, gap: 16 }}>
           <View style={{ gap: 8 }}>
@@ -180,7 +216,7 @@ export default function ListingScreen() {
               {l.badges.urgent ? <Pill label={t('badges.urgent')} icon="lightning-bolt" color={colors.white} bg={colors.coral} /> : null}
               {l.deliveryAvailable && !wanted ? <Pill label={t('badges.delivery')} icon="moped-outline" color={colors.successDark} bg={colors.successSoft} /> : null}
               {l.condition ? <Pill label={te(`condition.${l.condition}`)} color={colors.inkStrong} bg={colors.segment} /> : null}
-              {l.status !== 'ACTIVE' ? <Pill label={te(`status.${l.status}`)} color={colors.dangerDark} bg={colors.dangerSoft} /> : null}
+              {l.status !== 'ACTIVE' ? <Pill label={saleKey ? t(saleKey) : te(`status.${l.status}`)} color={colors.dangerDark} bg={colors.dangerSoft} /> : null}
             </View>
             <AppText variant="h1">{l.title}</AppText>
             <AppText variant="display" color={colors.primaryDark} style={{ fontSize: 27 }}>
@@ -193,6 +229,23 @@ export default function ListingScreen() {
             </AppText>
             {l.moderation?.rejectionReason ? <InfoBox tone="warning" icon="alert" text={t('listing.rejectionReason', { reason: l.moderation.rejectionReason })} /> : null}
           </View>
+
+          {myOrder ? (
+            <PressableScale onPress={() => router.push(`/orders/${myOrder.id}`)} scaleTo={0.98} accessibilityRole="button">
+              <InfoBox tone="success" icon="shopping-outline" text={`${t(openOrder ? 'sale.myOrderOpen' : 'sale.myOrderDone', { ref: myOrder.reference })} ${t('sale.view')} ›`} />
+            </PressableScale>
+          ) : closed ? (
+            <InfoBox
+              tone="warning"
+              icon={reserved ? 'clock-outline' : 'information-outline'}
+              text={t(saleKey === 'sale.rented' ? 'sale.rentedBanner' : reserved ? 'sale.reservedBanner' : saleKey ? 'sale.soldBanner' : 'sale.goneBanner')}
+            />
+          ) : null}
+          {l.isOwner && reserved ? (
+            <PressableScale onPress={() => router.push({ pathname: '/orders', params: { role: 'seller' } })} scaleTo={0.98} accessibilityRole="button">
+              <InfoBox tone="warning" icon="clock-outline" text={`${t('sale.ownerReserved')} ${t('sale.seeOrders')} ›`} />
+            </PressableScale>
+          ) : null}
 
           {wanted && l.isOwner && l.status === 'ACTIVE' ? <MatchesBanner listingId={l.id} /> : null}
           {wanted && !l.isOwner ? <InfoBox text={t('listing.wantedIntro')} icon="hand-wave-outline" /> : null}
@@ -263,6 +316,14 @@ export default function ListingScreen() {
                 <AppText variant="title">{l.seller.shop?.name ?? l.seller.displayName}</AppText>
                 <Stars value={l.seller.rating.average} count={l.seller.rating.count} />
                 <AppText variant="caption">{t('listing.memberSince', { date: formatDate(lang, l.seller.memberSince) })}</AppText>
+                {!l.isOwner && l.sellerReplyHours ? (
+                  <Animated.View entering={FadeInDown.delay(260).springify()} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <MaterialCommunityIcons name={l.sellerReplyHours <= 1 ? 'lightning-bolt' : 'clock-fast'} size={14} color={l.sellerReplyHours < 24 ? colors.successDark : colors.warning} />
+                    <AppText variant="smallStrong" color={l.sellerReplyHours < 24 ? colors.successDark : colors.warning} style={{ flexShrink: 1 }}>
+                      {t(`replyTime.${replyBucket(l.sellerReplyHours)}`, { n: l.sellerReplyHours })}
+                    </AppText>
+                  </Animated.View>
+                ) : null}
               </View>
               <MaterialCommunityIcons name="chevron-right" size={28} color={colors.ink} />
             </PressableScale>
@@ -356,6 +417,16 @@ export default function ListingScreen() {
           ) : (
             <View style={{ flex: 1 }}><Button icon="briefcase-check-outline" label={t('listing.apply')} onPress={() => requireAuth(() => setSheet('apply'))} /></View>
           )
+        ) : closed ? (
+          // vendue, réservée ou retirée : on suit sa commande, ou on cherche ailleurs
+          myOrder ? (
+            <>
+              <IconButton icon="message-text-outline" size={54} color={colors.successDark} bg={colors.successSoft} accessibilityLabel={t('orders.contact')} onPress={() => void openOrderChat(myOrder.id)} />
+              <View style={{ flex: 1 }}><Button icon="package-variant-closed" label={t(openOrder ? 'sale.follow' : 'sale.view')} onPress={() => router.push(`/orders/${myOrder.id}`)} /></View>
+            </>
+          ) : (
+            <View style={{ flex: 1 }}><Button variant="secondary" icon="magnify" label={t('sale.findSimilar')} onPress={() => router.navigate('/search')} /></View>
+          )
         ) : (
           <>
             {l.contact.phoneAvailable ? (
@@ -401,16 +472,19 @@ export default function ListingScreen() {
             {l.contact.allowMessages ? (
               <View style={{ flex: 1 }}>
                 <Button
-                  compact={Boolean(canBuy || canBook)}
-                  variant={canBuy || canBook ? 'secondary' : 'primary'}
+                  compact={Boolean(canBuy || canBook || openOrder)}
+                  variant={canBuy || canBook || openOrder ? 'secondary' : 'primary'}
                   icon="message-text-outline"
-                  label={canBuy || canBook ? t('messages.title') : wanted ? t('listing.haveIt') : t('listing.message')}
-                  onPress={() => requireAuth(() => { setMessage(t(wanted ? 'messages.firstWanted' : 'messages.firstMessage', { title: l.title })); setSheet('message'); })}
+                  label={canBuy || canBook || openOrder ? t('messages.title') : wanted ? t('listing.haveIt') : t('listing.message')}
+                  onPress={() => requireAuth(() => { setMessage(myOrder ? t('messages.aboutOrder', { ref: myOrder.reference }) : t(wanted ? 'messages.firstWanted' : 'messages.firstMessage', { title: l.title })); setSheet('message'); })}
                 />
               </View>
             ) : null}
             {canBook ? (
               <View style={{ flex: 1 }}><Button compact icon="calendar-check" label={t('rental.book')} onPress={() => requireAuth(() => setRentOpen(true))} /></View>
+            ) : null}
+            {openOrder && myOrder ? (
+              <View style={{ flex: 1 }}><Button compact icon="package-variant-closed" label={t('sale.follow')} onPress={() => router.push(`/orders/${myOrder.id}`)} /></View>
             ) : null}
             {canBuy ? (
               <View style={{ flex: 1 }}><Button compact icon={l.type === 'RENT' ? 'home-clock-outline' : 'cart-outline'} label={l.type === 'RENT' ? t('diaspora.rentCta') : t('listing.buy')} onPress={() => requireAuth(() => router.push(`/checkout/${l.id}`))} /></View>
@@ -421,7 +495,7 @@ export default function ListingScreen() {
 
       <Sheet visible={sheet === 'message'} onClose={() => setSheet(null)} title={wanted ? t('listing.haveIt') : t('listing.message')} footer={<Button label={t('common.send')} icon="send" loading={startChat.isPending} disabled={!message.trim()} onPress={() => startChat.mutate()} />}>
         <AppText variant="smallStrong" color={colors.inkSoft}>{t('messages.quickTitle')}</AppText>
-        <QuickReplies role="BUYER" listing={{ type: l.type, rootCategorySlug: l.breadcrumb[0]?.slug }} onPick={setMessage} />
+        <QuickReplies role="BUYER" listing={{ type: l.type, rootCategorySlug: l.breadcrumb[0]?.slug, availability }} order={myOrder} onPick={setMessage} />
         <Input multiline value={message} onChangeText={setMessage} />
         <InfoBox text={t('messages.safety')} icon="shield-alert-outline" />
       </Sheet>
@@ -467,18 +541,21 @@ export default function ListingScreen() {
       <Sheet visible={sheet === 'manage'} onClose={() => setSheet(null)} title={t('listing.ownerActions')}>
         <Card padded={false} style={{ paddingHorizontal: 16 }} animated={false}>
           {l.status === 'ACTIVE' ? <ListRow icon="rocket-launch-outline" title={t('listing.promote')} onPress={() => setSheet('boost')} /> : null}
-          {l.status === 'ACTIVE' && l.type === 'SALE' ? <ListRow icon="check-decagram-outline" title={t('listing.markSold')} onPress={() => owner('sold')} /> : null}
+          {l.status === 'ACTIVE' && l.type === 'SALE' ? <ListRow icon="check-decagram-outline" title={t('listing.markSold')} onPress={confirmSold} /> : null}
           {isVehicleRental ? <ListRow icon="car-key" title={t('rental.manage')} onPress={() => { setSheet(null); router.push(`/rental-setup/${l.id}`); }} /> : null}
-          {['EXPIRED', 'ARCHIVED', 'SOLD', 'ACTIVE'].includes(l.status) ? <ListRow icon="refresh" title={t('listing.renew')} onPress={() => owner('renew')} /> : null}
+          {!reserved && ['EXPIRED', 'ARCHIVED', 'SOLD', 'ACTIVE'].includes(l.status) ? <ListRow icon="refresh" title={t('listing.renew')} onPress={() => owner('renew')} /> : null}
           {['DRAFT', 'REJECTED'].includes(l.status) ? <ListRow icon="send-outline" title={t('publish.publishNow')} onPress={async () => { if (l.images.length === 0 && !wanted) { setSheet(null); toast.error(t('publish.minPhotos', { count: 1 })); router.push({ pathname: '/publish/new', params: { id: l.id } }); return; } try { await Listings.publish(l.id); refresh(); setSheet(null); toast.success(t('common.saved')); } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); } }} /> : null}
-          {l.status !== 'ARCHIVED' ? <ListRow icon={wanted ? 'check-decagram-outline' : 'archive-outline'} title={wanted ? t('listing.found') : t('listing.archive')} onPress={() => owner('archive')} /> : null}
-          <ListRow
-            icon="delete-outline"
-            title={t('common.delete')}
-            danger
-            divider={false}
-            onPress={() => Alert.alert(t('common.delete'), t('listing.deleteConfirm'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('common.delete'), style: 'destructive', onPress: () => owner('remove') }])}
-          />
+          {reserved ? <ListRow icon="shopping-outline" title={t('sale.seeOrders')} divider={false} onPress={() => { setSheet(null); router.push({ pathname: '/orders', params: { role: 'seller' } }); }} /> : null}
+          {!reserved && l.status !== 'ARCHIVED' ? <ListRow icon={wanted ? 'check-decagram-outline' : 'archive-outline'} title={wanted ? t('listing.found') : t('listing.archive')} onPress={() => owner('archive')} /> : null}
+          {!reserved ? (
+            <ListRow
+              icon="delete-outline"
+              title={t('common.delete')}
+              danger
+              divider={false}
+              onPress={() => Alert.alert(t('common.delete'), t('listing.deleteConfirm'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('common.delete'), style: 'destructive', onPress: () => owner('remove') }])}
+            />
+          ) : null}
         </Card>
       </Sheet>
     </View>

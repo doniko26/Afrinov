@@ -73,7 +73,9 @@
       "remindAlready": "Vous avez déjà été relancé aujourd'hui pour cette annonce",
       "cityInvalid": "Ville invalide",
       "currencyInvalid": "Devise non prise en charge",
-      "phoneHidden": "Le vendeur préfère être contacté par message"
+      "phoneHidden": "Le vendeur préfère être contacté par message",
+      "orderInProgress": "Impossible : une commande est en cours sur cette annonce. Terminez-la ou annulez-la d’abord.",
+      "rentalUpcoming": "Une location confirmée est prévue sur cette annonce : annulez-la d’abord."
     },
     "upload": {
       "invalidImage": "Image invalide (JPEG, PNG, WebP ou HEIC)",
@@ -94,7 +96,10 @@
       "invalidTransition": "Action impossible pour cette commande",
       "outOfStock": "Stock insuffisant",
       "notPurchasable": "Cette annonce ne peut pas être achetée en ligne",
-      "offerInvalid": "L'offre utilisée n'est pas valide"
+      "offerInvalid": "L'offre utilisée n'est pas valide",
+      "alreadyOpen": "Vous avez déjà une commande en cours sur cet article ({ref})",
+      "parcelInTransit": "Un colis est déjà confié à un conducteur : annulation impossible. En cas de problème, signalez-le.",
+      "courierActive": "Un livreur est chargé de cette commande : c’est lui qui confirme l’envoi et la remise."
     },
     "delivery": {
       "notFound": "Livraison introuvable",
@@ -102,7 +107,8 @@
       "invalidCode": "Code de livraison incorrect",
       "notCourier": "Vous n'êtes pas livreur validé",
       "alreadyExists": "Une livraison existe déjà pour cette commande",
-      "codeLocked": "Trop d’essais : demandez un nouveau code au destinataire (bouton « Renvoyer le code »)."
+      "codeLocked": "Trop d’essais : demandez un nouveau code au destinataire (bouton « Renvoyer le code »).",
+      "feeAboveProposed": "Le tarif ne peut pas dépasser celui proposé par le vendeur."
     },
     "courier": {
       "notFound": "Livreur introuvable",
@@ -238,7 +244,7 @@
       "amountTooHigh": "Montant trop élevé pour un paiement en ligne (maximum {max} EUR). Contactez le support.",
       "identityRequired": "Pour ce montant, vérifiez d'abord votre identité (pièce d'identité + selfie).",
       "payoutAccountRequired": "Ajoutez un compte de versement (Orange Money, Wave, banque…) pour accepter une commande payée depuis l'étranger.",
-      "handoverNotReady": "La remise ne peut pas être confirmée : le paiement n'est pas sécurisé ou la commande n'est pas en retrait sur place.",
+      "handoverNotReady": "La remise ne peut pas être confirmée : commande pas encore acceptée ou payée, ou remise déjà faite.",
       "handoverInvalid": "Code incorrect. Il vous reste {left} essai(s).",
       "handoverLocked": "Trop d'essais. Contactez le support pour débloquer la remise."
     },
@@ -317,6 +323,13 @@
       "unknownNumber": "Aucun colis Occa’Z GO ne correspond à ce numéro (le colis doit être payé dans Occa’Z GO).",
       "notLinked": "Aucun colis n’est rattaché à cette commande.",
       "alreadyDelivered": "Ce colis est déjà livré."
+    },
+    "deposit": {
+      "none": "Cette commande n'a pas de caution gardée par Occa’Z Market.",
+      "invalidState": "Action impossible : la caution a déjà changé d'état.",
+      "amountInvalid": "Montant invalide (maximum {max}).",
+      "reasonRequired": "Indiquez le motif.",
+      "tooLate": "Le délai pour demander une retenue est dépassé."
     }
   },
   "notifications": {
@@ -362,8 +375,8 @@
         "body": "La commande {ref} est en route"
       },
       "delivered": {
-        "title": "Commande livrée",
-        "body": "La commande {ref} a été livrée. Confirmez la réception"
+        "title": "Article livré ou remis",
+        "body": "La commande {ref} est signalée comme livrée ou remise. Confirmez la réception."
       },
       "completed": {
         "title": "Commande terminée",
@@ -404,6 +417,118 @@
       "paidAfterCancel": {
         "title": "Paiement reçu après annulation",
         "body": "La commande {ref} était annulée : votre argent est conservé et vous sera remboursé."
+      },
+      "placed": {
+        "title": "Commande envoyée",
+        "body": "{ref} pour « {listing} » : le vendeur doit maintenant l’accepter."
+      },
+      "soldToOther": {
+        "title": "Article plus disponible",
+        "body": "« {listing} » a été vendu à quelqu’un d’autre ou retiré. La commande {ref} est annulée, vous ne devez rien."
+      },
+      "paymentDeclared": {
+        "title": "Paiement annoncé",
+        "body": "L’acheteur dit avoir payé la commande {ref}. Vérifiez votre compte puis confirmez."
+      },
+      "paymentReceived": {
+        "title": "Paiement confirmé",
+        "body": "Le vendeur a bien reçu votre paiement pour la commande {ref}."
+      },
+      "completedUnpaid": {
+        "title": "Article remis",
+        "body": "Commande {ref} terminée. Confirmez que vous avez reçu le paiement."
+      },
+      "updatedByStaff": {
+        "title": "Commande mise à jour",
+        "body": "L’assistance a mis à jour la commande {ref}. Ouvrez-la pour voir son état."
+      },
+      "reminder": {
+        "title": "Une demande vous attend",
+        "body": "Répondez à la commande {ref} pour « {listing} » : il reste environ {hours} h."
+      },
+      "expired": {
+        "title": "Demande expirée",
+        "body": "Le vendeur n’a pas répondu à la commande {ref} pour « {listing} ». Elle est annulée, vous ne devez rien."
+      },
+      "expiredSeller": {
+        "title": "Demande expirée",
+        "body": "La commande {ref} pour « {listing} » a été annulée faute de réponse. L’article reste en ligne."
+      },
+      "refundPending": {
+        "title": "Remboursement en préparation",
+        "body": "Commande {ref} annulée : {amount} {currency} vous seront remboursés par Occa’Z Market."
+      },
+      "refundDue": {
+        "title": "Remboursement à faire",
+        "body": "Commande {ref} annulée : rendez {amount} {currency} à l’acheteur, puis confirmez-le dans la commande."
+      },
+      "refundExpected": {
+        "title": "Remboursement attendu",
+        "body": "Commande {ref} annulée : le vendeur doit vous rendre {amount} {currency}."
+      },
+      "refundDeclared": {
+        "title": "Remboursement annoncé",
+        "body": "Le vendeur dit vous avoir remboursé la commande {ref}. Vérifiez votre compte."
+      },
+      "paidTwice": {
+        "title": "Paiement en double",
+        "body": "Commande {ref} : un second paiement a été reçu. Contactez l’assistance pour être remboursé."
+      },
+      "depositToReturn": {
+        "title": "Caution à rendre",
+        "body": "Commande {ref} : {amount} {currency} de caution sont à rendre au locataire à la fin de la location."
+      },
+      "depositHeld": {
+        "title": "Votre caution",
+        "body": "Commande {ref} : la caution de {amount} {currency} est à récupérer auprès du loueur à la fin de la location."
+      },
+      "stalled": {
+        "title": "Vente à finaliser",
+        "body": "Commande {ref} pour « {listing} » : la remise n’est pas encore confirmée. Convenez d’un rendez-vous ou annulez."
+      },
+      "partnerGone": {
+        "title": "Demande annulée",
+        "body": "Commande {ref} pour « {listing} » : le compte de l’autre personne n’est plus actif. Vous ne devez rien."
+      },
+      "depositKeptOwner": {
+        "title": "Caution gardée par Occa’Z Market",
+        "body": "Commande {ref} : {amount} {currency} de caution restent chez nous. Après la location, signalez un problème avant le {date}, sinon elle repart au locataire."
+      },
+      "depositKeptTenant": {
+        "title": "Votre caution est protégée",
+        "body": "Commande {ref} : {amount} {currency} restent chez Occa’Z Market. Sans problème signalé, elle vous est rendue à partir du {date}."
+      },
+      "depositKeptOwnerOpen": {
+        "title": "Caution gardée par Occa’Z Market",
+        "body": "Commande {ref} : {amount} {currency} de caution restent chez nous. Rendez-la depuis la commande à la fin de la location."
+      },
+      "depositKeptTenantOpen": {
+        "title": "Votre caution est protégée",
+        "body": "Commande {ref} : {amount} {currency} restent chez Occa’Z Market jusqu’à la fin de la location."
+      },
+      "depositCheck": {
+        "title": "Location terminée",
+        "body": "Commande {ref} : vérifiez « {listing} ». Pour retenir une partie de la caution, faites-le avant le {date}."
+      },
+      "depositClaimed": {
+        "title": "Retenue demandée sur votre caution",
+        "body": "Commande {ref} : le propriétaire demande {amount} {currency} ({reason}). Acceptez ou contestez."
+      },
+      "depositContested": {
+        "title": "Retenue contestée",
+        "body": "Commande {ref} : le locataire conteste ({reason}). Notre équipe va trancher."
+      },
+      "depositReleased": {
+        "title": "Caution : montants arrêtés",
+        "body": "Commande {ref} : {back} {currency} reviennent au locataire, {retained} {currency} au propriétaire. Virement par Occa’Z Market."
+      },
+      "depositSettled": {
+        "title": "Caution versée",
+        "body": "Commande {ref} : {amount} {currency} vous ont été virés."
+      },
+      "depositReturnDeclared": {
+        "title": "Restitution signalée",
+        "body": "Commande {ref} : le locataire indique avoir rendu le bien. Signalez un problème avant le {date}, sinon la caution lui revient."
       }
     },
     "delivery": {
@@ -434,6 +559,14 @@
       "code": {
         "title": "Votre code de livraison",
         "body": "Donnez le code {code} au livreur uniquement à la réception ({ref})"
+      },
+      "failed": {
+        "title": "Course abandonnée",
+        "body": "Livraison {ref} : le livreur ne peut pas l’assurer ({reason}). Choisissez-en un autre."
+      },
+      "failedWithParcel": {
+        "title": "Livraison échouée",
+        "body": "Livraison {ref} : échec après le retrait ({reason}). Le livreur doit rapporter le colis au vendeur."
       }
     },
     "review": {

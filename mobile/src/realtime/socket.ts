@@ -11,7 +11,7 @@ const listeners = new Map<string, Set<Handler>>();
 
 const EVENTS = [
   'message:new', 'message:updated', 'conversation:read', 'conversation:typing',
-  'notification:new', 'order:updated', 'delivery:updated', 'delivery:location',
+  'notification:new', 'order:updated', 'listing:updated', 'delivery:updated', 'delivery:location',
 ];
 
 /** Ouvre (ou rouvre) la connexion temps réel avec le token courant. */

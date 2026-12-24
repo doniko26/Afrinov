@@ -7,6 +7,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SavedSearchesService } from '../listings/saved-searches.service';
 import { offerSignal } from '../listings/wanted.logic';
 import { OrdersService } from '../orders/orders.service';
+import { DepositsService } from '../orders/deposits.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import { BillingService } from '../billing/billing.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -37,6 +38,7 @@ export class SchedulerService {
     private readonly analytics: AnalyticsService,
     private readonly proRequests: ProRequestsService,
     private readonly lock: ClusterLockService,
+    private readonly deposits: DepositsService,
   ) {}
 
   /** Exécute la tâche seulement si le planificateur est actif ET qu'aucune autre instance ne la fait déjà (verrou PostgreSQL). */
@@ -89,6 +91,26 @@ export class SchedulerService {
     await this.exclusive('expirePromotions', async () => {
       const n = await this.promotions.expire();
       if (n) this.logger.log(`${n} mise(s) en avant expirée(s)`);
+    });
+  }
+
+  /** Demandes d'achat sans réponse : rappel au vendeur puis annulation. */
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async expirePendingOrders(): Promise<void> {
+    await this.exclusive('expirePendingOrders', async () => {
+      const n = await this.orders.expirePending();
+      if (n) this.logger.log(`${n} demande(s) d'achat sans réponse annulée(s)`);
+      const stalled = await this.orders.remindStalled();
+      if (stalled) this.logger.log(`${stalled} vente(s) en attente de remise relancée(s)`);
+    });
+  }
+
+  /** Cautions de location : rappel à la fin, retour automatique au locataire si rien n'est signalé. */
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async rentalDeposits(): Promise<void> {
+    await this.exclusive('rentalDeposits', async () => {
+      const { reminded, released } = await this.deposits.run();
+      if (reminded || released) this.logger.log(`Cautions : ${reminded} rappel(s), ${released} à rendre`);
     });
   }
 

@@ -6,6 +6,7 @@ import type { Order, OrderStatus } from '@/api/types';
 import { useT } from '@/i18n';
 import { colors, radius, shadow } from '@/theme';
 import { formatMoney, timeAgo } from '@/utils/format';
+import { hoursLeft } from '@/utils/handover';
 import { AppText, Pill, PressableScale } from '@/components/ui';
 
 export const ORDER_TONE: Record<OrderStatus, [string, string]> = {
@@ -31,7 +32,7 @@ export function OrderRow({ o, index }: { o: Order; index: number }) {
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <AppText variant="bodyStrong" numberOfLines={2}>{o.listing.title}</AppText>
-          <AppText variant="caption" numberOfLines={1}>{timeAgo(lang, o.dates.createdAt)} · {other.displayName}</AppText>
+          <AppText variant="caption" numberOfLines={1}>{timeAgo(lang, o.dates.createdAt)} · {other.displayName}{o.status === 'PENDING' && o.respondBefore ? ` · ⏳ ${hoursLeft(o.respondBefore)} h` : ''}</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
             <Pill label={te(`orderStatus.${o.status}`)} color={fg} bg={bg} />
             <AppText variant="price" style={{ fontSize: 15 }}>{o.total !== null ? formatMoney({ amount: o.total, currency: o.currency }) : ''}</AppText>

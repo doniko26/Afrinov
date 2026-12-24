@@ -243,6 +243,7 @@ export class RentalsService {
     if (b.ownerId !== user.id) throw E.forbidden();
     if (b.status !== RentalBookingStatus.PENDING) throw E.badRequest('errors.rental.notPending');
     if (b.startDate.getTime() < today().getTime()) throw E.badRequest('errors.rental.startInPast');
+    if ((await this.listingOf(b.listingId)).status !== ListingStatus.ACTIVE) throw E.badRequest('errors.rental.unavailable');
     const declined = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "RentalOffer" WHERE "listingId" = ${b.listingId} FOR UPDATE`;
       const busy = await this.busyRanges(b.listingId, tx);

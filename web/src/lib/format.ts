@@ -6,7 +6,9 @@ export function formatDate(value: string | Date | null | undefined, lang: Lang, 
   if (!value) return '—';
   const d = typeof value === 'string' ? new Date(value) : value;
   if (Number.isNaN(d.getTime())) return '—';
-  return new Intl.DateTimeFormat(LOCALES[lang], withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(d);
+  // format JJ/MM/AAAA partout
+  const date: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
+  return new Intl.DateTimeFormat(LOCALES[lang], withTime ? { ...date, hour: '2-digit', minute: '2-digit' } : date).format(d);
 }
 
 export function formatNumber(n: number, lang: Lang): string {

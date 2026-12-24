@@ -81,9 +81,23 @@ export class AdminOrderStatusDto {
 }
 
 export class AdminEscrowDto extends PaginationDto {
-  @ApiPropertyOptional({ enum: ['held', 'payout', 'refund', 'dispute', 'done'] }) @IsOptional() @IsIn(['held', 'payout', 'refund', 'dispute', 'done']) view?: 'held' | 'payout' | 'refund' | 'dispute' | 'done';
+  @ApiPropertyOptional({ enum: ['held', 'payout', 'refund', 'dispute', 'deposit', 'done'] }) @IsOptional() @IsIn(['held', 'payout', 'refund', 'dispute', 'deposit', 'done']) view?: 'held' | 'payout' | 'refund' | 'dispute' | 'deposit' | 'done';
 }
 
 export class EscrowReferenceDto {
   @ApiPropertyOptional({ description: 'Référence du transfert Mobile Money effectué' }) @IsOptional() @IsString() @MaxLength(120) reference?: string;
+}
+
+export class DepositClaimDto {
+  @ApiProperty({ description: 'Montant à retenir sur la caution' }) @IsNumber() @Min(0) amount: number;
+  @ApiProperty() @IsString() @Length(3, 1000) reason: string;
+}
+
+export class DepositContestDto {
+  @ApiProperty() @IsString() @Length(3, 1000) note: string;
+}
+
+export class DepositDecisionDto {
+  @ApiProperty({ description: 'Part de la caution due au propriétaire (0 = tout au locataire)' }) @IsNumber() @Min(0) retained: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) note?: string;
 }

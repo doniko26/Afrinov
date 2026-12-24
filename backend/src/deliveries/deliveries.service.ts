@@ -81,6 +81,8 @@ export class DeliveriesService {
       if (!order) throw E.notFound('errors.order.notFound');
       if (order.sellerId !== requester.id) throw E.forbidden();
       if (order.status !== OrderStatus.ACCEPTED) throw E.badRequest('errors.order.invalidTransition');
+      // achat protégé pas encore payé : inutile de faire se déplacer un livreur qui ne pourra pas prendre le colis
+      await this.orders.assertPickable(order.id);
       if (order.delivery && ACTIVE.includes(order.delivery.status)) throw E.conflict('errors.delivery.alreadyExists');
       if (!order.deliveryCityId || !order.deliveryPhone) throw E.badRequest('errors.common.validation', undefined, ['delivery address']);
       if (order.delivery) await this.prisma.deliveryRequest.update({ where: { id: order.delivery.id }, data: { orderId: null } });
@@ -205,7 +207,10 @@ export class DeliveriesService {
     const courier = await this.approvedCourier(courierUser.id);
     const d = await this.get(id);
     if (d.requesterId === courierUser.id) throw E.badRequest('errors.user.cannotTargetSelf');
-    const agreed = fee ?? toNumber(d.proposedFee);
+    const proposed = toNumber(d.proposedFee);
+    // le marchand a fixé un prix : le livreur l'accepte ou passe son tour, il ne peut pas l'augmenter seul
+    if (fee !== undefined && proposed !== null && fee > proposed) throw E.badRequest('errors.delivery.feeAboveProposed');
+    const agreed = fee ?? proposed;
     // mise à jour atomique : un seul livreur peut gagner la course
     const res = await this.prisma.deliveryRequest.updateMany({
       where: {
@@ -283,7 +288,9 @@ export class DeliveriesService {
     // sans cela la commande restait « en livraison » pour toujours, sans pouvoir relancer un livreur
     if (d.orderId) await this.orders.onCourierFailed(d.orderId);
     const updated = await this.get(id);
-    await this.notifyParties(updated, 'delivery.cancelled', { ref: updated.reference });
+    // le colis est déjà chez le livreur : il doit revenir au vendeur, et chacun doit le savoir
+    const key = d.status === DeliveryStatus.PICKED_UP ? 'delivery.failedWithParcel' : 'delivery.failed';
+    await this.notifyParties(updated, key, { ref: updated.reference, reason: note?.trim() || '—' });
     return this.present(updated, courierUser.id);
   }
 

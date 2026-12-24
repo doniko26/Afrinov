@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,6 +22,8 @@ export default function DeliveryDetail() {
   const q = useQuery({ queryKey: ['deliveries', 'one', id], queryFn: () => Deliveries.one(id) });
   const [live, setLive] = useState<{ latitude: number; longitude: number } | null>(null);
   const [codeOpen, setCodeOpen] = useState(false);
+  const [failOpen, setFailOpen] = useState(false);
+  const [why, setWhy] = useState('');
   const [code, setCode] = useState('');
   const [shownCode, setShownCode] = useState<string | null>(null);
 
@@ -34,6 +36,7 @@ export default function DeliveryDetail() {
     try {
       await fn();
       setCodeOpen(false);
+      setFailOpen(false);
       void qc.invalidateQueries({ queryKey: ['deliveries'] });
       void qc.invalidateQueries({ queryKey: ['orders'] });
       toast.success(t('common.saved'));
@@ -104,6 +107,7 @@ export default function DeliveryDetail() {
       ) : null}
 
       {!isCourier && ['OPEN', 'REQUESTED', 'ASSIGNED', 'PICKED_UP'].includes(d.status) ? <InfoBox icon="lock-check-outline" text={t('courier.codeHint')} /> : null}
+      {d.status === 'FAILED' ? <InfoBox tone="warning" icon="alert-circle-outline" text={t(d.dates.pickedUpAt ? 'courier.failedParcel' : 'courier.failedBody')} /> : null}
       {shownCode ? (
         <Card>
           <AppText variant="caption" center>{t('courier.code')}</AppText>
@@ -124,7 +128,7 @@ export default function DeliveryDetail() {
                 toast.success(t('courier.locationShared'));
               } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); }
             }} />
-            <Button variant="ghost" label={t('courier.fail')} onPress={() => run(() => Deliveries.fail(d.id))} />
+            <Button variant="ghost" label={t('courier.fail')} onPress={() => setFailOpen(true)} />
           </>
         ) : null}
         {!isCourier && !isRequester && d.status === 'OPEN' ? <Button label={t('courier.accept')} onPress={() => run(() => Deliveries.accept(d.id))} /> : null}
@@ -137,11 +141,19 @@ export default function DeliveryDetail() {
             } catch (e) { toast.error(errorMessage(e, t('common.unknownError'))); }
           }} />
         ) : null}
-        {isRequester && ['OPEN', 'REQUESTED', 'ASSIGNED'].includes(d.status) ? <Button variant="danger" label={t('courier.cancel')} onPress={() => run(() => Deliveries.cancel(d.id))} /> : null}
+        {isRequester && ['OPEN', 'REQUESTED', 'ASSIGNED'].includes(d.status) ? <Button variant="danger" label={t('courier.cancel')} onPress={() => Alert.alert(t('courier.cancel'), t('courier.cancelBody'), [
+          { text: t('common.back'), style: 'cancel' },
+          { text: t('common.confirm'), style: 'destructive', onPress: () => void run(() => Deliveries.cancel(d.id)) },
+        ])} /> : null}
         {!isCourier && d.status === 'DELIVERED' && d.courier ? (
           <Button variant="secondary" icon="star-outline" label={t('orders.leaveReview')} onPress={() => router.push({ pathname: '/review/new', params: { targetUserId: d.courier!.userId, context: 'COURIER', deliveryId: d.id, title: d.reference } })} />
         ) : null}
       </View>
+
+      <Sheet visible={failOpen} onClose={() => setFailOpen(false)} title={t('courier.fail')} footer={<Button variant="danger" label={t('common.confirm')} disabled={!why.trim()} onPress={() => run(() => Deliveries.fail(d.id, why.trim()))} />}>
+        {d.status === 'PICKED_UP' ? <InfoBox tone="warning" icon="package-variant" text={t('courier.failReturn')} /> : null}
+        <Input label={t('courier.failReason')} multiline value={why} onChangeText={setWhy} />
+      </Sheet>
 
       <Sheet visible={codeOpen} onClose={() => setCodeOpen(false)} title={t('courier.enterCode')} footer={<Button label={t('courier.deliver')} disabled={code.length !== 6} onPress={() => run(() => Deliveries.deliver(d.id, code))} />}>
         <Input value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoFocus placeholder="••••••" style={{ fontFamily: fonts.extrabold, fontSize: 28, letterSpacing: 10, textAlign: 'center' }} />

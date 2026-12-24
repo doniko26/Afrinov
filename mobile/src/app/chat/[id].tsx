@@ -16,17 +16,18 @@ import { useAuth } from '@/store/auth';
 import { toast } from '@/store/toast';
 import { colors, fonts, radius, shadow } from '@/theme';
 import { clockTime, formatMoney, parseAmount } from '@/utils/format';
-import { AppText, Avatar, Button, Header, IconButton, InfoBox, Input, PressableScale, Sheet, VerifiedPhone } from '@/components/ui';
+import { AppText, Avatar, Button, Header, IconButton, InfoBox, Input, Pill, PressableScale, Sheet, VerifiedPhone } from '@/components/ui';
 import { QuickReplies } from '@/components/QuickReplies';
 import { pickerQuality, prepareImage } from '@/utils/dataSaver';
 import { setActiveConversation } from '@/notifications/push';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
+import { availabilityOf, isOpenOrder, saleLabelKey } from '@/utils/sale';
 
 type Page = { items: ChatMessage[]; hasMore: boolean; nextCursor: string | null };
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t } = useT();
+  const { t, te } = useT();
   const insets = useSafeAreaInsets();
   const kbOpen = useKeyboardVisible();
   const qc = useQueryClient();
@@ -182,6 +183,11 @@ export default function ChatScreen() {
   };
 
   const iAmBuyer = conv?.role === 'BUYER';
+  const order = conv?.order ?? null;
+  const availability = conv?.listing ? availabilityOf(conv.listing) : 'AVAILABLE';
+  const saleKey = saleLabelKey(availability, conv?.listing?.type);
+  // on ne négocie et on n'achète que ce qui est encore libre
+  const canDeal = availability === 'AVAILABLE' && !isOpenOrder(order?.status);
   // suggestions : début de conversation, ou dernier message reçu sans réponse, et champ vide
   const lastMsg = items[0];
   const showQuick = !!conv && !kbOpen && !text && !sending && messages.isSuccess && (items.length < 4 || (!!lastMsg && lastMsg.senderId !== me?.id && lastMsg.type === 'TEXT'));
@@ -201,9 +207,20 @@ export default function ChatScreen() {
           {conv.listing.thumbUrl ? <Image source={{ uri: conv.listing.thumbUrl }} style={{ width: 46, height: 46, borderRadius: 10 }} /> : null}
           <View style={{ flex: 1 }}>
             <AppText variant="smallStrong" numberOfLines={1}>{conv.listing.title}</AppText>
-            {conv.listing.price ? <AppText variant="price" style={{ fontSize: 15 }}>{conv.listing.type === 'WANTED' ? t('listing.budget', { price: formatMoney(conv.listing.price) }) : formatMoney(conv.listing.price)}</AppText> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {conv.listing.price ? <AppText variant="price" style={{ fontSize: 15 }}>{conv.listing.type === 'WANTED' ? t('listing.budget', { price: formatMoney(conv.listing.price) }) : formatMoney(conv.listing.price)}</AppText> : null}
+              {saleKey ? <Pill label={t(saleKey)} color={availability === 'RESERVED' ? colors.warning : colors.dangerDark} bg={availability === 'RESERVED' ? colors.warningSoft : colors.dangerSoft} /> : null}
+            </View>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={24} color={colors.ink} />
+        </PressableScale>
+      ) : null}
+
+      {order ? (
+        <PressableScale onPress={() => router.push(`/orders/${order.id}`)} scaleTo={0.98} accessibilityRole="button" style={{ marginHorizontal: 16, marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.successSoft, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9 }}>
+          <MaterialCommunityIcons name="shopping-outline" size={18} color={colors.successDark} />
+          <AppText variant="smallStrong" color={colors.successDark} numberOfLines={1} style={{ flex: 1 }}>{t('sale.view')} · {te(`orderStatus.${order.status}`)}</AppText>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={colors.successDark} />
         </PressableScale>
       ) : null}
 
@@ -223,6 +240,7 @@ export default function ChatScreen() {
             m={item}
             mine={item.senderId === me?.id}
             canRespond={!iAmBuyer && item.senderId !== me?.id}
+            canDeal={canDeal}
             onRespond={respond}
             onBuy={() => conv?.listing && router.push({ pathname: '/checkout/[id]', params: { id: conv.listing.id, offerMessageId: item.id, offerAmount: String(item.offer?.amount ?? '') } })}
           />
@@ -231,12 +249,12 @@ export default function ChatScreen() {
 
       {showQuick ? (
         <View style={{ backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <QuickReplies dense role={conv!.role} listing={conv!.listing} onPick={(r) => void send(r)} />
+          <QuickReplies dense role={conv!.role} listing={conv!.listing} order={order} onPick={(r) => void send(r)} />
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: (kbOpen ? 0 : insets.bottom) + 10, backgroundColor: colors.white, borderTopWidth: showQuick ? 0 : 1, borderTopColor: colors.border }}>
         <IconButton icon="image-outline" bg={colors.primarySoft} color={colors.primaryDark} size={44} onPress={sendImage} />
-        {iAmBuyer && conv?.listing?.price && conv.listing.type !== 'WANTED' ? <IconButton icon="cash-multiple" bg={colors.successSoft} color={colors.successDark} size={44} onPress={() => setOfferOpen(true)} accessibilityLabel={t('messages.offer')} /> : null}
+        {iAmBuyer && canDeal && conv?.listing?.price && conv.listing.type !== 'WANTED' ? <IconButton icon="cash-multiple" bg={colors.successSoft} color={colors.successDark} size={44} onPress={() => setOfferOpen(true)} accessibilityLabel={t('messages.offer')} /> : null}
         <View style={{ flex: 1, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: Platform.OS === 'ios' ? 12 : 6, minHeight: 44, justifyContent: 'center' }}>
           <TextInput
             value={text}
@@ -259,7 +277,7 @@ export default function ChatScreen() {
   );
 }
 
-function Bubble({ m, mine, canRespond, onRespond, onBuy }: { m: ChatMessage; mine: boolean; canRespond: boolean; onRespond: (m: ChatMessage, a: boolean) => void; onBuy: () => void }) {
+function Bubble({ m, mine, canRespond, canDeal, onRespond, onBuy }: { m: ChatMessage; mine: boolean; canRespond: boolean; canDeal: boolean; onRespond: (m: ChatMessage, a: boolean) => void; onBuy: () => void }) {
   const { t } = useT();
   const align = mine ? 'flex-end' : 'flex-start';
   if (m.type === 'OFFER' && m.offer) {
@@ -279,10 +297,10 @@ function Bubble({ m, mine, canRespond, onRespond, onBuy }: { m: ChatMessage; min
         {canRespond && status === 'PENDING' ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}><Button small variant="danger" label={t('messages.decline')} onPress={() => onRespond(m, false)} /></View>
-            <View style={{ flex: 1 }}><Button small label={t('messages.accept')} onPress={() => onRespond(m, true)} /></View>
+            {canDeal ? <View style={{ flex: 1 }}><Button small label={t('messages.accept')} onPress={() => onRespond(m, true)} /></View> : null}
           </View>
         ) : null}
-        {mine && status === 'ACCEPTED' ? <Button small icon="cart-outline" label={t('messages.buyAtOffer')} onPress={onBuy} /> : null}
+        {mine && status === 'ACCEPTED' && canDeal ? <Button small icon="cart-outline" label={t('messages.buyAtOffer')} onPress={onBuy} /> : null}
         <AppText variant="tiny" color={colors.muted} style={{ alignSelf: 'flex-end' }}>{clockTime(m.createdAt)}</AppText>
       </Animated.View>
     );

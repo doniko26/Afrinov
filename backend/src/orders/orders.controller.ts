@@ -4,13 +4,48 @@ import { CurrentUser, RequirePermissions, SkipPhoneCheck } from '../common/decor
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
 import { OrdersService } from './orders.service';
-import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, EscrowReferenceDto, AdminOrderStatusDto, CreateOrderDto, HandoverDto, ListOrdersDto, PayOrderDto, PaymentUpdateDto, ReasonDto } from './dto/orders.dto';
+import { DepositsService } from './deposits.service';
+import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, EscrowReferenceDto, AdminOrderStatusDto, CreateOrderDto, HandoverDto, ListOrdersDto, PayOrderDto, PaymentUpdateDto, ReasonDto, DepositClaimDto, DepositContestDto, DepositDecisionDto } from './dto/orders.dto';
 
 @ApiTags('Commandes')
 @ApiBearerAuth()
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly deposits: DepositsService,
+  ) {}
+
+  // ---- caution de location (propriétaire : rendre / retenir ; locataire : accepter / contester)
+  @Post(':id/deposit/release')
+  @SkipPhoneCheck()
+  depositRelease(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.deposits.release(user, id);
+  }
+
+  @Post(':id/deposit/claim')
+  @SkipPhoneCheck()
+  depositClaim(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: DepositClaimDto) {
+    return this.deposits.claim(user, id, dto.amount, dto.reason);
+  }
+
+  @Post(':id/deposit/accept')
+  @SkipPhoneCheck()
+  depositAccept(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.deposits.accept(user, id);
+  }
+
+  @Post(':id/deposit/contest')
+  @SkipPhoneCheck()
+  depositContest(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: DepositContestDto) {
+    return this.deposits.contest(user, id, dto.note);
+  }
+
+  @Post(':id/deposit/returned')
+  @SkipPhoneCheck()
+  depositReturned(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.deposits.declareReturn(user, id);
+  }
 
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateOrderDto) {
@@ -22,9 +57,20 @@ export class OrdersController {
     return this.orders.list(user, q);
   }
 
+  @Get('pending-count')
+  pendingCount(@CurrentUser() user: AuthUser) {
+    return this.orders.pendingCount(user.id);
+  }
+
   @Get(':id')
   one(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.orders.one(user, id);
+  }
+
+  @Post(':id/conversation')
+  @SkipPhoneCheck()
+  conversation(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.conversationFor(user, id);
   }
 
   @Post(':id/accept')
@@ -117,7 +163,22 @@ export class OrdersAdminController {
 @ApiBearerAuth()
 @Controller('admin/escrow')
 export class EscrowAdminController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly deposits: DepositsService,
+  ) {}
+
+  @RequirePermissions(PERMISSIONS.PROMOTIONS_MANAGE)
+  @Post(':id/deposit/decide')
+  depositDecide(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: DepositDecisionDto) {
+    return this.deposits.decide(user, id, dto.retained, dto.note);
+  }
+
+  @RequirePermissions(PERMISSIONS.PROMOTIONS_MANAGE)
+  @Post(':id/deposit/settle')
+  depositSettle(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: EscrowReferenceDto) {
+    return this.deposits.settle(user, id, dto.reference);
+  }
 
   @RequirePermissions(PERMISSIONS.ORDERS_VIEW_ALL)
   @Get()

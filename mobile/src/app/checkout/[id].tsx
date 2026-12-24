@@ -18,6 +18,7 @@ import { track } from '@/analytics/track';
 import { LocationPicker } from '@/components/listing/LocationPicker';
 import { CHANNEL_ICON, PayMethodCard } from '@/components/diaspora/PayMethodCard';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { availabilityOf, isOpenOrder, refreshSales, saleLabelKey } from '@/utils/sale';
 
 export default function Checkout() {
   const { id, offerMessageId, offerAmount } = useLocalSearchParams<{ id: string; offerMessageId?: string; offerAmount?: string }>();
@@ -89,6 +90,23 @@ export default function Checkout() {
   }
   if (!l) return <Screen header={<Header back title={t('checkout.title')} />}><Skeleton height={260} r={radius.lg} /></Screen>;
 
+  // déjà commandé, vendu ou retiré : pas de second achat
+  if (isOpenOrder(l.myOrder?.status)) {
+    return (
+      <Screen header={<Header back title={t('checkout.title')} />}>
+        <EmptyState kind="orders" title={t('sale.follow')} body={t('sale.myOrderOpen', { ref: l.myOrder!.reference })} action={{ label: t('sale.view'), onPress: () => router.replace(`/orders/${l.myOrder!.id}`) }} />
+      </Screen>
+    );
+  }
+  if (l.status !== 'ACTIVE') {
+    const availability = availabilityOf(l);
+    const key = saleLabelKey(availability, l.type);
+    return (
+      <Screen header={<Header back title={t('checkout.title')} />}>
+        <EmptyState kind="search" title={key ? t(key) : t('listing.notFound')} body={t(availability === 'RESERVED' ? 'sale.reservedBanner' : key === 'sale.rented' ? 'sale.rentedBanner' : key ? 'sale.soldBanner' : 'sale.goneBanner')} action={{ label: t('sale.findSimilar'), onPress: () => router.navigate('/search') }} />
+      </Screen>
+    );
+  }
   const unit = offerAmount ? Number(offerAmount) : l.price?.amount ?? 0;
   const currency = l.price?.currency ?? 'XOF';
   const needsAddress = mode !== 'PICKUP' && !remote;
@@ -122,11 +140,14 @@ export default function Checkout() {
         buyerNote: note || undefined,
         offerMessageId: offerMessageId || undefined,
       });
-      void qc.invalidateQueries({ queryKey: ['orders'] });
+      refreshSales(qc);
+      toast.success(t('sale.toastOrdered'));
       track('order_start', { protected: remote || (secured && escrowOn), remote });
       setDoneId(order.id);
     } catch (e) {
-      toast.error(errorMessage(e, t('common.unknownError')));
+      toast.error(t('sale.orderFailed', { reason: errorMessage(e, t('common.unknownError')) }));
+      // vendu entre-temps ou déjà commandé : l'écran se met à jour
+      void qc.invalidateQueries({ queryKey: ['listing', id] });
     } finally {
       setLoading(false);
     }

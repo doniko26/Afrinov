@@ -73,7 +73,9 @@
       "remindAlready": "This seller was already reminded today about this listing",
       "cityInvalid": "Invalid city",
       "currencyInvalid": "Unsupported currency",
-      "phoneHidden": "The seller prefers to be contacted by message"
+      "phoneHidden": "The seller prefers to be contacted by message",
+      "orderInProgress": "Not possible: an order is in progress on this listing. Complete or cancel it first.",
+      "rentalUpcoming": "A confirmed rental is planned on this listing: cancel it first."
     },
     "upload": {
       "invalidImage": "Invalid image (JPEG, PNG, WebP or HEIC)",
@@ -94,7 +96,10 @@
       "invalidTransition": "Action not possible for this order",
       "outOfStock": "Insufficient stock",
       "notPurchasable": "This listing cannot be bought online",
-      "offerInvalid": "The offer used is not valid"
+      "offerInvalid": "The offer used is not valid",
+      "alreadyOpen": "You already have an open order for this item ({ref})",
+      "parcelInTransit": "A parcel has already been handed to a driver: cancelling is not possible. Report any problem.",
+      "courierActive": "A courier is in charge of this order: they confirm dispatch and hand-over."
     },
     "delivery": {
       "notFound": "Delivery not found",
@@ -102,7 +107,8 @@
       "invalidCode": "Incorrect delivery code",
       "notCourier": "You are not an approved courier",
       "alreadyExists": "A delivery already exists for this order",
-      "codeLocked": "Too many attempts: ask for a new code to be sent to the recipient (“Resend code”)."
+      "codeLocked": "Too many attempts: ask for a new code to be sent to the recipient (“Resend code”).",
+      "feeAboveProposed": "The fee cannot exceed the one offered by the seller."
     },
     "courier": {
       "notFound": "Courier not found",
@@ -238,7 +244,7 @@
       "amountTooHigh": "Amount too high for an online payment (maximum {max} EUR). Contact support.",
       "identityRequired": "For this amount, please verify your identity first (ID document + selfie).",
       "payoutAccountRequired": "Add a payout account (Orange Money, Wave, bank…) to accept an order paid from abroad.",
-      "handoverNotReady": "Handover cannot be confirmed: the payment is not secured or the order is not an on-site pickup.",
+      "handoverNotReady": "The hand-over cannot be confirmed: order not yet accepted or paid, or already handed over.",
       "handoverInvalid": "Wrong code. {left} attempt(s) left.",
       "handoverLocked": "Too many attempts. Contact support to unlock the handover."
     },
@@ -317,6 +323,13 @@
       "unknownNumber": "No Occa’Z GO parcel matches this number (the shipment must be paid in Occa’Z GO).",
       "notLinked": "No parcel is linked to this order.",
       "alreadyDelivered": "This parcel has already been delivered."
+    },
+    "deposit": {
+      "none": "This order has no deposit held by Occa’Z Market.",
+      "invalidState": "Not possible: the deposit has already changed.",
+      "amountInvalid": "Invalid amount (maximum {max}).",
+      "reasonRequired": "Give a reason.",
+      "tooLate": "The time limit to claim is over."
     }
   },
   "notifications": {
@@ -362,8 +375,8 @@
         "body": "Order {ref} is on its way"
       },
       "delivered": {
-        "title": "Order delivered",
-        "body": "Order {ref} was delivered. Please confirm receipt"
+        "title": "Item delivered or handed over",
+        "body": "Order {ref} is reported as delivered or handed over. Please confirm reception."
       },
       "completed": {
         "title": "Order completed",
@@ -404,6 +417,118 @@
       "paidAfterCancel": {
         "title": "Payment received after cancellation",
         "body": "Order {ref} was cancelled: your money is held and will be refunded."
+      },
+      "placed": {
+        "title": "Order sent",
+        "body": "{ref} for “{listing}”: the seller now has to accept it."
+      },
+      "soldToOther": {
+        "title": "Item no longer available",
+        "body": "“{listing}” was sold to someone else or withdrawn. Order {ref} is cancelled, you owe nothing."
+      },
+      "paymentDeclared": {
+        "title": "Payment announced",
+        "body": "The buyer says order {ref} is paid. Check your account, then confirm."
+      },
+      "paymentReceived": {
+        "title": "Payment confirmed",
+        "body": "The seller received your payment for order {ref}."
+      },
+      "completedUnpaid": {
+        "title": "Item handed over",
+        "body": "Order {ref} completed. Confirm that you received the payment."
+      },
+      "updatedByStaff": {
+        "title": "Order updated",
+        "body": "Support updated order {ref}. Open it to see its status."
+      },
+      "reminder": {
+        "title": "A request is waiting",
+        "body": "Answer order {ref} for “{listing}”: about {hours} h left."
+      },
+      "expired": {
+        "title": "Request expired",
+        "body": "The seller did not answer order {ref} for “{listing}”. It is cancelled, you owe nothing."
+      },
+      "expiredSeller": {
+        "title": "Request expired",
+        "body": "Order {ref} for “{listing}” was cancelled for lack of answer. The item stays online."
+      },
+      "refundPending": {
+        "title": "Refund on the way",
+        "body": "Order {ref} cancelled: {amount} {currency} will be refunded to you by Occa’Z Market."
+      },
+      "refundDue": {
+        "title": "Refund to make",
+        "body": "Order {ref} cancelled: give {amount} {currency} back to the buyer, then confirm it in the order."
+      },
+      "refundExpected": {
+        "title": "Refund expected",
+        "body": "Order {ref} cancelled: the seller must give you back {amount} {currency}."
+      },
+      "refundDeclared": {
+        "title": "Refund announced",
+        "body": "The seller says they refunded order {ref}. Check your account."
+      },
+      "paidTwice": {
+        "title": "Paid twice",
+        "body": "Order {ref}: a second payment was received. Contact support to be refunded."
+      },
+      "depositToReturn": {
+        "title": "Deposit to return",
+        "body": "Order {ref}: the {amount} {currency} deposit must be returned to the tenant when the rental ends."
+      },
+      "depositHeld": {
+        "title": "Your deposit",
+        "body": "Order {ref}: get your {amount} {currency} deposit back from the owner when the rental ends."
+      },
+      "stalled": {
+        "title": "Sale to finish",
+        "body": "Order {ref} for “{listing}”: the hand-over is not confirmed yet. Arrange a meeting or cancel."
+      },
+      "partnerGone": {
+        "title": "Request cancelled",
+        "body": "Order {ref} for “{listing}”: the other account is no longer active. You owe nothing."
+      },
+      "depositKeptOwner": {
+        "title": "Deposit held by Occa’Z Market",
+        "body": "Order {ref}: the {amount} {currency} deposit stays with us. After the rental, report any problem before {date}, otherwise it goes back to the tenant."
+      },
+      "depositKeptTenant": {
+        "title": "Your deposit is protected",
+        "body": "Order {ref}: {amount} {currency} stay with Occa’Z Market. If no problem is reported, it is returned to you from {date}."
+      },
+      "depositKeptOwnerOpen": {
+        "title": "Deposit held by Occa’Z Market",
+        "body": "Order {ref}: the {amount} {currency} deposit stays with us. Release it from the order when the rental ends."
+      },
+      "depositKeptTenantOpen": {
+        "title": "Your deposit is protected",
+        "body": "Order {ref}: {amount} {currency} stay with Occa’Z Market until the rental ends."
+      },
+      "depositCheck": {
+        "title": "Rental over",
+        "body": "Order {ref}: check “{listing}”. To keep part of the deposit, ask before {date}."
+      },
+      "depositClaimed": {
+        "title": "Amount claimed on your deposit",
+        "body": "Order {ref}: the owner asks for {amount} {currency} ({reason}). Accept or contest."
+      },
+      "depositContested": {
+        "title": "Claim contested",
+        "body": "Order {ref}: the tenant contests it ({reason}). Our team will decide."
+      },
+      "depositReleased": {
+        "title": "Deposit: amounts settled",
+        "body": "Order {ref}: {back} {currency} go back to the tenant, {retained} {currency} to the owner. Occa’Z Market will transfer them."
+      },
+      "depositSettled": {
+        "title": "Deposit paid",
+        "body": "Order {ref}: {amount} {currency} have been transferred to you."
+      },
+      "depositReturnDeclared": {
+        "title": "Return reported",
+        "body": "Order {ref}: the tenant says the property was returned. Report a problem before {date}, otherwise the deposit goes back to them."
       }
     },
     "delivery": {
@@ -434,6 +559,14 @@
       "code": {
         "title": "Your delivery code",
         "body": "Give code {code} to the courier only on receipt ({ref})"
+      },
+      "failed": {
+        "title": "Job given up",
+        "body": "Delivery {ref}: the courier cannot do it ({reason}). Choose another one."
+      },
+      "failedWithParcel": {
+        "title": "Delivery failed",
+        "body": "Delivery {ref}: failed after pick-up ({reason}). The courier must bring the parcel back to the seller."
       }
     },
     "review": {

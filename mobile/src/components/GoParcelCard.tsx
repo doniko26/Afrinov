@@ -30,7 +30,10 @@ export function GoParcelCard({ orderId, isSeller, eligible }: { orderId: string;
   const webUrl = String(settings.data?.['delivery.goBridge.webUrl'] ?? 'https://occaz.sarl');
   const [number, setNumber] = useState('');
   const q = useQuery({ queryKey: ['go-parcel', orderId], queryFn: () => GoBridge.view(orderId), enabled, refetchInterval: 60_000, retry: false });
-  const refresh = () => qc.invalidateQueries({ queryKey: ['go-parcel', orderId] });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['orders'] }); // colis en route : les boutons de la commande changent
+    return qc.invalidateQueries({ queryKey: ['go-parcel', orderId] });
+  };
 
   const link = useMutation({
     mutationFn: () => GoBridge.link(orderId, number),

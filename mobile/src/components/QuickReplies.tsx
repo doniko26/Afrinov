@@ -1,6 +1,6 @@
 import { ScrollView } from 'react-native';
 import Animated, { FadeInRight, FadeOut } from 'react-native-reanimated';
-import type { ListingType } from '@/api/types';
+import type { Availability, ListingType, OrderStatus } from '@/api/types';
 import { useT } from '@/i18n';
 import { colors, radius } from '@/theme';
 import { AppText } from './ui/AppText';
@@ -8,8 +8,25 @@ import { PressableScale } from './ui/PressableScale';
 
 export type QuickRole = 'BUYER' | 'SELLER';
 
-/** Choisit la liste de réponses rapides selon le rôle et le type d'annonce. */
-export function quickRepliesKey(role: QuickRole, listing?: { type?: ListingType; rootCategorySlug?: string } | null): string {
+interface QuickListing {
+  type?: ListingType;
+  rootCategorySlug?: string;
+  availability?: Availability;
+}
+
+/** Choisit la liste de réponses rapides selon le rôle, le type d'annonce et l'avancement de la vente. */
+export function quickRepliesKey(role: QuickRole, listing?: QuickListing | null, order?: { status: OrderStatus } | null): string {
+  // une commande existe : « toujours disponible ? » n'a plus de sens
+  if (order) {
+    if (order.status === 'COMPLETED') return role === 'SELLER' ? 'messages.quickSellerDone' : 'messages.quickBuyerDone';
+    return role === 'SELLER' ? 'messages.quickSellerOrder' : 'messages.quickBuyerOrder';
+  }
+  // vendu, réservé à quelqu'un d'autre ou retiré
+  if (listing?.availability && listing.availability !== 'AVAILABLE') {
+    // emploi, service, demande : « un article similaire ? » n'aurait pas de sens, on ne propose rien
+    if (listing.type && listing.type !== 'SALE' && listing.type !== 'RENT') return 'messages.none';
+    return role === 'SELLER' ? 'messages.quickSellerGone' : 'messages.quickBuyerGone';
+  }
   // demande : le « vendeur » de la conversation est celui qui cherche
   if (listing?.type === 'WANTED') return role === 'SELLER' ? 'messages.quickSeeker' : 'messages.quickOfferer';
   if (role === 'SELLER') return 'messages.quickSeller';
@@ -22,16 +39,18 @@ export function quickRepliesKey(role: QuickRole, listing?: { type?: ListingType;
 export function QuickReplies({
   role,
   listing,
+  order,
   onPick,
   dense,
 }: {
   role: QuickRole;
-  listing?: { type?: ListingType; rootCategorySlug?: string } | null;
+  listing?: QuickListing | null;
+  order?: { status: OrderStatus } | null;
   onPick: (text: string) => void;
   dense?: boolean;
 }) {
   const { tl } = useT();
-  const replies = tl(quickRepliesKey(role, listing));
+  const replies = tl(quickRepliesKey(role, listing, order));
   if (!replies.length) return null;
   return (
     <ScrollView

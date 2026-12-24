@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ListingCard as Card } from '@/api/types';
@@ -11,6 +11,7 @@ import { formatListingPrice, timeAgo } from '@/utils/format';
 import { categoryIcon } from '@/utils/icons';
 import { AppText, Pill, PressableScale, VerifiedPhone } from '@/components/ui';
 import { FavoriteButton } from './FavoriteButton';
+import { availabilityOf, saleLabelKey } from '@/utils/sale';
 
 interface Props {
   item: Card;
@@ -28,6 +29,9 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
   const bg = item.category.color ?? pastelFor(item.category.slug);
   const applied = Boolean(item.myApplication);
   const wanted = item.type === 'WANTED';
+  // vendu ou réservé : voile et bandeau, pour ne pas laisser croire que l'article est libre
+  const saleKey = saleLabelKey(availabilityOf(item), item.type);
+  const veiled = Boolean(applied) || Boolean(saleKey);
   const price = formatListingPrice(lang, item.type, item.price, item.priceUnit, item.displayPrice);
   // deux colonnes sur petit écran : un grand montant réduit sa police et passe à la ligne au lieu d'être coupé
   const priceSize = price.length > 16 ? 14.5 : price.length > 13 ? 15.5 : 17;
@@ -46,12 +50,12 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
             {wanted ? <Pill label={te('listingType.WANTED')} icon="magnify" color={colors.white} bg={colors.navy} /> : null}
             {item.badges.featured ? <Pill label={t('badges.featured')} icon="star-four-points" color={colors.white} bg={colors.primary} /> : null}
             {item.badges.urgent ? <Pill label={t('badges.urgent')} icon="lightning-bolt" color={colors.white} bg={colors.coral} /> : null}
-            {showStatus ? <Pill label={te(`status.${item.status}`)} color={colors.inkStrong} bg={colors.white} /> : null}
+            {showStatus && !saleKey ? <Pill label={te(`status.${item.status}`)} color={colors.inkStrong} bg={colors.white} /> : null}
           </View>
           <View style={{ position: 'absolute', top: 10, right: 10 }}>
             <FavoriteButton listingId={item.id} initial={item.isFavorite} size={38} />
           </View>
-          {item.imagesCount > 1 && !applied ? (
+          {item.imagesCount > 1 && !veiled ? (
             <View style={{ position: 'absolute', bottom: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(43,55,82,0.55)', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
               <MaterialCommunityIcons name="camera-outline" size={13} color={colors.white} />
               <AppText variant="tiny" color={colors.white}>{item.imagesCount}</AppText>
@@ -67,13 +71,22 @@ export const ListingCard = memo(function ListingCard({ item, index = 0, width = 
               </View>
             </>
           ) : null}
-          {item.badges.delivery && !applied ? (
+          {saleKey ? (
+            <>
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(240,242,248,0.55)' }} />
+              <Animated.View entering={ZoomIn.springify().damping(14)} style={{ position: 'absolute', left: 10, right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: saleKey === 'sale.reserved' ? colors.warning : colors.dangerDark }}>
+                <MaterialCommunityIcons name={saleKey === 'sale.reserved' ? 'clock-outline' : 'check-decagram'} size={16} color={colors.white} />
+                <AppText variant="tiny" color={colors.white} numberOfLines={1} style={{ fontFamily: 'Nunito_800ExtraBold', fontSize: 12 }}>{t(saleKey)}</AppText>
+              </Animated.View>
+            </>
+          ) : null}
+          {item.badges.delivery && !veiled ? (
             <View style={{ position: 'absolute', bottom: 10, left: 10, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
               <MaterialCommunityIcons name="moped-outline" size={17} color={colors.successDark} />
             </View>
           ) : null}
         </View>
-        <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2, opacity: applied ? 0.6 : 1 }}>
+        <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2, opacity: veiled ? 0.6 : 1 }}>
           <AppText variant="bodyStrong" numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>{item.title}</AppText>
           <AppText variant="price" numberOfLines={2} style={{ fontSize: priceSize, lineHeight: priceSize + 5 }}>{price}</AppText>
           {item.highlights.length ? (

@@ -191,7 +191,11 @@ export interface MyApplication {
   status: ApplicationStatus;
 }
 
+/** Ce que voit l'acheteur : « réservé » = commande en cours, pas encore terminée. */
+export type Availability = 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'UNAVAILABLE';
+
 export interface ListingCard {
+  availability?: Availability;
   id: string;
   reference: string;
   type: ListingType;
@@ -232,6 +236,11 @@ export interface ListingImage {
 }
 
 export interface ListingDetail {
+  availability?: Availability;
+  /** délai de réponse habituel du vendeur, en heures (null : pas assez d'échanges pour le dire) */
+  sellerReplyHours?: number | null;
+  /** ma dernière commande (non annulée) sur cette annonce */
+  myOrder?: { id: string; reference: string; status: OrderStatus } | null;
   id: string;
   reference: string;
   type: ListingType;
@@ -284,11 +293,14 @@ export interface Conversation {
     reference: string;
     title: string;
     status: ListingStatus;
+    availability?: Availability;
     type?: ListingType;
     rootCategorySlug?: string;
     price: Money | null;
     thumbUrl: string | null;
   } | null;
+  /** commande de l'acheteur de cette conversation */
+  order?: { id: string; status: OrderStatus } | null;
   lastMessage: string | null;
   lastMessageAt: string;
   unread: number;
@@ -315,8 +327,34 @@ export interface PartyMini {
   ratingCount: number;
 }
 
+export type DepositStatus = 'HELD' | 'CLAIMED' | 'DISPUTED' | 'TO_SETTLE' | 'SETTLED';
+
 export interface Order {
   id: string;
+  /** j'ai déjà laissé mon avis sur cette commande */
+  reviewed?: boolean;
+  /** colis Occa’Z GO en route : plus d'annulation, réception confirmable */
+  parcelInTransit?: boolean;
+  /** caution de location gardée par Occa’Z Market (status vide = location pas encore commencée) */
+  deposit?: {
+    status: DepositStatus | null;
+    amount: number;
+    retained: number;
+    rentalEndsAt: string | null;
+    dueAt: string | null;
+    claimReason: string | null;
+    tenantNote: string | null;
+    decisionNote: string | null;
+    settledAt: string | null;
+  } | null;
+  /** vente annulée après un paiement direct : le vendeur doit rembourser */
+  refundOwed?: boolean;
+  /** annulée toute seule faute de réponse du vendeur */
+  expired?: boolean;
+  /** heure limite de réponse du vendeur (demande en attente) */
+  respondBefore?: string | null;
+  /** remise sur place : code / QR */
+  handover?: { ready: boolean; done: boolean; attemptsLeft: number; releaseAfter: string | null } | null;
   reference: string;
   role?: 'BUYER' | 'SELLER' | 'STAFF';
   status: OrderStatus;

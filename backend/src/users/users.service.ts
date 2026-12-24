@@ -16,6 +16,8 @@ import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { randomToken } from '../common/utils/crypto.util';
 import { toPrivateUser, toPublicUser, USER_PUBLIC_SELECT } from './user.mapper';
 import { ChangeCountryDto, IdentityDto, UpdateMeDto, UpsertShopDto } from './dto/users.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { cancelPendingOf } from '../orders/pending-orders';
 
 @Injectable()
 export class UsersService {
@@ -31,6 +33,7 @@ export class UsersService {
     private readonly packs: PacksService,
     private readonly settings: SettingsService,
     private readonly whatsapp: WhatsappService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** `sessionPermissions` : droits de la session en cours (vides tant que le code e-mail n'a pas été validé). */
@@ -213,6 +216,8 @@ export class UsersService {
     await this.assertNothingInProgress(userId);
     // un compte de gestion ne se supprime pas avec le seul mot de passe : retirer d'abord son rôle
     if (await this.prisma.userRole.count({ where: { userId } })) throw E.conflict('errors.user.staffDelete');
+    // avant l'anonymisation : la personne en face est prévenue que sa demande n'aboutira pas
+    await cancelPendingOf({ prisma: this.prisma, notifications: this.notifications, realtime: this.realtime }, userId);
     const anon = `deleted-${userId}-${randomToken(6)}@deleted.afrinov`;
     const [user, shop, images, profile, identityDocs, businessDocs, applications, proPhotos] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { avatarUrl: true } }),
@@ -241,7 +246,6 @@ export class UsersService {
       this.prisma.courierProfile.updateMany({ where: { userId }, data: { status: 'SUSPENDED', isAvailable: false, bio: null, vehiclePlate: null } }),
       this.prisma.payoutAccount.deleteMany({ where: { userId } }),
       this.prisma.savedSearch.deleteMany({ where: { userId } }),
-      this.prisma.order.updateMany({ where: { status: 'PENDING', OR: [{ buyerId: userId }, { sellerId: userId }] }, data: { status: 'CANCELLED', cancelledAt: new Date() } }),
       this.prisma.user.update({
         where: { id: userId },
         data: {
@@ -300,12 +304,17 @@ export class UsersService {
             { status: { in: ['ACCEPTED', 'IN_DELIVERY', 'DELIVERED', 'DISPUTED'] }, OR: party },
             { escrowStatus: 'HELD', buyerId: userId },
             { escrowStatus: 'RELEASED', sellerId: userId },
+            // caution de location encore chez nous : à rendre ou à partager avant de partir
+            { depositStatus: { in: ['HELD', 'CLAIMED', 'DISPUTED', 'TO_SETTLE'] }, OR: party },
           ],
         },
       }),
       this.prisma.deliveryRequest.count({ where: { status: { in: ['ASSIGNED', 'PICKED_UP'] }, courier: { userId } } }),
     ]);
     if (orders || rides) throw E.conflict('errors.user.hasActiveOrders');
+    // une location confirmée à venir engage les deux personnes : à annuler avant de partir
+    const rentals = await this.prisma.rentalBooking.count({ where: { OR: [{ renterId: userId }, { ownerId: userId }], status: 'ACCEPTED', endDate: { gt: new Date() } } });
+    if (rentals) throw E.conflict('errors.user.hasActiveOrders');
   }
 
   async publicProfile(userId: string) {

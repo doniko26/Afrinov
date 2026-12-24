@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Conversation, ListingStatus, ListingType, Message, MessageType, NotificationType, OfferStatus, Prisma } from '@prisma/client';
+import { Conversation, ListingStatus, ListingType, Message, MessageType, NotificationType, OfferStatus, OrderStatus, Prisma } from '@prisma/client';
 import { PacksService } from '../packs/packs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsService } from '../stats/stats.service';
@@ -9,6 +9,7 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { StorageService } from '../storage/storage.service';
 import { CurrenciesService } from '../currencies/currencies.service';
 import { E } from '../common/errors';
+import { IN_PROGRESS_STATUSES, availabilityOf } from '../orders/order.logic';
 import { paginate } from '../common/dto/pagination.dto';
 import { toNumber } from '../common/utils/decimal.util';
 import type { AuthUser } from '../common/types';
@@ -24,6 +25,11 @@ const CONVERSATION_INCLUDE = {
       id: true, title: true, status: true, type: true, priceAmount: true, currencyCode: true, reference: true,
       category: { select: { slug: true, parent: { select: { slug: true } } } },
       images: { orderBy: { position: 'asc' }, take: 1, select: { thumbUrl: true } },
+      orders: {
+        where: { status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REJECTED] } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, status: true, buyerId: true },
+      },
     },
   },
 } satisfies Prisma.ConversationInclude;
@@ -50,7 +56,15 @@ export class MessagingService {
     let listingId: string | null = null;
     if (dto.listingId) {
       const listing = await this.prisma.listing.findFirst({ where: { id: dto.listingId, deletedAt: null } });
-      if (!listing || listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.notActive');
+      if (!listing) throw E.badRequest('errors.listing.notActive');
+      // vendue ou retirée : seuls ceux qui ont déjà un échange ou une commande peuvent encore écrire
+      if (listing.status !== ListingStatus.ACTIVE) {
+        const [talk, order] = await Promise.all([
+          this.prisma.conversation.count({ where: { listingId: listing.id, buyerId: user.id } }),
+          this.prisma.order.count({ where: { listingId: listing.id, buyerId: user.id } }),
+        ]);
+        if (!talk && !order) throw E.badRequest('errors.listing.notActive');
+      }
       if (!listing.allowMessages) throw E.forbidden('errors.message.notAllowed');
       if (listing.sellerId === user.id) throw E.badRequest('errors.listing.ownListing');
       // nouvelle conversation : seulement dans son pays (une conversation déjà ouverte reste utilisable)
@@ -122,6 +136,8 @@ export class MessagingService {
   private presentConversation(c: ConversationWithParties, userId: string) {
     const iAmBuyer = c.buyerId === userId;
     const { phoneVerifiedAt, ...other } = iAmBuyer ? c.seller : c.buyer;
+    const orders = c.listing?.orders ?? [];
+    const order = orders.find((o) => o.buyerId === c.buyerId);
     return {
       id: c.id,
       role: iAmBuyer ? 'BUYER' : 'SELLER',
@@ -132,6 +148,7 @@ export class MessagingService {
             reference: c.listing.reference,
             title: c.listing.title,
             status: c.listing.status,
+            availability: availabilityOf(c.listing.status, orders.filter((o) => IN_PROGRESS_STATUSES.includes(o.status)).length),
             type: c.listing.type,
             // catégorie racine (immobilier, emploi…) : sert aux réponses rapides adaptées
             rootCategorySlug: c.listing.category.parent?.slug ?? c.listing.category.slug,
@@ -139,6 +156,8 @@ export class MessagingService {
             thumbUrl: c.listing.images[0]?.thumbUrl ?? null,
           }
         : null,
+      /** commande de l'acheteur de cette conversation (les messages rapides s'y adaptent) */
+      order: order ? { id: order.id, status: order.status } : null,
       lastMessage: c.lastMessage,
       lastMessageAt: c.lastMessageAt,
       unread: iAmBuyer ? c.buyerUnread : c.sellerUnread,
@@ -206,6 +225,8 @@ export class MessagingService {
     const msg = await this.prisma.message.findUnique({ where: { id: messageId }, include: { conversation: { include: { listing: true } } } });
     if (!msg || msg.type !== MessageType.OFFER || msg.offerStatus !== OfferStatus.PENDING) throw E.badRequest('errors.message.offerInvalid');
     if (msg.conversation.sellerId !== user.id) throw E.forbidden();
+    // accepter un prix sur un article déjà vendu promettrait un achat impossible
+    if (accept && msg.conversation.listing && msg.conversation.listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.notActive');
     const status = accept ? OfferStatus.ACCEPTED : OfferStatus.DECLINED;
     // une seule offre acceptée à la fois : les autres offres en attente sont refusées
     if (accept) {

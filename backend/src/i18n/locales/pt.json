@@ -73,7 +73,9 @@
       "remindAlready": "Este vendedor já foi lembrado hoje sobre este anúncio",
       "cityInvalid": "Cidade inválida",
       "currencyInvalid": "Moeda não suportada",
-      "phoneHidden": "O vendedor prefere ser contactado por mensagem"
+      "phoneHidden": "O vendedor prefere ser contactado por mensagem",
+      "orderInProgress": "Impossível: há uma encomenda em curso neste anúncio. Termine-a ou anule-a primeiro.",
+      "rentalUpcoming": "Há um aluguer confirmado neste anúncio: anule-o primeiro."
     },
     "upload": {
       "invalidImage": "Imagem inválida (JPEG, PNG, WebP ou HEIC)",
@@ -94,7 +96,10 @@
       "invalidTransition": "Ação impossível para esta encomenda",
       "outOfStock": "Stock insuficiente",
       "notPurchasable": "Este anúncio não pode ser comprado online",
-      "offerInvalid": "A oferta utilizada não é válida"
+      "offerInvalid": "A oferta utilizada não é válida",
+      "alreadyOpen": "Já tem uma encomenda em curso para este artigo ({ref})",
+      "parcelInTransit": "Já há um volume entregue a um condutor: não é possível anular. Em caso de problema, comunique-o.",
+      "courierActive": "Um estafeta está encarregue desta encomenda: é ele que confirma o envio e a entrega."
     },
     "delivery": {
       "notFound": "Entrega não encontrada",
@@ -102,7 +107,8 @@
       "invalidCode": "Código de entrega incorreto",
       "notCourier": "Não é um estafeta validado",
       "alreadyExists": "Já existe uma entrega para esta encomenda",
-      "codeLocked": "Demasiadas tentativas: peça um novo código para o destinatário (“Reenviar código”)."
+      "codeLocked": "Demasiadas tentativas: peça um novo código para o destinatário (“Reenviar código”).",
+      "feeAboveProposed": "O preço não pode ultrapassar o proposto pelo vendedor."
     },
     "courier": {
       "notFound": "Estafeta não encontrado",
@@ -238,7 +244,7 @@
       "amountTooHigh": "Montante demasiado alto para um pagamento online (máximo {max} EUR). Contacte o suporte.",
       "identityRequired": "Para este montante, verifique primeiro a sua identidade (documento + selfie).",
       "payoutAccountRequired": "Adicione uma conta de recebimento (Orange Money, Wave, banco…) para aceitar uma encomenda paga do estrangeiro.",
-      "handoverNotReady": "A entrega não pode ser confirmada: o pagamento não está garantido ou a encomenda não é levantamento no local.",
+      "handoverNotReady": "A entrega não pode ser confirmada: encomenda ainda não aceite ou paga, ou já entregue.",
       "handoverInvalid": "Código incorreto. Restam {left} tentativa(s).",
       "handoverLocked": "Demasiadas tentativas. Contacte o suporte para desbloquear a entrega."
     },
@@ -317,6 +323,13 @@
       "unknownNumber": "Nenhuma encomenda Occa’Z GO corresponde a este número (o envio tem de estar pago no Occa’Z GO).",
       "notLinked": "Nenhuma encomenda associada a este pedido.",
       "alreadyDelivered": "Esta encomenda já foi entregue."
+    },
+    "deposit": {
+      "none": "Esta encomenda não tem caução guardada pela Occa’Z Market.",
+      "invalidState": "Impossível: a caução já mudou de estado.",
+      "amountInvalid": "Valor inválido (máximo {max}).",
+      "reasonRequired": "Indique o motivo.",
+      "tooLate": "O prazo para pedir uma retenção terminou."
     }
   },
   "notifications": {
@@ -362,8 +375,8 @@
         "body": "A encomenda {ref} está a caminho"
       },
       "delivered": {
-        "title": "Encomenda entregue",
-        "body": "A encomenda {ref} foi entregue. Confirme a receção"
+        "title": "Artigo entregue",
+        "body": "A encomenda {ref} foi dada como entregue. Confirme a receção."
       },
       "completed": {
         "title": "Encomenda concluída",
@@ -404,6 +417,118 @@
       "paidAfterCancel": {
         "title": "Pagamento recebido após anulação",
         "body": "A encomenda {ref} foi anulada: o seu dinheiro está guardado e será reembolsado."
+      },
+      "placed": {
+        "title": "Encomenda enviada",
+        "body": "{ref} para « {listing} »: o vendedor tem agora de a aceitar."
+      },
+      "soldToOther": {
+        "title": "Artigo já não disponível",
+        "body": "« {listing} » foi vendido a outra pessoa ou retirado. A encomenda {ref} está anulada, não deve nada."
+      },
+      "paymentDeclared": {
+        "title": "Pagamento anunciado",
+        "body": "O comprador diz ter pago a encomenda {ref}. Verifique a sua conta e confirme."
+      },
+      "paymentReceived": {
+        "title": "Pagamento confirmado",
+        "body": "O vendedor recebeu o seu pagamento da encomenda {ref}."
+      },
+      "completedUnpaid": {
+        "title": "Artigo entregue",
+        "body": "Encomenda {ref} concluída. Confirme que recebeu o pagamento."
+      },
+      "updatedByStaff": {
+        "title": "Encomenda atualizada",
+        "body": "O apoio atualizou a encomenda {ref}. Abra-a para ver o estado."
+      },
+      "reminder": {
+        "title": "Um pedido aguarda resposta",
+        "body": "Responda à encomenda {ref} de « {listing} »: restam cerca de {hours} h."
+      },
+      "expired": {
+        "title": "Pedido expirado",
+        "body": "O vendedor não respondeu à encomenda {ref} de « {listing} ». Foi anulada, não deve nada."
+      },
+      "expiredSeller": {
+        "title": "Pedido expirado",
+        "body": "A encomenda {ref} de « {listing} » foi anulada por falta de resposta. O artigo continua online."
+      },
+      "refundPending": {
+        "title": "Reembolso em preparação",
+        "body": "Encomenda {ref} anulada: {amount} {currency} serão reembolsados pelo Occa’Z Market."
+      },
+      "refundDue": {
+        "title": "Reembolso a fazer",
+        "body": "Encomenda {ref} anulada: devolva {amount} {currency} ao comprador e confirme na encomenda."
+      },
+      "refundExpected": {
+        "title": "Reembolso esperado",
+        "body": "Encomenda {ref} anulada: o vendedor tem de lhe devolver {amount} {currency}."
+      },
+      "refundDeclared": {
+        "title": "Reembolso anunciado",
+        "body": "O vendedor diz que reembolsou a encomenda {ref}. Verifique a sua conta."
+      },
+      "paidTwice": {
+        "title": "Pagamento em duplicado",
+        "body": "Encomenda {ref}: foi recebido um segundo pagamento. Contacte o apoio para ser reembolsado."
+      },
+      "depositToReturn": {
+        "title": "Caução a devolver",
+        "body": "Encomenda {ref}: a caução de {amount} {currency} deve ser devolvida ao inquilino no fim do aluguer."
+      },
+      "depositHeld": {
+        "title": "A sua caução",
+        "body": "Encomenda {ref}: recupere a caução de {amount} {currency} junto do proprietário no fim do aluguer."
+      },
+      "stalled": {
+        "title": "Venda por concluir",
+        "body": "Encomenda {ref} de “{listing}”: a entrega ainda não foi confirmada. Combine um encontro ou anule."
+      },
+      "partnerGone": {
+        "title": "Pedido anulado",
+        "body": "Encomenda {ref} de “{listing}”: a outra conta já não está ativa. Não deve nada."
+      },
+      "depositKeptOwner": {
+        "title": "Caução guardada pela Occa’Z Market",
+        "body": "Encomenda {ref}: a caução de {amount} {currency} fica connosco. Depois do aluguer, comunique um problema antes de {date}, senão volta para o inquilino."
+      },
+      "depositKeptTenant": {
+        "title": "A sua caução está protegida",
+        "body": "Encomenda {ref}: {amount} {currency} ficam com a Occa’Z Market. Sem problema comunicado, é-lhe devolvida a partir de {date}."
+      },
+      "depositKeptOwnerOpen": {
+        "title": "Caução guardada pela Occa’Z Market",
+        "body": "Encomenda {ref}: a caução de {amount} {currency} fica connosco. Devolva-a a partir da encomenda no fim do aluguer."
+      },
+      "depositKeptTenantOpen": {
+        "title": "A sua caução está protegida",
+        "body": "Encomenda {ref}: {amount} {currency} ficam com a Occa’Z Market até ao fim do aluguer."
+      },
+      "depositCheck": {
+        "title": "Aluguer terminado",
+        "body": "Encomenda {ref}: verifique «{listing}». Para reter parte da caução, peça antes de {date}."
+      },
+      "depositClaimed": {
+        "title": "Retenção pedida sobre a sua caução",
+        "body": "Encomenda {ref}: o proprietário pede {amount} {currency} ({reason}). Aceite ou conteste."
+      },
+      "depositContested": {
+        "title": "Retenção contestada",
+        "body": "Encomenda {ref}: o inquilino contesta ({reason}). A nossa equipa vai decidir."
+      },
+      "depositReleased": {
+        "title": "Caução: valores definidos",
+        "body": "Encomenda {ref}: {back} {currency} voltam para o inquilino, {retained} {currency} para o proprietário. Transferência pela Occa’Z Market."
+      },
+      "depositSettled": {
+        "title": "Caução paga",
+        "body": "Encomenda {ref}: {amount} {currency} foram transferidos para si."
+      },
+      "depositReturnDeclared": {
+        "title": "Devolução comunicada",
+        "body": "Encomenda {ref}: o inquilino diz ter devolvido o bem. Comunique um problema antes de {date}, senão a caução volta para ele."
       }
     },
     "delivery": {
@@ -434,6 +559,14 @@
       "code": {
         "title": "O seu código de entrega",
         "body": "Dê o código {code} ao estafeta apenas na receção ({ref})"
+      },
+      "failed": {
+        "title": "Serviço abandonado",
+        "body": "Entrega {ref}: o estafeta não a pode fazer ({reason}). Escolha outro."
+      },
+      "failedWithParcel": {
+        "title": "Entrega falhada",
+        "body": "Entrega {ref}: falhou após a recolha ({reason}). O estafeta deve devolver o volume ao vendedor."
       }
     },
     "review": {

@@ -21,7 +21,7 @@ interface SocketUser {
  *  - le client se connecte avec { auth: { token: <accessToken> } }
  *  - chaque utilisateur rejoint la room "user:<id>"
  *  - événements émis : message:new, conversation:read, conversation:typing,
- *    notification:new, order:updated, delivery:updated, delivery:location
+ *    notification:new, order:updated, listing:updated, delivery:updated, delivery:location
  * Pour plusieurs instances, ajouter l'adaptateur Redis de Socket.IO.
  */
 @WebSocketGateway({ namespace: '/realtime', cors: { origin: true, credentials: true } })
@@ -75,6 +75,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   emitToUser(userId: string, event: string, payload: unknown): void {
     this.server?.to(`user:${userId}`).emit(event, payload);
+  }
+
+  /** Une annonce vient d'être réservée, vendue ou remise en ligne : tous les écrans ouverts se rafraîchissent. */
+  listingChanged(listingId: string): void {
+    this.server?.emit('listing:updated', { id: listingId });
   }
 
   emitToUsers(userIds: string[], event: string, payload: unknown): void {

@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, radius } from '@/theme';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
+import { ToastHost } from './ToastHost';
 
 interface Props {
   visible: boolean;
@@ -54,6 +55,8 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = true
               <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 14, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.white }}>{footer}</View>
             ) : null}
           </Animated.View>
+          {/* une feuille passe au-dessus de l'application : sans ceci, les confirmations et erreurs restaient cachées dessous */}
+          <ToastHost />
         </KeyboardAvoidingView>
       ) : null}
     </Modal>

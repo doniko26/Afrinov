@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { perceptualHash, hashBands } from '../moderation/image-hash';
-import { AccountType, ListingStatus, ListingType, NotificationType, Prisma, PriceUnit } from '@prisma/client';
+import { AccountType, ListingStatus, ListingType, NotificationType, OrderStatus, Prisma, PriceUnit, RentalBookingStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
 import { CurrenciesService } from '../currencies/currencies.service';
@@ -14,6 +14,9 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.service';
 import { StatsService } from '../stats/stats.service';
 import { E } from '../common/errors';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { IN_PROGRESS_STATUSES } from '../orders/order.logic';
+import { rejectPendingOrders } from '../orders/pending-orders';
 import { humanReference } from '../common/utils/crypto.util';
 import { localize, normalizePhone } from '../common/utils/text.util';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
@@ -35,6 +38,7 @@ const EDITABLE: ListingStatus[] = [
   ListingStatus.EXPIRED,
 ];
 const PRICED_TYPES: ListingType[] = [ListingType.SALE, ListingType.RENT];
+import { sellerReplyHours } from './reply-time';
 
 @Injectable()
 export class ListingsService {
@@ -60,6 +64,7 @@ export class ListingsService {
     private readonly billing: BillingService,
     private readonly stats: StatsService,
     private readonly packs: PacksService,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   // ================================================================ lecture
@@ -83,7 +88,16 @@ export class ListingsService {
     if (countViews && !isOwner && listing.status === ListingStatus.ACTIVE) await this.countView(listing.id, viewer?.id ?? viewerKey);
     const favoriteIds = await this.search.favoriteSet(viewer?.id, [listing.id]);
     const applications = await this.search.applicationMap(viewer?.id, [listing.id]);
-    return this.presenter.detail(listing, { lang, currency, favoriteIds, applications, viewerId: viewer?.id, isStaff, canModerate: Boolean(viewer && canModerateListings(viewer)) });
+    const myOrder = viewer && !isOwner
+      ? await this.prisma.order.findFirst({
+          where: { listingId: listing.id, buyerId: viewer.id, status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REJECTED] } },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, reference: true, status: true },
+        })
+      : null;
+    const replyHours = isOwner ? null : await sellerReplyHours(this.prisma, listing.sellerId);
+    const detail = await this.presenter.detail(listing, { lang, currency, favoriteIds, applications, myOrder, viewerId: viewer?.id, isStaff, canModerate: Boolean(viewer && canModerateListings(viewer)) });
+    return { ...detail, sellerReplyHours: replyHours };
   }
 
   /** Plan du site : annonces en ligne (références + date de mise à jour) pour le référencement Google. */
@@ -369,6 +383,7 @@ export class ListingsService {
     if (listing.status !== ListingStatus.ACTIVE) throw E.badRequest('errors.listing.invalidStatus');
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.SOLD, soldAt: new Date() } });
     await this.quietly(this.saved.removeWantedAlert(user.id, id));
+    await this.closeSales(id);
     return { status: ListingStatus.SOLD };
   }
 
@@ -386,6 +401,8 @@ export class ListingsService {
       return { status: updated.status, expiresAt: updated.expiresAt };
     }
     if (!renewable.includes(listing.status)) throw E.badRequest('errors.listing.invalidStatus');
+    // réservée par un acheteur : la remettre en vente reviendrait à la vendre deux fois
+    await this.assertNoOrderInProgress(id);
     // une annonce « vendue » remise en ligne redevient disponible
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.EXPIRED, soldAt: null, ...(listing.quantity < 1 ? { quantity: 1 } : {}) } });
     return this.publish(user, id, lang);
@@ -395,15 +412,21 @@ export class ListingsService {
     const listing = await this.owned(user.id, id);
     // archiver puis « remettre en ligne » aurait levé une suspension décidée par la modération
     if (listing.status === ListingStatus.SUSPENDED) throw E.badRequest('errors.listing.invalidStatus');
+    await this.assertNoOrderInProgress(id);
+    await this.assertNoUpcomingRental(id);
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.ARCHIVED } });
     await this.quietly(this.saved.removeWantedAlert(user.id, id));
+    await this.closeSales(id);
     return { status: ListingStatus.ARCHIVED };
   }
 
   async remove(user: AuthUser, id: string) {
     await this.owned(user.id, id);
+    await this.assertNoOrderInProgress(id);
+    await this.assertNoUpcomingRental(id);
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.ARCHIVED, deletedAt: new Date() } });
     await this.quietly(this.saved.removeWantedAlert(user.id, id));
+    await this.closeSales(id);
     return { success: true };
   }
 
@@ -694,6 +717,8 @@ export class ListingsService {
       data: { ...data, moderatedById: actor.id, moderatedAt: now },
     });
     if (updated.status === ListingStatus.ACTIVE) offerSignal.pending = true;
+    // retirée par la modération : personne ne doit rester à attendre une réponse sur cette annonce
+    if (updated.status === ListingStatus.SUSPENDED || updated.status === ListingStatus.REJECTED) await this.closeSales(id);
     await this.audit.log({ actorId: actor.id, action: `listing.${action}`, entityType: 'Listing', entityId: id, metadata: { reason } });
     if (notifKey) {
       await this.notifications.notify({
@@ -710,6 +735,7 @@ export class ListingsService {
   async adminDelete(actor: AuthUser, id: string) {
     const listing = await this.prisma.listing.update({ where: { id }, data: { deletedAt: new Date(), status: ListingStatus.ARCHIVED } });
     await this.audit.log({ actorId: actor.id, action: 'listing.delete', entityType: 'Listing', entityId: id });
+    await this.closeSales(id);
     // le vendeur est prévenu (un échec de notification ne doit jamais empêcher la suppression)
     if (listing.sellerId !== actor.id) {
       await this.notifications
@@ -720,6 +746,44 @@ export class ListingsService {
   }
 
   // ================================================================ helpers
+  private async assertNoOrderInProgress(listingId: string): Promise<void> {
+    const n = await this.prisma.order.count({ where: { listingId, status: { in: IN_PROGRESS_STATUSES } } });
+    if (n) throw E.badRequest('errors.listing.orderInProgress');
+  }
+
+  /** Une location confirmée à venir ou en cours : le loueur doit d'abord l'annuler, le locataire est alors prévenu. */
+  private async assertNoUpcomingRental(listingId: string): Promise<void> {
+    const n = await this.prisma.rentalBooking.count({ where: { listingId, status: RentalBookingStatus.ACCEPTED, endDate: { gt: new Date() } } });
+    if (n) throw E.badRequest('errors.listing.rentalUpcoming');
+  }
+
+  /** Annonce retirée : les demandes de location sans réponse sont refusées et leurs auteurs prévenus. */
+  private async declinePendingRentals(listingId: string): Promise<void> {
+    try {
+      const rows = await this.prisma.rentalBooking.findMany({ where: { listingId, status: RentalBookingStatus.PENDING }, include: { listing: { select: { title: true } } } });
+      for (const r of rows) {
+        const res = await this.prisma.rentalBooking.updateMany({ where: { id: r.id, status: RentalBookingStatus.PENDING }, data: { status: RentalBookingStatus.DECLINED, respondedAt: new Date() } });
+        if (!res.count) continue;
+        await this.notifications.notify({
+          userId: r.renterId,
+          type: NotificationType.ORDER,
+          key: 'rental.declined',
+          params: { ref: r.reference, listing: r.listing.title, start: r.startDate.toISOString().slice(0, 10), end: r.endDate.toISOString().slice(0, 10) },
+          data: { rentalId: r.id, listingId },
+        });
+      }
+    } catch (e) {
+      new Logger('ListingRentals').warn(`Demandes de location non refusées (${listingId}) : ${(e as Error).message}`);
+    }
+  }
+
+  /** Annonce vendue ou retirée : les demandes en attente sont refusées et les écrans rafraîchis. */
+  private async closeSales(listingId: string): Promise<void> {
+    await rejectPendingOrders({ prisma: this.prisma, notifications: this.notifications, realtime: this.realtime }, listingId);
+    await this.declinePendingRentals(listingId);
+    this.realtime.listingChanged(listingId);
+  }
+
   /** Le compte a-t-il déjà un échange autour de cette annonce ? (il garde alors accès à son historique) */
   private async hasHistory(userId: string, listingId: string): Promise<boolean> {
     const [talks, orders, applications] = await Promise.all([

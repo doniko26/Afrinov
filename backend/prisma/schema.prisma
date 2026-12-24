@@ -323,6 +323,15 @@ enum EscrowStatus {
   REFUNDED // remboursé à l'acheteur
 }
 
+/// Caution d'une location, tant qu'Occa'Z Market la garde.
+enum DepositStatus {
+  HELD // gardée pendant la location
+  CLAIMED // le propriétaire demande une retenue
+  DISPUTED // le locataire la conteste
+  TO_SETTLE // montants arrêtés : virements à faire
+  SETTLED // virements faits
+}
+
 enum PromoKind {
   PERCENT // réduction en %
   FIXED // réduction fixe (dans la devise du code)
@@ -1028,6 +1037,16 @@ model Order {
   handoverAt           DateTime? // remise confirmée par le vendeur avec le code
   releaseAfter         DateTime? // libération automatique des fonds après ce délai
   payoutAccountId      String?
+  // Caution gardée jusqu'à la fin de la location (achat protégé)
+  depositStatus        DepositStatus?
+  rentalEndsAt         DateTime?
+  depositDueAt         DateTime? // sans demande de retenue avant cette date, la caution repart au locataire
+  depositRetained      Decimal       @default(0) @db.Decimal(18, 2) // part due au propriétaire
+  depositClaimReason   String?       @db.VarChar(1000)
+  depositTenantNote    String?       @db.VarChar(1000)
+  depositDecisionNote  String?       @db.VarChar(1000)
+  depositReference     String?
+  depositSettledAt     DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -1046,6 +1065,7 @@ model Order {
   @@index([isProtected, escrowStatus])
   @@index([isDiaspora, escrowStatus])
   @@index([releaseAfter])
+  @@index([depositStatus, depositDueAt])
 }
 
 /// Colis Occa'Z GO rattaché à une commande Market (pont entre les deux applications, fermé par défaut).

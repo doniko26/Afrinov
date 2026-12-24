@@ -9,7 +9,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { useAuth } from '@/lib/store';
 import type { EscrowOrder, EscrowPage, EscrowView } from '@/lib/types';
 
-const VIEWS: EscrowView[] = ['held', 'payout', 'refund', 'dispute', 'done'];
+const VIEWS: EscrowView[] = ['held', 'payout', 'refund', 'dispute', 'deposit', 'done'];
 
 export default function EscrowPage() {
   const { t, te, lang } = useT();
@@ -23,8 +23,11 @@ export default function EscrowPage() {
     queryFn: () => api<EscrowPage>('/admin/escrow', { query: { view, page, limit: 12 } }),
     placeholderData: keepPreviousData,
   });
+  const [depositAction, setDepositAction] = useState<{ kind: 'decide' | 'settle'; order: EscrowOrder } | null>(null);
+  const [retained, setRetained] = useState('');
   const manage = can('promotions.manage');
   const sum = list.data?.summary;
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ['escrow'] }); };
   const money = (rows: { currency: string; amount: number }[]) => (rows.length ? rows.map((r) => formatMoney(r.amount, r.currency, lang)).join(' · ') : '—');
 
   return (
@@ -37,7 +40,7 @@ export default function EscrowPage() {
         <StatCard icon={<AlertTriangle />} label={t('escrow.stat.disputes')} value={sum?.disputes ?? '…'} tone="danger" />
       </div>
       <div className="mb-4 overflow-x-auto pb-1">
-        <Segmented value={view} onChange={(v) => { setView(v as EscrowView); setPage(1); }} options={VIEWS.map((v) => ({ value: v, label: t(`escrow.view.${v}` as const) }))} />
+        <Segmented value={view} onChange={(v) => { setView(v as EscrowView); setPage(1); }} options={VIEWS.map((v) => ({ value: v, label: v === 'deposit' && sum?.deposits ? `${t('escrow.view.deposit')} (${sum.deposits})` : t(`escrow.view.${v}` as const) }))} />
       </div>
       {list.isError ? (
         <ErrorState onRetry={() => list.refetch()} />
@@ -102,6 +105,25 @@ export default function EscrowPage() {
                     </div>
                   </div>
                 ) : null}
+                {o.deposit?.status ? (
+                  <div className="space-y-2 rounded-2xl bg-bg p-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-extrabold text-ink-strong">{t('escrow.deposit.title')} · {formatMoney(o.deposit.amount, o.currency, lang)}</span>
+                      <Badge tone={o.deposit.status === 'DISPUTED' ? 'danger' : o.deposit.status === 'SETTLED' ? 'success' : 'warning'}>{t(`escrow.deposit.status.${o.deposit.status}` as const)}</Badge>
+                    </div>
+                    {o.deposit.status !== 'HELD' ? (
+                      <div className="grid grid-cols-2 gap-2 text-center">
+                        <div className="rounded-xl bg-white/80 px-2 py-1.5"><div className="font-extrabold text-ink-strong">{formatMoney(o.deposit.amount - o.deposit.retained, o.currency, lang)}</div><div className="text-[10px] font-bold uppercase text-ink-soft">{t('escrow.deposit.toTenant')}</div></div>
+                        <div className="rounded-xl bg-white/80 px-2 py-1.5"><div className="font-extrabold text-ink-strong">{formatMoney(o.deposit.retained, o.currency, lang)}</div><div className="text-[10px] font-bold uppercase text-ink-soft">{t('escrow.deposit.toOwner')}</div></div>
+                      </div>
+                    ) : null}
+                    {o.deposit.claimReason ? <div className="break-words text-xs text-ink"><b>{t('escrow.deposit.ownerSays')}</b> {o.deposit.claimReason}</div> : null}
+                    {o.deposit.tenantNote ? <div className="break-words text-xs text-ink"><b>{t('escrow.deposit.tenantSays')}</b> {o.deposit.tenantNote}</div> : null}
+                    {o.deposit.decisionNote ? <div className="break-words text-xs text-ink"><b>{t('escrow.deposit.decision')}</b> {o.deposit.decisionNote}</div> : null}
+                    {manage && (o.deposit.status === 'CLAIMED' || o.deposit.status === 'DISPUTED') ? <Button small onClick={() => { setRetained(String(o.deposit!.retained)); setDepositAction({ kind: 'decide', order: o }); }}>{t('escrow.deposit.decide')}</Button> : null}
+                    {manage && o.deposit.status === 'TO_SETTLE' ? <Button small icon={<ArrowDownToLine className="size-4" />} onClick={() => setDepositAction({ kind: 'settle', order: o })}>{t('escrow.deposit.settle')}</Button> : null}
+                  </div>
+                ) : null}
                 {o.payoutReference || o.refundReference ? <div className="rounded-2xl border border-dashed border-line-strong px-4 py-2 font-mono text-[12px] font-bold text-ink-strong">{o.payoutReference ?? o.refundReference}</div> : null}
                 {manage && (view === 'payout' || view === 'refund' || view === 'dispute') ? (
                   <div className="flex flex-wrap gap-2 border-t border-line pt-3">
@@ -125,6 +147,36 @@ export default function EscrowPage() {
           label={t('escrow.reference')}
           onSubmit={(reference) => api(`/admin/escrow/${action.order.id}/${action.kind}`, { method: 'POST', body: { reference: reference || undefined } }).then(() => { void qc.invalidateQueries({ queryKey: ['escrow'] }); })}
           onClose={() => setAction(null)}
+        />
+      ) : null}
+      {depositAction?.kind === 'decide' && depositAction.order.deposit ? (
+        <ReasonDialog
+          title={t('escrow.deposit.decide')}
+          body={t('escrow.deposit.decideBody', { max: formatMoney(depositAction.order.deposit.amount, depositAction.order.currency, lang) })}
+          extra={
+            <label className="mt-3 block text-sm font-bold text-ink-strong">
+              {t('escrow.deposit.retained', { cur: depositAction.order.currency })}
+              <input type="number" inputMode="decimal" min={0} max={depositAction.order.deposit.amount} value={retained} onChange={(e) => setRetained(e.target.value)} className="mt-1 w-full rounded-2xl border border-line-strong bg-white px-4 py-3 text-base outline-none focus:border-primary" />
+            </label>
+          }
+          confirmLabel={t('common.confirm')}
+          tone="primary"
+          required={false}
+          label={t('escrow.deposit.note')}
+          onSubmit={(note) => api(`/admin/escrow/${depositAction.order.id}/deposit/decide`, { method: 'POST', body: { retained: retained === '' ? 0 : Number(retained), note: note || undefined } }).then(refresh)}
+          onClose={() => setDepositAction(null)}
+        />
+      ) : null}
+      {depositAction?.kind === 'settle' && depositAction.order.deposit ? (
+        <ReasonDialog
+          title={t('escrow.deposit.settle')}
+          body={t('escrow.deposit.settleBody', { tenant: formatMoney(depositAction.order.deposit.amount - depositAction.order.deposit.retained, depositAction.order.currency, lang), owner: formatMoney(depositAction.order.deposit.retained, depositAction.order.currency, lang) })}
+          confirmLabel={t('common.confirm')}
+          tone="primary"
+          required={false}
+          label={t('escrow.reference')}
+          onSubmit={(reference) => api(`/admin/escrow/${depositAction.order.id}/deposit/settle`, { method: 'POST', body: { reference: reference || undefined } }).then(refresh)}
+          onClose={() => setDepositAction(null)}
         />
       ) : null}
     </>

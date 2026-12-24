@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import { router, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, useFonts } from '@expo-google-fonts/nunito';
 import { ApiError, setApiErrorReporter, setPhoneRequiredHandler, wakeApi } from '@/api/client';
 import { track, trackError } from '@/analytics/track';
@@ -15,6 +16,9 @@ import { useAuth } from '@/store/auth';
 import { usePrefs } from '@/store/prefs';
 import { useRealtime, useRealtimeConnection } from '@/realtime/socket';
 import { usePushNotifications } from '@/notifications/usePushNotifications';
+import { pushPermission } from '@/notifications/push';
+import { toast } from '@/store/toast';
+import { refreshSales } from '@/utils/sale';
 import { colors } from '@/theme';
 import { ToastHost } from '@/components/ui';
 
@@ -38,6 +42,13 @@ function AppEffects() {
   const prefCountry = usePrefs((s) => s.countryCode);
   useRealtimeConnection();
   usePushNotifications();
+
+  // retour dans l'application : les listes périmées se rechargent (un article vendu entre-temps disparaît)
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = AppState.addEventListener('change', (st) => focusManager.setFocused(st === 'active'));
+    return () => sub.remove();
+  }, []);
 
   // réveille le serveur dès l'ouverture, pendant que l'utilisateur voit encore l'écran d'accueil
   useEffect(() => {
@@ -115,16 +126,27 @@ function AppEffects() {
     },
     [qc],
   );
-  const onNotification = useCallback(() => {
-    void qc.invalidateQueries({ queryKey: ['notifications'] });
-    void qc.invalidateQueries({ queryKey: ['unread'] });
-  }, [qc]);
-  const onOrder = useCallback(() => void qc.invalidateQueries({ queryKey: ['orders'] }), [qc]);
+  const onNotification = useCallback(
+    (n?: { type?: string; title?: string }) => {
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
+      void qc.invalidateQueries({ queryKey: ['unread'] });
+      // commande acceptée, refusée… : sans bannière push active, on le dit tout de même à l'écran
+      if (n?.type !== 'ORDER' || !n.title) return;
+      const title = n.title;
+      void pushPermission()
+        .then((p) => { if (p !== 'granted') toast.info(title); })
+        .catch(() => undefined);
+    },
+    [qc],
+  );
+  const onOrder = useCallback(() => refreshSales(qc), [qc]);
+  const onListing = useCallback(() => refreshSales(qc), [qc]);
   const onDelivery = useCallback(() => void qc.invalidateQueries({ queryKey: ['deliveries'] }), [qc]);
   useRealtime('message:new', onMessage);
   useRealtime('message:updated', onMessage);
   useRealtime('notification:new', onNotification);
   useRealtime('order:updated', onOrder);
+  useRealtime('listing:updated', onListing);
   useRealtime('delivery:updated', onDelivery);
   return null;
 }

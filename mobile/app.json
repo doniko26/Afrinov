@@ -57,8 +57,17 @@
       [
         "expo-image-picker",
         {
+          "microphonePermission": false,
           "photosPermission": "Occa’Z Market accède à vos photos pour illustrer vos annonces.",
-          "cameraPermission": "Occa’Z Market utilise l’appareil photo pour photographier vos articles et vos pièces."
+          "cameraPermission": "Occa’Z Market utilise l’appareil photo pour photographier vos articles et vos pièces, et scanner le code de remise."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Occa’Z Market utilise l’appareil photo pour photographier vos articles et vos pièces, et scanner le code de remise.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       [

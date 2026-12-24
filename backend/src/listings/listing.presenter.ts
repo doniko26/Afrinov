@@ -6,10 +6,12 @@ import { localize } from '../common/utils/text.util';
 import { toNumber } from '../common/utils/decimal.util';
 import type { Lang } from '../common/types';
 import { USER_PUBLIC_SELECT, toPublicUser } from '../users/user.mapper';
+import { IN_PROGRESS_STATUSES, availabilityOf } from '../orders/order.logic';
 
 export const LISTING_CARD_INCLUDE = {
   images: { orderBy: { position: 'asc' }, take: 1 },
   _count: { select: { images: true } },
+  orders: { where: { status: { in: IN_PROGRESS_STATUSES } }, select: { id: true }, take: 1 },
   city: { select: { id: true, name: true } },
   category: { select: { id: true, slug: true, name: true, color: true, icon: true } },
   seller: {
@@ -28,6 +30,7 @@ export const LISTING_CARD_INCLUDE = {
 
 export const LISTING_DETAIL_INCLUDE = {
   images: { orderBy: { position: 'asc' } },
+  orders: { where: { status: { in: IN_PROGRESS_STATUSES } }, select: { id: true }, take: 1 },
   city: { select: { id: true, name: true, region: { select: { id: true, name: true } } } },
   country: { select: { code: true, name: true, flag: true } },
   category: true,
@@ -111,6 +114,7 @@ export class ListingPresenter {
       reference: l.reference,
       type: l.type,
       status: l.status,
+      availability: availabilityOf(l.status, l.orders?.length ?? 0),
       title: l.title,
       ...this.price(l.priceAmount, l.currencyCode, ctx),
       priceUnit: l.priceUnit,
@@ -149,7 +153,10 @@ export class ListingPresenter {
     };
   }
 
-  async detail(l: ListingDetailRow, ctx: PresentContext & { viewerId?: string; isStaff?: boolean; canModerate?: boolean }) {
+  async detail(
+    l: ListingDetailRow,
+    ctx: PresentContext & { viewerId?: string; isStaff?: boolean; canModerate?: boolean; myOrder?: { id: string; reference: string; status: string } | null },
+  ) {
     await this.currencies.warm();
     const now = new Date();
     const isOwner = ctx.viewerId === l.sellerId;
@@ -166,6 +173,9 @@ export class ListingPresenter {
       reference: l.reference,
       type: l.type,
       status: l.status,
+      availability: availabilityOf(l.status, l.orders?.length ?? 0),
+      /** ma commande sur cette annonce : l'écran propose de la suivre au lieu de racheter */
+      myOrder: ctx.myOrder ?? null,
       title: l.title,
       description: l.description,
       ...this.price(l.priceAmount, l.currencyCode, ctx),

@@ -14,6 +14,7 @@ import { SYSTEM_ROLES } from '../common/constants/permissions';
 import { paginate, skipTake } from '../common/dto/pagination.dto';
 import type { AuthUser } from '../common/types';
 import { AdminUpdateUserDto, AdminUsersDto } from './dto/admin.dto';
+import { cancelPendingOf } from '../orders/pending-orders';
 
 @Injectable()
 export class AdminUsersService {
@@ -135,6 +136,7 @@ export class AdminUsersService {
     this.access.invalidate(id);
     this.realtime.disconnectUser(id);
     await this.audit.log({ actorId: actor.id, action: 'user.ban', entityType: 'User', entityId: id, metadata: { reason } });
+    await cancelPendingOf({ prisma: this.prisma, notifications: this.notifications, realtime: this.realtime }, id);
     return { status: UserStatus.BANNED };
   }
 

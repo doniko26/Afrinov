@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Auth, Billing, MeApi, Notifications, Pros } from '@/api/endpoints';
+import { Auth, Billing, MeApi, Notifications, Pros, Orders } from '@/api/endpoints';
 import { useProLimits } from '@/hooks/usePros';
 import { errorMessage } from '@/api/client';
 import { useT } from '@/i18n';
@@ -25,6 +25,7 @@ export default function AccountTab() {
   const authed = status === 'authed';
   const stats = useQuery({ queryKey: ['me-stats'], queryFn: MeApi.stats, enabled: authed });
   const unread = useQuery({ queryKey: ['unread'], queryFn: Notifications.unread, enabled: authed });
+  const orderPending = useQuery({ queryKey: ['orders', 'pending'], queryFn: Orders.pendingCount, enabled: authed });
   const pending = useQuery({ queryKey: ['pending-reviews'], queryFn: MeApi.pendingReviews, enabled: authed });
   const ent = useQuery({ queryKey: ['entitlements'], queryFn: Billing.entitlements, enabled: authed });
   const proMe = useQuery({ queryKey: ['pro-me'], queryFn: Pros.me, enabled: authed, staleTime: 30_000 });
@@ -156,7 +157,7 @@ export default function AccountTab() {
         <ListRow icon="chart-line" iconBg={colors.warningSoft} iconColor="#C98A12" title={t('stats.title')} subtitle={t('stats.menuHint')} onPress={() => router.push('/stats')} />
         <ListRow icon="heart-outline" iconBg={colors.dangerSoft} iconColor={colors.dangerDark} title={t('account.favorites')} onPress={() => router.push('/favorites')} />
         <ListRow icon="bell-ring-outline" title={t('account.savedSearches')} onPress={() => router.push('/saved-searches')} />
-        <ListRow icon="shopping-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('account.orders')} onPress={() => router.push('/orders')} />
+        <ListRow icon="shopping-outline" iconBg={colors.successSoft} iconColor={colors.successDark} title={t('account.orders')} badge={orderPending.data?.total || undefined} onPress={() => router.push({ pathname: '/orders', params: orderPending.data?.selling && !orderPending.data.buying ? { role: 'seller' } : {} })} />
         <ListRow icon="car-key" iconBg={colors.primarySoft} iconColor={colors.primaryDark} title={t('rental.title')} subtitle={t('rental.menuHint')} badge={rentalPending.data?.pending || undefined} onPress={() => router.push('/rentals')} />
         <ListRow icon="wallet-outline" iconBg={colors.primarySoft} iconColor={colors.primaryDark} title={t('diaspora.payoutMenu')} subtitle={t('diaspora.payoutMenuHint')} divider={false} onPress={() => router.push('/payout-accounts')} />
       </Card>

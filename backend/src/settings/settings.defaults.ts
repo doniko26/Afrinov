@@ -46,6 +46,9 @@ export const DEFAULT_SETTINGS: Record<string, SettingDefinition> = {
   'delivery.goBridge.enabled': { value: false, description: "Pont Occa'Z GO : le vendeur peut rattacher un colis Occa'Z GO (numéro de suivi OCZ…) à une commande", isPublic: true },
   'delivery.goBridge.apiUrl': { value: '', description: "Adresse de l'API d'Occa'Z GO, ex. https://api.occaz.sarl/api/v1 (suivi public des colis)", isPublic: false },
   'delivery.goBridge.webUrl': { value: 'https://occaz.sarl', description: "Site d'Occa'Z GO (page publique de suivi /suivi/OCZ…)", isPublic: true },
+  'orders.acceptedReminderDays': { value: 3, description: 'Vente acceptée qui n\'avance pas : un rappel à l\'acheteur et au vendeur après ce délai (jours, 0 = jamais)', isPublic: false },
+  'orders.pendingExpiryHours': { value: 48, description: "Demande d'achat sans réponse du vendeur : annulée après ce délai, rappel à mi-parcours (heures, 0 = jamais)", isPublic: false },
+  'rental.depositClaimDays': { value: 3, description: 'Caution de location : délai après la fin pour demander une retenue, avant retour automatique au locataire (jours)', isPublic: true },
   'orders.enabled': { value: true, description: "Activer l'achat dans l'application", isPublic: true },
   'delivery.enabled': { value: true, description: 'Activer la mise en relation avec les livreurs', isPublic: true },
   'notifications.pushTypes': {

@@ -209,6 +209,10 @@ export const Orders = {
   confirmHandover: (id: string, code: string) => api<Order>(`/orders/${id}/handover`, { body: { code } }),
   list: (role?: 'buyer' | 'seller', status?: OrderStatus, page = 1) => api<Paginated<Order>>('/orders', { query: { role, status, page, limit: 30 } }),
   one: (id: string) => api<Order>(`/orders/${id}`),
+  /** Ce qui attend une action de ma part (pastille « Mes commandes »). */
+  pendingCount: () => api<{ buying: number; selling: number; total: number }>('/orders/pending-count'),
+  /** Conversation de la commande, ouverte sans envoyer de message. */
+  conversation: (id: string) => api<{ conversationId: string }>(`/orders/${id}/conversation`, { body: {} }),
   accept: (id: string, opts?: number | { deliveryFee?: number; securityDeposit?: number; payoutAccountId?: string }) =>
     api<Order>(`/orders/${id}/accept`, { body: typeof opts === 'number' || opts === undefined ? { deliveryFee: opts } : opts }),
   reject: (id: string, reason?: string) => api<Order>(`/orders/${id}/reject`, { body: { reason } }),
@@ -219,6 +223,12 @@ export const Orders = {
   dispute: (id: string, reason?: string) => api<Order>(`/orders/${id}/dispute`, { body: { reason } }),
   payment: (id: string, paymentStatus: PaymentStatus, paymentReference?: string) =>
     api<Order>(`/orders/${id}/payment`, { method: 'PATCH', body: { paymentStatus, paymentReference } }),
+  // caution de location
+  depositRelease: (id: string) => api(`/orders/${id}/deposit/release`, { body: {} }),
+  depositClaim: (id: string, amount: number, reason: string) => api(`/orders/${id}/deposit/claim`, { body: { amount, reason } }),
+  depositAccept: (id: string) => api(`/orders/${id}/deposit/accept`, { body: {} }),
+  depositContest: (id: string, note: string) => api(`/orders/${id}/deposit/contest`, { body: { note } }),
+  depositReturned: (id: string) => api(`/orders/${id}/deposit/returned`, { body: {} }),
 };
 
 export const Couriers = {

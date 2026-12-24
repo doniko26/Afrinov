@@ -6,7 +6,7 @@ import { RentalPlanner } from '@/components/rental-planner';
 import { PublicShell, wrapCurrency } from '@/components/public';
 import { ShareBar } from '@/components/share-bar';
 import { formatDate, formatMoney } from '@/lib/format';
-import { openInApp, pickLang, pt, publicApi, SITE_URL, unitSuffix, type PublicDetail, type PublicRental } from '@/lib/public-api';
+import { openInApp, pickLang, pt, publicApi, replyText, SITE_URL, unitSuffix, type PublicDetail, type PublicRental } from '@/lib/public-api';
 
 type Props = { params: Promise<{ ref: string }>; searchParams: Promise<{ lang?: string }> };
 
@@ -45,6 +45,9 @@ export default async function ListingPage({ params, searchParams }: Props) {
   // location de véhicule : tarifs jour / semaine / mois et calendrier (une requête de plus seulement pour cette catégorie)
   const rental = l.breadcrumb.some((b) => b.slug === 'location-vehicules') ? await publicApi<PublicRental>(`/listings/${encodeURIComponent(l.reference)}/rental`, lang, 60) : null;
   const sold = l.status === 'SOLD';
+  const reserved = l.availability === 'RESERVED';
+  const saleLabel = reserved ? pt(lang, 'reserved') : sold ? pt(lang, l.type === 'RENT' ? 'rented' : 'sold') : null;
+  const category = l.breadcrumb[l.breadcrumb.length - 1];
   const professional = l.seller.accountType === 'PROFESSIONAL';
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -75,7 +78,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
           <ListingGallery
             images={l.images}
             title={l.title}
-            soldLabel={sold ? pt(lang, 'sold') : null}
+            soldLabel={saleLabel}
             labels={{ zoom: pt(lang, 'zoom'), close: pt(lang, 'close'), prev: pt(lang, 'prev'), next: pt(lang, 'next') }}
           />
         </section>
@@ -98,9 +101,24 @@ export default async function ListingPage({ params, searchParams }: Props) {
             </div>
             <div className="mt-1 text-xs text-muted">{l.reference} · {formatDate(l.publishedAt ?? l.updatedAt, lang)}</div>
 
-            <a href={openInApp(`listing/${l.id}`)} className="mt-5 block rounded-2xl bg-navy px-5 py-3.5 text-center text-base font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[.98]">
-              {pt(lang, wanted ? 'haveIt' : 'download')}
-            </a>
+            {saleLabel ? (
+              // vendu ou réservé : plus de « Contacter le vendeur », on propose d'autres annonces
+              <div className="mt-5 space-y-3" style={{ animation: 'rise .5s ease .15s both' }}>
+                <div className={`rounded-2xl px-4 py-3 text-center ${reserved ? 'bg-warning-soft text-[#8a5a08]' : 'bg-primary-soft text-primary-dark'}`}>
+                  <div className="text-base font-extrabold">{reserved ? '⏳' : '✔'} {saleLabel}</div>
+                  <div className="mt-0.5 text-xs font-semibold">{pt(lang, reserved ? 'reservedText' : 'goneText')}</div>
+                </div>
+                {category ? (
+                  <Link href={`/c/${category.slug}${lang === 'fr' ? '' : `?lang=${lang}`}`} className="block rounded-2xl bg-navy px-5 py-3.5 text-center text-base font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[.98]">
+                    {pt(lang, 'seeSimilar')}
+                  </Link>
+                ) : null}
+              </div>
+            ) : (
+              <a href={openInApp(`listing/${l.id}`)} className="mt-5 block rounded-2xl bg-navy px-5 py-3.5 text-center text-base font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[.98]">
+                {pt(lang, wanted ? 'haveIt' : 'download')}
+              </a>
+            )}
             <p className="mt-3 rounded-xl bg-success-soft px-3 py-2 text-xs font-semibold text-success-dark">🛡️ {pt(lang, 'protect')}</p>
             <p className="mt-2 text-[11px] leading-relaxed text-muted">{pt(lang, 'safety')}</p>
           </div>
@@ -120,6 +138,11 @@ export default async function ListingPage({ params, searchParams }: Props) {
             <div className="min-w-0">
               <div className="text-xs text-muted">{pt(lang, 'seller')}</div>
               <div className="line-clamp-2 break-words font-bold text-ink-strong">{professional ? l.seller.displayName : pt(lang, 'privateSeller')}</div>
+              {l.sellerReplyHours ? (
+                <div className={`text-xs font-bold ${l.sellerReplyHours < 24 ? 'text-success-dark' : 'text-[#8a5a08]'}`}>
+                  ⏱ {replyText(lang, l.sellerReplyHours)}
+                </div>
+              ) : null}
               <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
                 {l.seller.badges?.identityVerified || l.seller.identityStatus === 'VERIFIED' ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-success-dark">✔ {pt(lang, 'verified')}</span> : null}
                 {professional ? <span className="rounded-full bg-info-soft px-2 py-0.5 text-navy">{pt(lang, 'pro')}</span> : null}

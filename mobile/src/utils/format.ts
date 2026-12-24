@@ -54,17 +54,13 @@ export function timeAgo(lang: Lang, iso?: string | null): string {
   return formatDate(lang, iso);
 }
 
-export function formatDate(lang: Lang, iso?: string | null, withTime = false): string {
+/** Date au format JJ/MM/AAAA (identique dans toutes les langues de l'application). */
+export function formatDate(_lang: Lang, iso?: string | null, withTime = false): string {
   if (!iso) return '';
   const d = new Date(iso);
-  const months: Record<Lang, string[]> = {
-    fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
-    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    pt: ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'],
-  };
-  const base = `${d.getDate()} ${months[lang][d.getMonth()]} ${d.getFullYear()}`;
-  if (!withTime) return base;
-  return `${base}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  const base = `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return withTime ? `${base}, ${two(d.getHours())}:${two(d.getMinutes())}` : base;
 }
 
 export function clockTime(iso: string): string {
@@ -83,4 +79,9 @@ export function parseAmount(text: string): number | undefined {
   if (!clean) return undefined;
   const n = Number(clean);
   return Number.isFinite(n) ? n : undefined;
+}
+
+/** Tranche lisible du délai de réponse d'un vendeur (clé de traduction `replyTime.*`). */
+export function replyBucket(hours: number): 'fast' | 'hours' | 'day' | 'days' {
+  return hours <= 1 ? 'fast' : hours < 24 ? 'hours' : hours <= 48 ? 'day' : 'days';
 }

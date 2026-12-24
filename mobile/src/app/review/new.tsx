@@ -32,6 +32,7 @@ export default function NewReview() {
       });
       toast.success(t('reviews.thanks'));
       void qc.invalidateQueries({ queryKey: ['pending-reviews'] });
+      void qc.invalidateQueries({ queryKey: ['orders'] }); // « Laisser un avis » disparaît
       router.back();
     } catch (e) {
       toast.error(errorMessage(e, t('common.unknownError')));
