@@ -332,6 +332,11 @@ enum DepositStatus {
   SETTLED // virements faits
 }
 
+enum InspectionPhase {
+  IN // entrée (remise des clés)
+  OUT // sortie (restitution)
+}
+
 enum PromoKind {
   PERCENT // réduction en %
   FIXED // réduction fixe (dans la devise du code)
@@ -1059,6 +1064,7 @@ model Order {
   reviews       Review[]
   payins        Payin[]
   goParcel      GoParcelLink?
+  inspection    OrderInspectionPhoto[]
 
   @@index([buyerId, status])
   @@index([sellerId, status])
@@ -1066,6 +1072,21 @@ model Order {
   @@index([isDiaspora, escrowStatus])
   @@index([releaseAfter])
   @@index([depositStatus, depositDueAt])
+}
+
+/// État des lieux d'une location : photo privée prise par le locataire ou le propriétaire.
+model OrderInspectionPhoto {
+  id        String          @id @default(cuid())
+  orderId   String
+  authorId  String
+  phase     InspectionPhase
+  zone      String? // pièce ou partie photographiée (KITCHEN, FRONT…) : sert à comparer entrée et sortie
+  key       String // clé privée « private/inspections/… » : jamais d'URL publique
+  createdAt DateTime        @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, phase])
 }
 
 /// Colis Occa'Z GO rattaché à une commande Market (pont entre les deux applications, fermé par défaut).

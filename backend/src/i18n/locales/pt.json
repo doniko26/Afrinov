@@ -330,6 +330,12 @@
       "amountInvalid": "Valor inválido (máximo {max}).",
       "reasonRequired": "Indique o motivo.",
       "tooLate": "O prazo para pedir uma retenção terminou."
+    },
+    "inspection": {
+      "notRental": "As fotos de vistoria são só para alugueres.",
+      "closed": "Já não é possível adicionar fotos para esta fase.",
+      "tooMany": "{max} fotos no máximo.",
+      "locked": "Esta foto já não pode ser removida: fica registada."
     }
   },
   "notifications": {
@@ -529,6 +535,14 @@
       "depositReturnDeclared": {
         "title": "Devolução comunicada",
         "body": "Encomenda {ref}: o inquilino diz ter devolvido o bem. Comunique um problema antes de {date}, senão a caução volta para ele."
+      },
+      "inspectionIn": {
+        "title": "Vistoria de entrada",
+        "body": "Encomenda {ref}: foram adicionadas fotos para «{listing}». Veja-as e adicione as suas."
+      },
+      "inspectionOut": {
+        "title": "Vistoria de saída",
+        "body": "Encomenda {ref}: foram adicionadas fotos para «{listing}». Veja-as e adicione as suas."
       }
     },
     "delivery": {

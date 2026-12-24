@@ -277,6 +277,17 @@ export const fr = {
     returned: 'J’ai rendu le bien', returnedBody: 'Le propriétaire aura quelques jours pour signaler un problème.', toastReturned: 'Restitution signalée',
     acceptHint: 'Gardée par Occa’Z Market jusqu’à la fin de la location, puis rendue au locataire sauf retenue justifiée.',
   },
+  inspection: {
+    title: 'État des lieux', subtitle: 'Photos datées, visibles par vous deux et l’équipe',
+    in: 'Entrée', out: 'Sortie', you: 'Vous', owner: 'Propriétaire', tenant: 'Locataire',
+    add: 'Ajouter', addBody: 'Photographiez les pièces, les compteurs, les clés et les défauts.', camera: 'Appareil photo', library: 'Galerie', cameraDenied: 'Autorisez l’appareil photo dans les réglages.',
+    added: 'Photos ajoutées', empty: 'Aucune photo pour le moment.',
+    hintIn: 'Possible jusqu’à 48 h après la remise. Une photo devient définitive après 15 minutes.',
+    hintOut: 'À faire en rendant le bien : ces photos servent en cas de retenue sur la caution.',
+    remove: 'Retirer la photo', removeBody: 'Possible seulement dans les 15 minutes après l’ajout.',
+    compare: 'Comparer entrée et sortie', noPhoto: 'Aucune photo', otherPhotos: 'Autres photos', missing: 'À reprendre à la sortie : {list}',
+    zone: { LIVING: 'Salon', BEDROOM: 'Chambre', KITCHEN: 'Cuisine', BATHROOM: 'Salle d’eau', HALLWAY: 'Couloir', OUTDOOR: 'Extérieur', METERS: 'Compteurs', KEYS: 'Clés', OTHER: 'Autre', FRONT: 'Avant', REAR: 'Arrière', LEFT: 'Côté gauche', RIGHT: 'Côté droit', INTERIOR: 'Intérieur', DASHBOARD: 'Tableau de bord', TYRES: 'Pneus', OVERVIEW: 'Vue d’ensemble', DETAILS: 'Détails', ACCESSORIES: 'Accessoires', DEFECT: 'Défauts' },
+  },
   replyTime: {
     fast: 'Répond généralement en moins d’une heure',
     hours: 'Répond généralement en {n} h',

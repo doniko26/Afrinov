@@ -1,5 +1,5 @@
 import { api, filePart } from './client';
-import type {
+import type { Inspection, InspectionPhase,
   AppNotification, ChatMessage, City, Conversation, Country, CourierProfile, CategoryNode, Currency, Delivery,
   DeliveryMode, ListingCard, ListingDetail, ListingStatus, ListingType, Me, Order, OrderStatus, Paginated,
   PaymentMethod, PaymentStatus, PendingReview, PromotionPlan, PublicProfile, ReportReason, ReportTarget, Review,
@@ -223,6 +223,16 @@ export const Orders = {
   dispute: (id: string, reason?: string) => api<Order>(`/orders/${id}/dispute`, { body: { reason } }),
   payment: (id: string, paymentStatus: PaymentStatus, paymentReference?: string) =>
     api<Order>(`/orders/${id}/payment`, { method: 'PATCH', body: { paymentStatus, paymentReference } }),
+  // état des lieux (photos privées)
+  inspection: (id: string) => api<Inspection>(`/orders/${id}/inspection`),
+  inspectionAdd: (id: string, phase: InspectionPhase, file: PickedFile, zone?: string) => {
+    const form = new FormData();
+    form.append('phase', phase);
+    if (zone) form.append('zone', zone);
+    form.append('file', filePart(file));
+    return api<Inspection>(`/orders/${id}/inspection`, { form });
+  },
+  inspectionRemove: (id: string, photoId: string) => api<Inspection>(`/orders/${id}/inspection/${photoId}`, { method: 'DELETE' }),
   // caution de location
   depositRelease: (id: string) => api(`/orders/${id}/deposit/release`, { body: {} }),
   depositClaim: (id: string, amount: number, reason: string) => api(`/orders/${id}/deposit/claim`, { body: { amount, reason } }),

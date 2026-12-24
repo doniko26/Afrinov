@@ -327,6 +327,10 @@ export interface PartyMini {
   ratingCount: number;
 }
 
+export type InspectionPhase = 'IN' | 'OUT';
+export interface InspectionPhoto { id: string; phase: InspectionPhase; by: 'OWNER' | 'TENANT'; mine: boolean; zone?: string | null; url: string; thumbUrl?: string; createdAt: string; removable: boolean }
+export interface Inspection { max: number; zones?: string[]; suggested?: InspectionPhase; canAdd: Record<InspectionPhase, boolean>; photos: InspectionPhoto[] }
+
 export type DepositStatus = 'HELD' | 'CLAIMED' | 'DISPUTED' | 'TO_SETTLE' | 'SETTLED';
 
 export interface Order {

@@ -1,11 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, RequirePermissions, SkipPhoneCheck } from '../common/decorators';
 import { PERMISSIONS } from '../common/constants/permissions';
 import type { AuthUser } from '../common/types';
 import { OrdersService } from './orders.service';
 import { DepositsService } from './deposits.service';
-import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, EscrowReferenceDto, AdminOrderStatusDto, CreateOrderDto, HandoverDto, ListOrdersDto, PayOrderDto, PaymentUpdateDto, ReasonDto, DepositClaimDto, DepositContestDto, DepositDecisionDto } from './dto/orders.dto';
+import { InspectionsService } from './inspections.service';
+import { imageUpload } from '../storage/upload.options';
+import { AcceptOrderDto, AdminEscrowDto, AdminOrdersDto, EscrowReferenceDto, AdminOrderStatusDto, CreateOrderDto, HandoverDto, ListOrdersDto, PayOrderDto, PaymentUpdateDto, ReasonDto, DepositClaimDto, DepositContestDto, DepositDecisionDto, InspectionPhotoDto } from './dto/orders.dto';
 
 @ApiTags('Commandes')
 @ApiBearerAuth()
@@ -14,7 +18,29 @@ export class OrdersController {
   constructor(
     private readonly orders: OrdersService,
     private readonly deposits: DepositsService,
+    private readonly inspections: InspectionsService,
   ) {}
+
+  // ---- état des lieux (photos privées : parties et équipe)
+  @Get(':id/inspection')
+  inspection(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.inspections.list(user, id);
+  }
+
+  @ApiConsumes('multipart/form-data')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', imageUpload(1)))
+  @Post(':id/inspection')
+  @SkipPhoneCheck()
+  inspectionAdd(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: InspectionPhotoDto, @UploadedFile() file?: Express.Multer.File) {
+    return this.inspections.add(user, id, dto.phase, file, dto.zone);
+  }
+
+  @Delete(':id/inspection/:photoId')
+  @SkipPhoneCheck()
+  inspectionRemove(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('photoId') photoId: string) {
+    return this.inspections.remove(user, id, photoId);
+  }
 
   // ---- caution de location (propriétaire : rendre / retenir ; locataire : accepter / contester)
   @Post(':id/deposit/release')

@@ -546,6 +546,7 @@ export interface PayinsPage extends Paginated<PayinRow> {
   transfersToConfirm?: number;
 }
 
+export interface InspectionPhoto { id: string; phase: 'IN' | 'OUT'; by: 'OWNER' | 'TENANT'; zone?: string | null; url: string; thumbUrl?: string; createdAt: string }
 export type EscrowView = 'held' | 'payout' | 'refund' | 'dispute' | 'deposit' | 'done';
 export interface EscrowOrder {
   id: string;

@@ -279,6 +279,17 @@ export const en: Dictionary = {
     returned: 'I returned the property', returnedBody: 'The owner gets a few days to report a problem.', toastReturned: 'Return reported',
     acceptHint: 'Held by Occa’Z Market until the rental ends, then returned to the tenant unless a claim is justified.',
   },
+  inspection: {
+    title: 'Condition photos', subtitle: 'Dated photos, visible to both of you and our team',
+    in: 'Move-in', out: 'Move-out', you: 'You', owner: 'Owner', tenant: 'Tenant',
+    add: 'Add', addBody: 'Photograph the rooms, meters, keys and any damage.', camera: 'Camera', library: 'Gallery', cameraDenied: 'Allow the camera in your settings.',
+    added: 'Photos added', empty: 'No photos yet.',
+    hintIn: 'Open until 48 h after the handover. A photo becomes final after 15 minutes.',
+    hintOut: 'Take them when returning the property: they count if part of the deposit is claimed.',
+    remove: 'Remove photo', removeBody: 'Only possible within 15 minutes of adding it.',
+    compare: 'Compare move-in and move-out', noPhoto: 'No photo', otherPhotos: 'Other photos', missing: 'Still to retake at move-out: {list}',
+    zone: { LIVING: 'Living room', BEDROOM: 'Bedroom', KITCHEN: 'Kitchen', BATHROOM: 'Bathroom', HALLWAY: 'Hallway', OUTDOOR: 'Outside', METERS: 'Meters', KEYS: 'Keys', OTHER: 'Other', FRONT: 'Front', REAR: 'Rear', LEFT: 'Left side', RIGHT: 'Right side', INTERIOR: 'Interior', DASHBOARD: 'Dashboard', TYRES: 'Tyres', OVERVIEW: 'Overview', DETAILS: 'Details', ACCESSORIES: 'Accessories', DEFECT: 'Damage' },
+  },
   replyTime: {
     fast: 'Usually replies within an hour',
     hours: 'Usually replies within {n} h',

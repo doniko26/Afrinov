@@ -330,6 +330,12 @@
       "amountInvalid": "Montant invalide (maximum {max}).",
       "reasonRequired": "Indiquez le motif.",
       "tooLate": "Le délai pour demander une retenue est dépassé."
+    },
+    "inspection": {
+      "notRental": "L'état des lieux concerne seulement les locations.",
+      "closed": "L'ajout de photos est fermé pour ce moment de la location.",
+      "tooMany": "{max} photos au maximum.",
+      "locked": "Cette photo ne peut plus être retirée : elle fait foi."
     }
   },
   "notifications": {
@@ -529,6 +535,14 @@
       "depositReturnDeclared": {
         "title": "Restitution signalée",
         "body": "Commande {ref} : le locataire indique avoir rendu le bien. Signalez un problème avant le {date}, sinon la caution lui revient."
+      },
+      "inspectionIn": {
+        "title": "État des lieux d’entrée",
+        "body": "Commande {ref} : des photos ont été ajoutées pour « {listing} ». Regardez-les et ajoutez les vôtres."
+      },
+      "inspectionOut": {
+        "title": "État des lieux de sortie",
+        "body": "Commande {ref} : des photos ont été ajoutées pour « {listing} ». Regardez-les et ajoutez les vôtres."
       }
     },
     "delivery": {

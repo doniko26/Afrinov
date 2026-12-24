@@ -1,8 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { DeliveryMode, OrderKind, OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
+import { DeliveryMode, InspectionPhase, OrderKind, OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+import { ALL_ZONES } from '../inspection.logic';
 
 export class CreateOrderDto {
   @ApiProperty() @IsString() listingId: string;
@@ -100,4 +101,9 @@ export class DepositContestDto {
 export class DepositDecisionDto {
   @ApiProperty({ description: 'Part de la caution due au propriétaire (0 = tout au locataire)' }) @IsNumber() @Min(0) retained: number;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) note?: string;
+}
+
+export class InspectionPhotoDto {
+  @ApiProperty({ enum: InspectionPhase }) @IsEnum(InspectionPhase) phase: InspectionPhase;
+  @ApiPropertyOptional({ enum: ALL_ZONES }) @IsOptional() @IsIn(ALL_ZONES) zone?: string;
 }

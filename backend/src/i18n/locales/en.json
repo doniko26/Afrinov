@@ -330,6 +330,12 @@
       "amountInvalid": "Invalid amount (maximum {max}).",
       "reasonRequired": "Give a reason.",
       "tooLate": "The time limit to claim is over."
+    },
+    "inspection": {
+      "notRental": "Condition photos are for rentals only.",
+      "closed": "Photos can no longer be added for this stage.",
+      "tooMany": "{max} photos at most.",
+      "locked": "This photo can no longer be removed: it is on record."
     }
   },
   "notifications": {
@@ -529,6 +535,14 @@
       "depositReturnDeclared": {
         "title": "Return reported",
         "body": "Order {ref}: the tenant says the property was returned. Report a problem before {date}, otherwise the deposit goes back to them."
+      },
+      "inspectionIn": {
+        "title": "Move-in photos",
+        "body": "Order {ref}: photos were added for “{listing}”. Check them and add yours."
+      },
+      "inspectionOut": {
+        "title": "Move-out photos",
+        "body": "Order {ref}: photos were added for “{listing}”. Check them and add yours."
       }
     },
     "delivery": {

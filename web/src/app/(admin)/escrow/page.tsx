@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { AlertTriangle, ArrowDownToLine, Banknote, Hourglass, Phone, Plane, ShieldCheck, Undo2, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button, Card, EmptyState, ErrorState, ListSkeleton, PageHeader, Pagination, ReasonDialog, Segmented, StatCard } from '@/components/ui';
+import { InspectionDialog } from '@/components/inspection-dialog';
 import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -25,6 +26,7 @@ export default function EscrowPage() {
   });
   const [depositAction, setDepositAction] = useState<{ kind: 'decide' | 'settle'; order: EscrowOrder } | null>(null);
   const [retained, setRetained] = useState('');
+  const [inspect, setInspect] = useState<EscrowOrder | null>(null);
   const manage = can('promotions.manage');
   const sum = list.data?.summary;
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['escrow'] }); };
@@ -120,6 +122,7 @@ export default function EscrowPage() {
                     {o.deposit.claimReason ? <div className="break-words text-xs text-ink"><b>{t('escrow.deposit.ownerSays')}</b> {o.deposit.claimReason}</div> : null}
                     {o.deposit.tenantNote ? <div className="break-words text-xs text-ink"><b>{t('escrow.deposit.tenantSays')}</b> {o.deposit.tenantNote}</div> : null}
                     {o.deposit.decisionNote ? <div className="break-words text-xs text-ink"><b>{t('escrow.deposit.decision')}</b> {o.deposit.decisionNote}</div> : null}
+                    <Button small variant="secondary" onClick={() => setInspect(o)}>{t('escrow.inspection.open')}</Button>{' '}
                     {manage && (o.deposit.status === 'CLAIMED' || o.deposit.status === 'DISPUTED') ? <Button small onClick={() => { setRetained(String(o.deposit!.retained)); setDepositAction({ kind: 'decide', order: o }); }}>{t('escrow.deposit.decide')}</Button> : null}
                     {manage && o.deposit.status === 'TO_SETTLE' ? <Button small icon={<ArrowDownToLine className="size-4" />} onClick={() => setDepositAction({ kind: 'settle', order: o })}>{t('escrow.deposit.settle')}</Button> : null}
                   </div>
@@ -149,6 +152,7 @@ export default function EscrowPage() {
           onClose={() => setAction(null)}
         />
       ) : null}
+      {inspect ? <InspectionDialog orderId={inspect.id} title={`${t('escrow.inspection.open')} · #${inspect.reference}`} onClose={() => setInspect(null)} /> : null}
       {depositAction?.kind === 'decide' && depositAction.order.deposit ? (
         <ReasonDialog
           title={t('escrow.deposit.decide')}

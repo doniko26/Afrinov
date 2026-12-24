@@ -279,6 +279,17 @@ export const pt: Dictionary = {
     returned: 'Já devolvi o bem', returnedBody: 'O proprietário tem alguns dias para comunicar um problema.', toastReturned: 'Devolução comunicada',
     acceptHint: 'Guardada pela Occa’Z Market até ao fim do aluguer, depois devolvida ao inquilino salvo retenção justificada.',
   },
+  inspection: {
+    title: 'Vistoria', subtitle: 'Fotos datadas, visíveis para ambos e a equipa',
+    in: 'Entrada', out: 'Saída', you: 'Você', owner: 'Proprietário', tenant: 'Inquilino',
+    add: 'Adicionar', addBody: 'Fotografe as divisões, contadores, chaves e defeitos.', camera: 'Câmara', library: 'Galeria', cameraDenied: 'Autorize a câmara nas definições.',
+    added: 'Fotos adicionadas', empty: 'Ainda sem fotos.',
+    hintIn: 'Possível até 48 h após a entrega. Uma foto torna-se definitiva após 15 minutos.',
+    hintOut: 'Tire-as ao devolver o bem: contam se houver retenção na caução.',
+    remove: 'Remover foto', removeBody: 'Só possível nos 15 minutos após a adição.',
+    compare: 'Comparar entrada e saída', noPhoto: 'Sem foto', otherPhotos: 'Outras fotos', missing: 'A repetir na saída: {list}',
+    zone: { LIVING: 'Sala', BEDROOM: 'Quarto', KITCHEN: 'Cozinha', BATHROOM: 'Casa de banho', HALLWAY: 'Corredor', OUTDOOR: 'Exterior', METERS: 'Contadores', KEYS: 'Chaves', OTHER: 'Outro', FRONT: 'Frente', REAR: 'Traseira', LEFT: 'Lado esquerdo', RIGHT: 'Lado direito', INTERIOR: 'Interior', DASHBOARD: 'Painel', TYRES: 'Pneus', OVERVIEW: 'Vista geral', DETAILS: 'Detalhes', ACCESSORIES: 'Acessórios', DEFECT: 'Defeitos' },
+  },
   replyTime: {
     fast: 'Responde normalmente em menos de uma hora',
     hours: 'Responde normalmente em {n} h',

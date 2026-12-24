@@ -6,7 +6,7 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import sharp, { type Metadata } from 'sharp';
 import { AppException, E } from '../common/errors';
-import { isPrivateDocKey, signPrivateDoc, verifyPrivateDoc } from './private-doc';
+import { isPrivateDocKey, signPrivateDoc, thumbKeyOf, verifyPrivateDoc } from './private-doc';
 
 export interface StoredImage {
   url: string;
@@ -182,6 +182,21 @@ export class StorageService {
     return key;
   }
 
+  /** Photo privée affichée en grille (état des lieux) : l'image et sa miniature de 360 px. */
+  async savePrivatePhoto(buffer: Buffer, folder: string): Promise<string> {
+    const img = await this.saveImageBuffer(buffer);
+    const thumb = await sharp(img).resize({ width: 360, height: 360, fit: 'cover' }).webp({ quality: 70 }).toBuffer();
+    const key = `private/${folder}/${randomUUID()}.webp`;
+    await this.putPrivate(key, img, 'image/webp');
+    try {
+      await this.putPrivate(thumbKeyOf(key), thumb, 'image/webp');
+    } catch (e) {
+      await this.delete(key); // pas d'image orpheline si la miniature échoue
+      throw e;
+    }
+    return key;
+  }
+
   /** Enregistre un PDF privé (CV, candidature) et renvoie sa clé `private/…` — c'est elle qui est stockée en base. */
   async savePrivatePdf(buffer: Buffer, folder: string): Promise<string> {
     if (!buffer?.length) throw E.badRequest('errors.upload.missing');
@@ -233,10 +248,22 @@ export class StorageService {
     return `${this.publicApiUrl}/${this.apiPrefix}/files/doc?u=${encodeURIComponent(url)}`;
   }
 
-  /** Lit un PDF privé si le lien signé est valide et non expiré. */
+  /** Lien signé et temporaire vers une photo privée (état des lieux). */
+  signedImageUrl(key: string): string {
+    const { expires, sig } = signPrivateDoc(key, this.docSecret);
+    return `${this.publicApiUrl}/${this.apiPrefix}/files/doc?k=${encodeURIComponent(key)}&e=${expires}&s=${sig}`;
+  }
+
+  /** Lit un fichier privé si le lien signé est valide et non expiré. */
   async readSignedDocument(key: string, expires: number, sig: string): Promise<Buffer> {
     if (!verifyPrivateDoc(key, expires, sig, this.docSecret)) throw E.notFound();
-    return this.readPrivate(key);
+    try {
+      return await this.readPrivate(key);
+    } catch (e) {
+      // photo enregistrée avant les miniatures : on sert l'image entière
+      if (!key.endsWith('_thumb.webp')) throw e;
+      return this.readPrivate(key.replace(/_thumb\.webp$/, '.webp'));
+    }
   }
 
   private isPublicDocumentKey(key: string): boolean {

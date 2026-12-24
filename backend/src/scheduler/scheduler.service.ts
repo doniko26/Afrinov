@@ -8,6 +8,7 @@ import { SavedSearchesService } from '../listings/saved-searches.service';
 import { offerSignal } from '../listings/wanted.logic';
 import { OrdersService } from '../orders/orders.service';
 import { DepositsService } from '../orders/deposits.service';
+import { InspectionsService } from '../orders/inspections.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import { BillingService } from '../billing/billing.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -39,6 +40,7 @@ export class SchedulerService {
     private readonly proRequests: ProRequestsService,
     private readonly lock: ClusterLockService,
     private readonly deposits: DepositsService,
+    private readonly inspections: InspectionsService,
   ) {}
 
   /** Exécute la tâche seulement si le planificateur est actif ET qu'aucune autre instance ne la fait déjà (verrou PostgreSQL). */
@@ -193,6 +195,8 @@ export class SchedulerService {
         this.prisma.phoneVerification.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } }),
       ]);
       const [events, nudges, stats] = await Promise.all([this.analytics.purge(), this.nudges.purge(), this.stats.purge()]);
+      const inspections = await this.inspections.purge();
+      if (inspections) this.logger.log(`${inspections} photo(s) d'état des lieux supprimée(s)`);
       this.logger.log(`Nettoyage : ${sessions.count} session(s), ${otps.count} code(s), ${events.count} événement(s), ${nudges.count} relance(s), ${stats.count} stat(s)`);
     });
   }

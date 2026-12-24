@@ -20,6 +20,7 @@ import { GoDeliveryOffer } from '@/components/GoDeliveryOffer';
 import { GoParcelCard } from '@/components/GoParcelCard';
 import { DiasporaPay } from '@/components/diaspora/DiasporaPay';
 import { DepositCard } from '@/components/DepositCard';
+import { InspectionCard } from '@/components/InspectionCard';
 import { BuyerHandoverCard, OnSiteCard, SellerHandoverCard } from '@/components/diaspora/HandoverCards';
 import { ResponseCountdown } from '@/components/handover/ResponseCountdown';
 
@@ -196,6 +197,7 @@ export default function OrderDetail() {
       ) : null}
 
       <DepositCard order={o} />
+      <InspectionCard order={o} />
 
       {buyer ? <BuyerHandoverCard order={o} /> : null}
       {seller ? <SellerHandoverCard order={o} /> : null}
